@@ -4,34 +4,94 @@ description: 'Dockerネットワークの基本、コンテナ間通信、ホス
 order: 7
 ---
 
-Dockerを使い始めて最もつまずきやすいのが、「どのホスト名とポートを指定すれば繋がるのか」です。ホストPCからは `localhost:3306` で繋がるのに、アプリのコンテナからは同じ指定で繋がらない、という状況は誰もが一度は経験します。
-
-原因は、**コンテナごとに独立したネットワーク環境を持っている**ことです。この章では、通信の「出発点」と「行き先」の組み合わせごとに、何を指定すればよいかを整理します。
-
-<Marker>接続先を書くときは、「その通信はどのコンテナ（またはホスト）から出ていくのか」を最初に確認します。</Marker>
-
 <SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-  `localhost` って「自分のPC」のことですよね。コンテナの中から書いても同じPCを指すんじゃないんですか？
+  ホストPCからは `localhost:3306` でMySQLに繋がるのに、アプリのコンテナに同じ接続先を書くと `ECONNREFUSED` になります。同じPCの上で動いているのに、なぜですか？
 </SpeechBubble>
 
 <SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
-  `localhost` は「この通信を出しているマシン自身」です。コンテナはネットワーク上では独立した1台として扱われるので、コンテナ内の `localhost` はそのコンテナ自身になります。ホストPCでも、隣のDBコンテナでもありません。
+  コンテナの中で書いた `localhost` は、ホストPCではなくそのコンテナ自身を指すからです。コンテナはホストPCとは別に、自分専用の `127.0.0.1` を持っています。実際にコンテナの中を見てみましょう。
 </SpeechBubble>
 
-## コンテナは独自のネットワーク環境を持つ
+## コンテナの中の `localhost` はそのコンテナ自身
 
-コンテナを起動すると、Dockerはそのコンテナ専用のネットワークインターフェースとIPアドレスを用意します。Linuxのネットワーク名前空間（network namespace）という機能で、ホストや他のコンテナとはループバック（`127.0.0.1`）もIPアドレスも別々になります。
+alpineイメージでコンテナを1つ起動し、中で `ip addr` を実行します。`ip addr` は、そのマシンにあるネットワークインターフェースと、それぞれに割り当てられたIPアドレスを表示するLinuxのコマンドです。
+
+```bash
+docker run --rm alpine ip addr
+```
+
+```text
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN qlen 1000
+    inet 127.0.0.1/8 scope host lo
+2: eth0@if8: <BROADCAST,MULTICAST,UP,LOWER_UP,M-DOWN> mtu 1500 qdisc noqueue state UP
+    inet 172.17.0.2/16 brd 172.17.255.255 scope global eth0
+```
+
+（`link/ether` などの行は省略しています。`if8` の数字やIPアドレスは環境によって変わります）
+
+ネットワークインターフェースは、OSがパケットを送受信する単位です。有線LANのポートやWi-Fiのアダプタは、それぞれ1つのインターフェースとしてOSに認識されます。IPアドレスはマシン全体ではなく、インターフェースごとに割り当てられます。ホストPCで `ip addr`（macOSでは `ifconfig`）を実行すると、`lo`（macOSでは `lo0`）や `eth0`・`en0` などが並びます。
+
+コンテナの中には、次の2つのインターフェースがありました。
+
+| インターフェース | IPアドレス | 役割 |
+| ---------------- | ---------- | ---- |
+| `lo` | `127.0.0.1` | ループバック。ここに送ったパケットは外に出ず、同じコンテナの中で受け取られる |
+| `eth0` | `172.17.0.2` | Dockerが作った仮想インターフェース。ホスト側の仮想ネットワーク（`docker0`）につながっていて、他のコンテナとはここを通って通信する |
+
+どちらもホストPCのインターフェースとは別物です。Linuxのネットワーク名前空間（network namespace）という機能で、インターフェース・IPアドレス・ルーティングテーブル・待ち受け中のポートの一覧が、コンテナごとに分けられています。コンテナの `lo` に送ったパケットは、ホストPCの `lo` には届きません。
+
+### 別のコンテナからnginxに接続してみる
+
+nginxのコンテナを起動し、別のコンテナから `localhost` とIPアドレスの2通りで接続してみます。
+
+```bash
+docker run -d --name web nginx
+
+# webコンテナのIPアドレスを調べる
+docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' web
+# 172.17.0.2
+```
+
+```bash
+docker run --rm alpine wget -qO- http://localhost
+# wget: can't connect to remote host (127.0.0.1): Connection refused
+
+docker run --rm alpine wget -qO- http://172.17.0.2
+# <!DOCTYPE html>
+# <html>
+# <head>
+# <title>Welcome to nginx!</title>
+# ...
+```
+
+`localhost` を指定した1つ目は、alpineコンテナ自身の80番ポートに接続しています。alpineコンテナの中ではnginxが動いていないので、80番で待ち受けているプロセスがなく、接続を拒否されます。冒頭の `ECONNREFUSED 127.0.0.1:3306` も同じで、アプリのコンテナの3306番ではMySQLが待ち受けていません。
 
 <MermaidDiagram
   chart={`
 flowchart LR
-    H["ホストPC"] -->|"-p 3000:3000"| A["appコンテナ"]
-    A -->|"db:3306"| D["dbコンテナ"]
-    H -->|"-p 3306:3306"| D
+    subgraph A["alpineコンテナ"]
+        AL["lo 127.0.0.1"]
+        AE["eth0 172.17.0.3"]
+    end
+    subgraph W["webコンテナ（nginx）"]
+        WL["lo 127.0.0.1"]
+        WE["eth0 172.17.0.2"]
+    end
+    B["docker0<br/>172.17.0.1"]
+    AE --- B
+    WE --- B
 `}
 />
 
-コンテナ同士は、同じDockerネットワークに参加していれば、そのネットワーク内のIPアドレスやコンテナ名で通信できます。ホストPCからコンテナへは、`-p` で公開したポートを通して通信します。
+<Marker>コンテナの中で書いた `localhost` は、そのコンテナ自身を指します。別のコンテナに繋ぐには、相手の `eth0` のアドレス（またはそれに解決される名前）を指定します。</Marker>
+
+macOS・WindowsのDocker Desktopでは、コンテナはDocker Desktopが内部で動かすLinux VMの中にあり、`docker0` もそのVMの中にあります。そのため、ホストPCから `172.17.0.2` へは直接届きません。ホストPCから接続する方法は、後の「ポート公開」で説明します。
+
+確認が終わったらコンテナを消しておきます。
+
+```bash
+docker rm -f web
+```
 
 ## ネットワークドライバー
 
@@ -55,7 +115,14 @@ docker network ls
 
 ## 既定のbridgeとユーザー定義ネットワークの違い
 
-ここが最初の落とし穴です。既定の `bridge` ネットワークでは、**コンテナ名でほかのコンテナを指定できません。** IPアドレスでは届きますが、IPアドレスはコンテナを作り直すたびに変わる可能性があります。
+さきほどの例では、webコンテナにIPアドレスで接続しました。IPアドレスはコンテナを作り直すたびに変わる可能性があるので、アプリの設定には書けません。`http://web` とコンテナ名で書きたいところですが、既定の `bridge` ネットワークでは名前が解決されません。
+
+```bash
+docker run -d --name web nginx
+docker run --rm alpine wget -qO- http://web
+# wget: bad address 'web'
+docker rm -f web
+```
 
 `docker network create` で自分で作ったネットワーク（ユーザー定義ネットワーク）では、Docker内蔵のDNSサーバーがコンテナ名をIPアドレスに変換するため、名前で通信できます。
 
@@ -113,6 +180,26 @@ docker network ls
 
 <Figure src="/images/calling_suit_man_color.png" alt="電話をかける男性のイラスト" caption="同じComposeプロジェクト内では、サービス名を指定すれば相手に届く" maxWidth="320px" />
 
+### 別のComposeプロジェクトのサービスに繋ぐ
+
+ディレクトリが違う2つの `compose.yaml` は、それぞれ別の `_default` ネットワークを作ります。ネットワークが違うので、相手のプロジェクトのサービス名は解決できません。共有したいネットワークを先に作り、両方のプロジェクトで `external: true` として参加させます。
+
+```bash
+docker network create shared-net
+```
+
+```yaml
+# 両方の compose.yaml に書く
+services:
+  app:
+    networks:
+      - shared-net
+
+networks:
+  shared-net:
+    external: true
+```
+
 ## ポート公開 — ホストからコンテナへ
 
 ホストPCからコンテナ内のサーバーにアクセスするには、ポートを公開します。
@@ -135,6 +222,24 @@ docker run -d -p 8080:80 nginx
 Linuxサーバーでは、Dockerが公開したポートは、ufwなどで設定したファイアウォールのルールより先に処理される場合があります。ファイアウォールで閉じたつもりのポートが外から見えている、という事故があるため、公開範囲は `-p` の指定そのもので絞りましょう。
 </Callout>
 
+### ホスト側とコンテナ側でポート番号を変えたとき
+
+ホストPCですでにMySQLが3306番を使っていると、DBコンテナを `"3307:3306"` で公開することがあります。このとき、ホストPCから接続するときは `localhost:3307`、`app` コンテナから接続するときは `db:3306` です。
+
+```yaml
+services:
+  app:
+    environment:
+      DATABASE_HOST: db
+      DATABASE_PORT: 3306 # 3307ではない
+  db:
+    image: mysql:8.4
+    ports:
+      - "3307:3306"
+```
+
+ポート転送が働くのは、ホストPCのポートに来た通信だけです。コンテナ同士の通信は `eth0` から相手のコンテナの `eth0` に直接届くので、`ports` の左側の値は関係ありません。
+
 ### `ports` と `expose` の違い
 
 Composeには `ports` と `expose` があり、名前が似ていますが動作は違います。
@@ -146,13 +251,9 @@ Composeには `ports` と `expose` があり、名前が似ていますが動作
 
 同じネットワークにいるコンテナ同士は、`ports` も `expose` もなくても、コンテナ側のポートに直接届きます。`ports` は「ホストから」アクセスするためだけの設定です。
 
-## どこから、どこへ、何を書くか
+## 接続先のホスト名とポートの早見表
 
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-  結局、場面ごとに何を書けばいいのか一覧で見たいです。
-</SpeechBubble>
-
-| 出発点 | 行き先 | ホスト名 | ポート |
+| 接続元 | 接続先 | ホスト名 | ポート |
 | ------ | ------ | -------- | ------ |
 | ホストPC | コンテナ | `localhost` | `ports` の**左側**（ホスト側） |
 | コンテナ | 同じComposeの別サービス | サービス名（`db` など） | **コンテナ側**のポート |
@@ -160,7 +261,7 @@ Composeには `ports` と `expose` があり、名前が似ていますが動作
 | コンテナ | ホストPCで動くサーバー | `host.docker.internal` | ホストで待ち受けているポート |
 | コンテナ | インターネット | 通常のドメイン名 | 通常のポート |
 
-コンテナからインターネットへの通信は、特に設定しなくても行えます。Dockerがホストのネットワークを経由して外へ出す設定（NAT）を自動で行うためです。
+コンテナからインターネットへの通信は、特に設定しなくても行えます。Dockerが、コンテナの送信元アドレスをホストのアドレスに書き換えて外へ出す設定（NAT）を自動で行うためです。
 
 ### コンテナからホストPCへ
 
@@ -180,66 +281,28 @@ services:
       - "host.docker.internal:host-gateway"
 ```
 
-<Figure src="/images/walking_woman_color.png" alt="歩く女性のイラスト" caption="通信の出発点がどこかを確かめてから、行き先の書き方を決める" maxWidth="320px" />
+## 繋がらないときは名前解決から確かめる
 
-## よくあるハマりどころ
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+  サービス名で書いているのに、`getaddrinfo ENOTFOUND db` というエラーが出ます。
+</SpeechBubble>
 
-### コンテナ同士なのにホスト側のポートを指定している
+<SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
+  `db` という名前をIPアドレスに変換できていません。アプリのコンテナと `db` が同じネットワークにいるかを確かめましょう。
+</SpeechBubble>
 
-DBのポートを `"3307:3306"` で公開している場合、ホストPCから接続するときは `localhost:3307` ですが、`app` コンテナから接続するときは `db:3306` です。
-
-```yaml
-services:
-  app:
-    environment:
-      DATABASE_HOST: db
-      DATABASE_PORT: 3306 # 3307ではない
-  db:
-    image: mysql:8.4
-    ports:
-      - "3307:3306"
-```
-
-コンテナ同士の通信はポート転送を通らず、ネットワーク内で直接相手のコンテナに届きます。そのため、`ports` の左側の値は関係ありません。
-
-### `localhost` でDBに繋ごうとして `ECONNREFUSED`
-
-アプリのコンテナで `DATABASE_HOST=localhost` と設定すると、アプリは自分のコンテナの3306番に接続しようとします。そこではMySQLが動いていないので、接続を拒否されて `ECONNREFUSED 127.0.0.1:3306` のようなエラーになります。サービス名に変えます。
-
-### 別々のComposeプロジェクト同士で通信できない
-
-ディレクトリが違う2つの `compose.yaml` は、それぞれ別の `_default` ネットワークを作るため、互いのサービス名では届きません。共有したいネットワークを先に作り、両方のプロジェクトで `external: true` として参加させます。
-
-```bash
-docker network create shared-net
-```
-
-```yaml
-# 両方の compose.yaml に書く
-services:
-  app:
-    networks:
-      - shared-net
-
-networks:
-  shared-net:
-    external: true
-```
-
-### 接続先が解決できているか確かめる
-
-繋がらないときは、まずアプリのコンテナの中から名前が解決できるかを確認します。
+アプリのコンテナの中から、名前が解決できるかを確認します。
 
 ```bash
 docker compose exec app getent hosts db
 docker network inspect my-app_default
 ```
 
-`getent` が何も返さなければ、2つのコンテナが同じネットワークにいません。`docker network inspect` の `Containers` 欄で、どのコンテナが参加しているかを確認できます。
+`getent` が何も返さなければ、2つのコンテナが同じネットワークにいません。`docker network inspect` の `Containers` 欄で、どのコンテナが参加しているかを確認できます。名前は解決できるのに `ECONNREFUSED` になる場合は、ネットワークではなくポート番号か、相手のサーバーが起動しているかを疑います。
 
 ## ちゃんと使うためのポイント
 
-- コンテナ内の `localhost` はそのコンテナ自身を指す
+- コンテナはインターフェースとIPアドレスを自分専用に持つ。コンテナ内の `localhost` はそのコンテナ自身を指す
 - 既定の `bridge` ではコンテナ名で通信できない。ユーザー定義ネットワークならできる
 - Composeは自動でネットワークを作り、サービス名で通信できるようにする
 - コンテナ同士はコンテナ側のポート、ホストからは `ports` の左側のポートを使う
