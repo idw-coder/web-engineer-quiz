@@ -70,12 +70,12 @@ docker run --rm alpine wget -qO- http://172.17.0.2
   chart={`
 flowchart LR
     subgraph A["alpineコンテナ"]
-        AL["lo 127.0.0.1"]
-        AE["eth0 172.17.0.3"]
+        AL["lo<br/>127.0.0.1"]
+        AE["eth0<br/>172.17.0.3"]
     end
     subgraph W["webコンテナ（nginx）"]
-        WL["lo 127.0.0.1"]
-        WE["eth0 172.17.0.2"]
+        WL["lo<br/>127.0.0.1"]
+        WE["eth0<br/>172.17.0.2"]
     end
     B["docker0<br/>172.17.0.1"]
     AE --- B
