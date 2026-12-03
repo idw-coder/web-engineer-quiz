@@ -215,7 +215,7 @@ chmod 600 ~/.ssh/id_ed25519
 
 `code` はWindows側にインストールしたVS Codeのコマンドで、WindowsのPATHを経由して見つかります。`appendWindowsPath=false` にしている場合や、VS Codeのインストール時にPATHへの追加を選ばなかった場合は見つかりません。VS Codeを入れ直すか、`~/.bashrc` にVS Codeの `bin` フォルダーをPATHとして追加します。
 
-### PATHにスペースや括弧が含まれてシェルスクリプトが壊れる
+### 引用符で囲まないPATHがスペースで分割される
 
 WindowsのPATHには `/mnt/c/Program Files/...` のようにスペースや括弧を含むものがあります。`$PATH` を引用符なしで展開するスクリプトは、ここで分割されて誤動作することがあります。WindowsのPATHが不要なら、`appendWindowsPath=false` にするのが根本的な対策です。
 
