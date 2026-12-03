@@ -40,7 +40,7 @@ const c = { url: '/api', method: 'GET' } as const satisfies Endpoint;
 詳しくは[基本の型](/books/typescript/02-basic-types)（型注釈）と[型アサーションと型ガード](/books/typescript/08-assertion-and-guard)（`as`・`!`・`as const`・`satisfies`）で説明しています。
 
 <Callout type="note">
-### 「型チェックなし」の書き方は実行時に壊れうる
+### 誤った型を指定すると実行時に `TypeError` が起きることがある
 
 `as`・`as unknown as`・`!` は、コンパイラのチェックを止めて開発者の申告を採用します。申告が間違っていてもコンパイルは通り、実行時に `undefined` のプロパティを読んで `TypeError` になります。
 
