@@ -6,7 +6,7 @@ order: 6
 
 SQLiteを本格的に使い始めると、必ず一度は `SQLITE_BUSY: database is locked` というエラーに出会います。
 
-このエラーは「SQLiteが壊れている」わけでも「性能が足りない」わけでもなく、SQLiteのロックの仕組みをそのまま反映したものです。仕組みを理解すれば、ほとんどのケースは設定2行と書き方の工夫で解決できます。
+SQLiteは、ほかの接続がロックを保持していて、操作に必要なロックを取得できないときにこのエラーを返します。仕組みを理解すれば、ほとんどのケースは設定2行と書き方の工夫で解決できます。
 
 <SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
 ローカルで動かしているときは何ともなかったのに、テストを並列で走らせたら急に `database is locked` が出るようになりました……。
@@ -202,7 +202,7 @@ PRAGMA synchronous = NORMAL;
 | `OFF` | 同期しない | 破損の可能性がある |
 
 <Callout type="note" title="WAL + NORMAL が定番の組み合わせ">
-WALモードでは `synchronous = NORMAL` でもデータベースが壊れることはありません。失われうるのは電源断の直前にコミットされたトランザクションだけです。この安全性と速度のバランスから、WALモードでは `NORMAL` が広く使われています。金融取引のように1件も失えないデータを扱う場合のみ `FULL` にしてください。
+WALモードで `synchronous = NORMAL` にすると、電源断の後もデータベースの整合性は保たれます。ただし、電源断の直前にコミットしたトランザクションは失われることがあります。この安全性と速度のバランスから、WALモードでは `NORMAL` が広く使われています。金融取引のように1件も失えないデータを扱う場合のみ `FULL` にしてください。
 </Callout>
 
 Node.jsでの具体的な書き方は [Node.jsでSQLiteを使う](/books/sqlite/nodejs-sqlite) で扱います。

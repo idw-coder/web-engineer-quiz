@@ -22,7 +22,7 @@ SQLiteの運用は、他のデータベースに比べて驚くほど単純で�
 
 さらに [第6章](/books/sqlite/transactions-and-wal)で見たWALモードでは、最新の変更が `-wal` ファイル側にあります。本体ファイルだけをコピーすると、直近のコミットがまるごと失われます。
 
-<Marker>稼働中のSQLiteを `cp` でバックアップしてはいけません。壊れたファイルができるか、直近のデータが欠けます。</Marker>
+<Marker>稼働中のSQLiteを `cp` でバックアップしてはいけません。更新前後のデータが混ざったり、直近のコミットがコピーに含まれなかったりします。</Marker>
 
 ## VACUUM INTO — 一貫したスナップショットを作る
 
@@ -110,7 +110,7 @@ PRAGMA incremental_vacuum(100);  -- 100ページ分だけ解放
 
 ## 破損していないか確認する
 
-SQLiteのファイルが壊れることは稀ですが、[第6章](/books/sqlite/transactions-and-wal)で触れたネットワークファイルシステムでの利用や、ディスク障害では起こり得ます。
+[第6章](/books/sqlite/transactions-and-wal)で触れたネットワークファイルシステムでの利用やディスク障害により、データベースファイルの整合性が失われることがあります。次のコマンドでファイルの内部構造を検査できます。
 
 ```sql
 PRAGMA integrity_check;
@@ -215,7 +215,7 @@ find /backup -name 'app-*.db.gz' -mtime +30 -delete
 
 ### バックアップから復元できるか試していない
 
-ファイルは毎日保存されているのに、復元したら壊れていた、というのはよくある事故です。取得したファイルに対して `PRAGMA integrity_check` を実行するところまでを、スクリプトに含めておきましょう。
+バックアップを毎日保存していても、復元しようとして初めてファイルの整合性エラーに気づくことがあります。取得したファイルに対して `PRAGMA integrity_check` を実行するところまでを、スクリプトに含めておきましょう。
 
 ```bash
 sqlite3 "$DEST" "PRAGMA integrity_check" | grep -q '^ok$' || exit 1

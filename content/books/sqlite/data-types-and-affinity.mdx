@@ -146,7 +146,7 @@ SELECT code, typeof(code) FROM codes;
 SELECT 100 > '9';   -- 0（偽）
 ```
 
-数値の `100` と文字列の `'9'` を比べると、「INTEGERはTEXTより小さい」というルールが先に効くため、偽になります。数値のつもりで文字列を入れていると、`WHERE` や `ORDER BY` が静かに壊れます。
+数値の `100` と文字列の `'9'` を比べると、「INTEGERはTEXTより小さい」というルールが先に効くため、偽になります。数値と文字列をこの規則で比較すると、`WHERE` で取得する行や `ORDER BY` の並び順が、数値同士で比較した場合と異なります。
 
 <SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
 エラーが出ないのが一番厄介なところ。テストが通っているのに集計結果だけがおかしい、という形で出てくるんだ。

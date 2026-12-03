@@ -127,7 +127,7 @@ SELECT * FROM sqlite_sequence;
 
 ## 主キーに関する歴史的な落とし穴
 
-SQLiteには、他のデータベースとの互換性を壊さないために残されている既知のバグがあります。
+SQLiteには、主キー列に `NULL` を保存する既存のデータベースやアプリケーションとの互換性を保つため、当初の挙動が残っています。
 
 <Callout type="warning" title="PRIMARY KEY 列にNULLが入る">
 `INTEGER PRIMARY KEY`（= rowidの別名）**以外**の主キー列は、`NULL` を許してしまいます。標準SQLでは主キーは暗黙に `NOT NULL` ですが、SQLiteは長年の互換性のためこの挙動を修正していません。
@@ -180,7 +180,7 @@ PRAGMA foreign_keys = ON;
 
 <Marker>PRAGMA foreign_keys の設定は接続単位です。データベースファイルには保存されないため、アプリの接続確立時に毎回実行する必要があります。</Marker>
 
-これは、外部キーがSQLiteに後から追加された機能で、既存アプリケーションを壊さないために既定値が `OFF` になっているためです。
+外部キーの制約チェックは後から追加されました。既存アプリケーションの書き込みが外部キー制約で拒否されるのを避けるため、既定値は `OFF` です。
 
 <SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
 「開発中は通っていたのに、本番でデータの不整合が見つかった」の定番パターン。接続処理に1行足すだけで防げるから、最初に入れておこう。
