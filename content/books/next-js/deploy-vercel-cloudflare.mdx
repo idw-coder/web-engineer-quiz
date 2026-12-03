@@ -304,7 +304,7 @@ CI側でビルドしてDockerにはCOPYだけ、のほうがシンプルに思�
 | 観点 | コンテナ内ビルド（multi-stage） | CIでビルド → COPYのみ |
 | --- | --- | --- |
 | 公式推奨 | Yes（Docker公式・Next.js公式ともに） | No（公式ドキュメントに記載なし） |
-| 再現性 | 高い — 環境差異がない | CIとDockerの環境差で壊れうる |
+| 再現性 | 高い — 環境差異がない | 成果物はCIのビルド環境に依存し、コンテナ内でビルドした場合と結果が異なることがある |
 | ビルド速度 | Dockerレイヤキャッシュに依存 | CIキャッシュが効きやすく速い場合がある |
 | Dockerfile | multi-stage（deps → build → runner の3段階） | 単純な `COPY` のみ |
 | デバッグ | Dockerfileの中で完結する | CI設定とDockerfileの両方を見る必要がある |
