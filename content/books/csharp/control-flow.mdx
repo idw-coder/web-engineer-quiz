@@ -187,7 +187,7 @@ users.RemoveAll(u => u.IsInactive);
 ```
 
 <SpeechBubble character="/images/relief_man_color.png" name="先生" side="right">
-「ループしながら消す」は各言語で共通のハマりどころだけど、C#は黙って壊れずに例外で止めてくれるぶん親切なんだ。
+「ループしながら消す」は各言語で共通のハマりどころだけど、C#の `List<T>` は、`foreach` の途中で要素を削除すると、次の要素に進むときに例外が出るよ。
 </SpeechBubble>
 
 ### ループ変数のスコープを勘違いする
