@@ -115,7 +115,7 @@ flowchart TB
 
 ## 依存の方向を設計する — 構成はimportルールとセットで
 
-ディレクトリを分けただけでは、構成は簡単に崩れます。崩壊を防ぐ本体は、**「どこからどこへのimportを許すか」というルール**です。
+別のディレクトリに置いた機能同士でも、相手の内部ファイルをimportできます。機能ごとの依存関係を制限するには、**どこからどこへのimportを許すか**を決めます。
 
 機能別構成での典型的なルールは次の3つです。
 
@@ -129,7 +129,7 @@ features/order → features/user   # 機能同士の直接import禁止
 shared         → features/order  # 共通部品が特定機能に依存するのは禁止
 ```
 
-- **feature同士は直接importしない** — `order` が `user` の内部ファイルに依存すると、`user` の変更が `order` を壊すようになり、フォルダを分けた意味が消えます。複数の機能で必要になったものは `shared` へ昇格させます
+- **feature同士は直接importしない** — `order` が `user` の内部ファイルに依存すると、`user` の内部ファイルを移動したときに、`order` 側のimport先も直す必要があります。複数の機能で必要になったものは `shared` へ昇格させます
 - **sharedはfeatureに依存しない** — 依存の方向は常に `features → shared` の一方通行にします。これは[SOLID原則](/books/system-design/15-solid-principles)の章で扱っている「安定したものに依存する」という考え方のディレクトリ版です
 - **feature内部への直接アクセスを制限する** — 各featureの入り口となる `index.ts` で公開するものを明示し、外部からは `features/order` 経由でのみimportさせる形にすると、機能の内部構造を自由に変更できます
 
