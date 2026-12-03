@@ -110,11 +110,11 @@ z.object({ id: z.number() }).catchall(z.string()).parse({ id: 1, x: 'ok' });
 使い分けの目安です。
 
 - **設定ファイルやCLIの引数** — `strictObject`。書き間違えたキーを黙って無視されると、設定が効かない理由が分からなくなる
-- **APIレスポンス** — デフォルトの `object`。サーバー側がフィールドを追加しても壊れない
+- **APIレスポンス** — デフォルトの `object`。サーバー側で追加されたフィールドを除いて、既存のフィールドを検証する
 - **フォームやリクエストボディ** — デフォルトの `object`。余計な値を下流に流さない
 
 <Callout type="warning" title="`strictObject` はAPIレスポンスに使わない">
-外部APIは予告なくフィールドを追加します。`strictObject` で受けていると、**相手が項目を1つ足しただけで自分のアプリが壊れます**。厳しくするほど安全とは限りません。
+外部APIは予告なくフィールドを追加します。`strictObject` で受けていると、**APIの提供元がフィールドを1つ追加するだけで、レスポンスの検証に失敗します**。厳しくするほど安全とは限りません。
 </Callout>
 
 <Figure src="/images/surprise_pc_woman_color.png" alt="画面を見て驚いている人のイラスト" maxWidth="300px" />
@@ -234,7 +234,7 @@ Zod 3で2つのオブジェクトスキーマを合成していた `.merge()` �
 
 - <Marker>`z.object()` は定義していないキーをエラーにせず、黙って取り除く</Marker>
 - 厳しくしたいなら `strictObject`、通したいなら `looseObject`
-- `strictObject` を外部APIのレスポンスに使うと、相手の項目追加で壊れる
+- `strictObject` を外部APIのレスポンスに使うと、APIの提供元がフィールドを追加したときに検証が失敗する
 - エラーは `path` でどのキーかが分かり、**全項目分がまとめて返る**
 - `.omit()` や `.partial()` で、1つのスキーマから作成用・更新用を派生させる
 - キーは書いただけで必須。無くてもよいなら `optional()`、`null` を受けるなら `nullable()`

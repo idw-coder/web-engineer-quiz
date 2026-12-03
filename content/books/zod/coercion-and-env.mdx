@@ -118,7 +118,7 @@ z.stringbool().parse('false'); // false
 
 `process.env` の値は `string | undefined` です。型のうえでは常に「未設定かもしれない」状態で、しかも設定ミスに気づくのはたいてい本番で動かした後です。
 
-起動時にまとめて検証してしまえば、**設定が壊れているアプリを起動させない**ようにできます。
+起動時にまとめて検証すれば、**必須の環境変数が未設定だったり、値がスキーマに合わなかったりした時点で起動を中止できます**。
 
 ```ts
 // env.ts
@@ -194,7 +194,7 @@ const { page, keyword } = querySchema.parse(params);
 - フォーム・クエリ・環境変数は**すべて文字列**で届く。素の `z.number()` では受けられない
 - <Marker>`z.coerce.number()` は空文字と `null` を `0` にする。未入力を弾くなら先に `z.string().trim().min(1)`</Marker>
 - 文字列の真偽値は `z.coerce.boolean()` ではなく **`z.stringbool()`**
-- 環境変数は起動時に `parse` でまとめて検証し、壊れていれば起動させない
+- 環境変数は起動時に `parse` でまとめて検証し、検証に失敗したら起動を中止する
 - JSON経由のデータまで `coerce` にしない
 
 ---

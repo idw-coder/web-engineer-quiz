@@ -45,7 +45,7 @@ export async function POST(request: Request) {
 
 <Marker>`safeParse` を通した後の `result.data` だけを下流に渡す。これが「境界で1回止める」の実装形です。</Marker>
 
-`request.json()` 自体が失敗する（JSONとして壊れている）可能性もあるので、実務では `try` で囲んでおきます。
+リクエストボディがJSONの構文に従っていないと `request.json()` が `SyntaxError` を投げるため、実務では `try` で囲みます。
 
 ```ts
 let body: unknown;
@@ -64,7 +64,7 @@ try {
 
 ## レスポンスを信用しない
 
-[Zodとは何かの章](/books/zod/what-is-zod)で見たとおり、`await res.json() as User` は「そういうことにする」だけで、何も確かめていません。外部APIが仕様変更したり、エラー時に別の形を返したりすれば、そのまま壊れたデータが画面まで届きます。
+[Zodとは何かの章](/books/zod/what-is-zod)で見たとおり、`await res.json() as User` は「そういうことにする」だけで、何も確かめていません。外部APIが仕様を変えたり、エラー時に別の形を返したりすると、`User` 型が要求する項目を欠いたデータでも画面の表示処理に渡ります。
 
 ```ts
 const userSchema = z.object({ id: z.number(), name: z.string() });
@@ -98,7 +98,7 @@ async function fetchUser(id: number) {
 | 場面 | 使い分け |
 | --- | --- |
 | 表示用のデータ | `safeParse`。失敗しても画面全体は保つ |
-| 決済・在庫など、間違うと実害が出るデータ | `parse`。壊れたまま処理を進めない |
+| 決済・在庫など、間違うと実害が出るデータ | `parse`。検証に失敗したら例外を投げて、処理を止める |
 
 <Figure src="/images/calling_suit_man_color.png" alt="連絡を取っている人のイラスト" maxWidth="300px" />
 
@@ -124,7 +124,7 @@ export const updateUserSchema = createUserSchema.partial(); // 部分更新
 ```
 
 <Callout type="warning" title="レスポンス用スキーマに strictObject を使わない">
-[z.objectの章](/books/zod/object-schema)で触れたとおり、`strictObject` は未知のキーをエラーにします。APIが項目を1つ追加しただけで自分のアプリが壊れるため、**レスポンスの検証には既定の `z.object()`** を使ってください。余分なキーは黙って取り除かれます。
+[z.objectの章](/books/zod/object-schema)で触れたとおり、`strictObject` は未知のキーをエラーにします。APIが項目を1つ追加するだけでレスポンスの検証に失敗するため、**レスポンスの検証には既定の `z.object()`** を使ってください。余分なキーは黙って取り除かれます。
 </Callout>
 
 ---

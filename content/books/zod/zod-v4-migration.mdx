@@ -31,7 +31,7 @@ v4では、メールやURLの検証が**トップレベル関数**に移りま�
 | `z.string().ip()` | `z.ipv4()` / `z.ipv6()` |
 
 <Callout type="info" title="古い書き方も動くが非推奨">
-`z.string().email()` は4.4.3でも動作します。ただし型定義には `@deprecated Use z.email() instead.` が付いており、エディタで取り消し線が表示されます。既存コードが即座に壊れるわけではないので、**触るタイミングで直す**方針で問題ありません。ただし `z.string().ip()` は**削除済み**で、`z.ipv4()` / `z.ipv6()` に分かれました。
+`z.string().email()` は4.4.3でも動作します。ただし型定義には `@deprecated Use z.email() instead.` が付いており、エディタで取り消し線が表示されます。`z.string().email()` を呼ぶ既存コードでもメールアドレスを検証できるので、**該当箇所を編集する際に `z.email()` に置き換える**方針で問題ありません。ただし `z.string().ip()` は**削除済み**で、`z.ipv4()` / `z.ipv6()` に分かれました。
 </Callout>
 
 ## 対応表2: エラーメッセージの指定
@@ -120,7 +120,7 @@ import { z as z3 } from 'zod/v3'; // v3
 古いコードをv4に持ってくるとき、上から順に確認してください。
 
 1. `npm ls zod` で4系が入っているか
-2. **`required_error` / `invalid_type_error` / `errorMap` が残っていないか**（無言で壊れるので最優先）
+2. **`required_error` / `invalid_type_error` / `errorMap` が残っていないか**（v4では指定したエラーメッセージが反映されないので最優先）
 3. `z.string().email()` などを `z.email()` へ（急がなくてよい）
 4. `.nonstrict()` / `.deepPartial()` を使っていないか（コンパイルエラーで気づける）
 5. `error.format()` / `error.flatten()` を関数版に寄せるか検討する

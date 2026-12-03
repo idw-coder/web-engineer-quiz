@@ -4,7 +4,7 @@ description: 'TypeScriptの型はコンパイル後に消えるため、APIレ�
 order: 1
 ---
 
-TypeScriptで書いているのに、実行したら `Cannot read properties of undefined` で落ちた——という経験はないでしょうか。しっかり型を付けたはずなのに、なぜ実行時に壊れるのか。
+TypeScriptで書いているのに、実行したら `Cannot read properties of undefined` で落ちた——という経験はないでしょうか。型を指定したはずなのに、なぜ実行時には `undefined` のプロパティを読もうとしてしまうのでしょうか。
 
 答えは単純で、**TypeScriptの型はビルドの時点で消えてしまう**からです。Zodは、その消えたあとの世界で「本当にその形をしているか」を確かめるためのライブラリです。
 
