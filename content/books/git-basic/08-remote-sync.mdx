@@ -247,7 +247,7 @@ git push --force origin feature/login
 git push --force-with-lease origin feature/login
 ```
 
-`--force-with-lease` は、リモートの状態が「あなたが最後に確認したとき」と違っていたら失敗してくれます。誰かが後からpushしていたら、それを壊さずに済みます。
+`--force-with-lease` は、リモートの状態が「あなたが最後に確認したとき」と違っていたら失敗してくれます。誰かが後からpushしていたら、その人のコミットを上書きせずに済みます。
 
 **`--force` より `--force-with-lease`** を習慣にしてください。
 
