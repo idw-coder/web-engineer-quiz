@@ -324,7 +324,7 @@ Tailwindはモバイルファーストです。`text-2xl md:text-4xl` は「ス�
 </TailwindPreview>
 
 <Callout type="info" title="break-words は wrap-break-word の旧名">
-v4.1で `overflow-wrap` 用のクラスが `wrap-*` という名前で追加されました。以前からある `break-words` も同じ `overflow-wrap: break-word` を出力し、v4でも動きます。既存のコードは書き換えなくても壊れません。新しく書くときは `wrap-break-word` を使います（[overflow-wrap — Tailwind CSS公式](https://tailwindcss.com/docs/overflow-wrap)）。
+v4.1で `overflow-wrap` 用のクラスが `wrap-*` という名前で追加されました。以前からある `break-words` もv4で同じ `overflow-wrap: break-word` を出力するので、既存のコードでも同じ位置で折り返します。新しく書くときは `wrap-break-word` を使います（[overflow-wrap — Tailwind CSS公式](https://tailwindcss.com/docs/overflow-wrap)）。
 </Callout>
 
 `whitespace-nowrap` は便利ですが、スマートフォンで横にはみ出しやすい指定です。短いラベルやボタンだけに使い、本文には基本的に使いません。
