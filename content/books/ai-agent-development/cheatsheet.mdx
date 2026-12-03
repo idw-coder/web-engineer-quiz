@@ -174,7 +174,7 @@ order: 20
 → [7章](/books/ai-agent-development/parallel-agents)
 
 - [ ] worktreeで作業ディレクトリを分けたか
-- [ ] **作業ディレクトリの外に書き込むもの**を洗い出したか（ポート・DB・生成ファイル・キャッシュ）
+- [ ] worktreeのブランチを取り込む手順（`git merge --squash` など）を決めたか
 - [ ] 各worktreeの初期化（依存インストール、環境変数）は自動化したか
 - [ ] タスクは互いに独立しているか
 - [ ] レビューできる量を超えていないか
@@ -207,7 +207,7 @@ order: 20
 | 大きい作業が毎回失敗する | タスクが射程を超えていないか | [12章](/books/ai-agent-development/task-decomposition) |
 | 設定が効かない | スコープ。読み込まれているか、上位で上書きされていないか | [10章](/books/ai-agent-development/settings-scope) |
 | 想定より高い | セッションを切っているか。モデルは適切か | [17章](/books/ai-agent-development/model-and-cost) |
-| 並列にしたら壊れた | 作業ディレクトリの外の共有状態 | [7章](/books/ai-agent-development/parallel-agents) |
+| 並列にしたら互いの変更が消えた | 同じ作業ディレクトリで動かしていないか。worktreeで分ける | [7章](/books/ai-agent-development/parallel-agents) |
 | レビューが詰まる | 機械のレビューを人間の前に置いているか | [15章](/books/ai-agent-development/code-review) |
 
 ## おわりに
