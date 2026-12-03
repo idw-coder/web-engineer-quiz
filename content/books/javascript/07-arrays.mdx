@@ -71,7 +71,7 @@ order: 7
 
 ### 3. コピー・結合・浅いコピー
 
-`slice`・`concat`・スプレッド構文は、元の配列を壊さずに新しい配列を作るときの基本です。
+`slice`・`concat`・スプレッド構文は、元の配列を変更せずに新しい配列を作るときの基本です。
 ただし、オブジェクトが入った配列では**浅いコピー**の落とし穴があります。
 
 [配列のコピー・結合メソッド — slice・concat・浅いコピー](/books/javascript/07-arrays3-copy-and-merge) で詳しく扱います。
@@ -98,7 +98,7 @@ ReactなどのUI実装では、状態を直接変更しないために非破壊�
 
 | 戻り値              | メソッド                                                   | 例                       |
 | ------------------- | ---------------------------------------------------------- | ------------------------ |
-| 新しい配列          | `map` / `filter` / `slice` / `concat` / `flat` / `flatMap` | 元配列を壊さず加工する   |
+| 新しい配列          | `map` / `filter` / `slice` / `concat` / `flat` / `flatMap` | 元の配列を変更せずに加工する   |
 | `undefined`         | `forEach`                                                  | 副作用だけ実行する       |
 | 1つの値             | `reduce`                                                   | 合計、集計、グルーピング |
 | 要素 or `undefined` | `find`                                                     | ID一致の1件を探す        |
@@ -186,7 +186,7 @@ Array.from(nodes).map((node) => node.textContent);
 - <Marker>変換は `map`、絞り込みは `filter`、集約は `reduce`、副作用は `forEach`</Marker>
 - 「1件だけ欲しい」なら `find`、「全部欲しい」なら `filter`
 - 「あるかどうか」だけなら `some` / `every` / `includes`
-- 元の配列を壊したくないときは `slice`・`concat`・スプレッド構文・ES2023の非破壊代替を使う
+- 元の配列を変更せずに新しい配列を作るときは `slice`・`concat`・スプレッド構文・ES2023の非破壊代替を使う
 - `reduce` は万能だが読みにくくなりがち。`map` + `filter` で書けるなら分けた方が明快
 - 破壊的メソッド（`sort` / `reverse` / `splice` / `fill`）と非破壊メソッドの区別を意識する
 

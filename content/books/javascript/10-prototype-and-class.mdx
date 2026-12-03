@@ -225,7 +225,7 @@ console.log(account.getBalance()); // 1000
 `#balance`は単なる命名規則ではありません。クラス外から記述した時点で構文エラーになる、言語機能としての非公開要素です。
 
 <SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
-外から変更してよい値は公開メソッドで操作し、壊されたくない内部状態はプライベート要素に置くと境界が明確になります。
+外から変更してよい値は公開メソッドで操作し、クラスの外から直接変更させたくない内部状態はプライベート要素に置くと境界が明確になります。
 </SpeechBubble>
 
 ## extendsとsuperで継承する

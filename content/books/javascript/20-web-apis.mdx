@@ -470,7 +470,7 @@ observer.observe(target, {
 
 ### URLとURLSearchParams
 
-URLを文字列結合で作ると、`?`、`&`、エンコード漏れで壊れます。クエリ文字列は `URL` と `URLSearchParams` で扱います。
+URLを文字列結合で作ると、`?` や `&` の付け忘れでクエリを区切れなかったり、値の中の `&` をエンコードし忘れて別のパラメータとして解釈されたりします。クエリ文字列は `URL` と `URLSearchParams` で扱います。
 
 ```js
 const url = new URL('/api/search', location.origin);

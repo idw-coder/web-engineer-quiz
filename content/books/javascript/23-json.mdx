@@ -116,7 +116,7 @@ user.age; // 25
 
 ### parse は必ず try/catch で囲む
 
-`JSON.parse` は、**不正な文字列を渡すと例外を投げます**。APIのレスポンスや外部から来た文字列は壊れている可能性があるため、`try/catch` で囲むのが鉄則です。
+`JSON.parse` は、**不正な文字列を渡すと例外を投げます**。APIのレスポンスや外部から来た文字列がJSONの構文に従っているとは限らないため、`try/catch` で囲むのが鉄則です。
 
 ```js
 function safeParse(text) {
@@ -236,7 +236,7 @@ JSON.stringify(a); // TypeError: Converting circular structure to JSON
 
 ### 1. parse を try/catch せずにクラッシュ
 
-外部から来た文字列をそのまま `JSON.parse` すると、壊れたデータで例外が飛びアプリが落ちます。必ず `try/catch`（または安全ラッパー）を通します。
+外部から来た文字列がJSONの構文に従っていない場合、`JSON.parse` は `SyntaxError` を投げます。例外を捕まえないと、後続の処理に進めません。必ず `try/catch`（または安全ラッパー）を通します。
 
 ### 2. インデントしようとして引数を間違える
 
@@ -256,7 +256,7 @@ JSON.stringify(a); // TypeError: Converting circular structure to JSON
 
 - <Marker>JSONは**文字列**。JavaScriptオブジェクトとは別物で、キーは必ずダブルクオート</Marker>
 - `JSON.stringify(value, replacer?, space?)` — 整形したいだけなら `JSON.stringify(obj, null, 2)`
-- `JSON.parse(text)` は壊れた入力で例外を投げる。**`try/catch` をセットで**
+- `JSON.parse(text)` はJSONの構文に従わない文字列を渡すと `SyntaxError` を投げる。**`try/catch` で例外を捕まえる**
 - ディープコピーは `structuredClone` が第一候補。`JSON` 経由はJSONの制約を受ける
 - `Date`・関数・`undefined`・`BigInt`・循環参照は、JSON化で消える／変わる／エラーになる
 

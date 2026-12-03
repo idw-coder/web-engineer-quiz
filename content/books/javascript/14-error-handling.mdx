@@ -268,7 +268,7 @@ try {
 
 <SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
   `error.message` の文字列で `if (message.includes('...'))`
-  と判定するのは脆い。**型（クラス）で分岐**できるようにしておくと、メッセージを変えても壊れないんだ。
+  と判定すると、文言を変更したときに条件に一致しなくなることがあるよ。**型**（クラス）で分岐すれば、文言を変えても同じエラーとして扱えるんだ。
 </SpeechBubble>
 
 ### cause で「元のエラー」を保持する
@@ -413,8 +413,7 @@ async function good() {
 ```
 
 <SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-  `catch` が動かないからエラーハンドリングが壊れてると思ってたけど、原因は `await`
-  の付け忘れだったのか…！
+  `catch` に入らなかったのは、`await` を付け忘れて、`try` の中で Promise の失敗を待っていなかったからか…！
 </SpeechBubble>
 
 ### 2. 同期の try...catch では非同期エラーを捕まえられない

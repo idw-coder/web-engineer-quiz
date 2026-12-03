@@ -63,7 +63,7 @@ console.log(items); // ["A", "B"]
 ```
 
 <Callout type="warning" title="push の戻り値は配列ではない">
-`push` が返すのは**追加後の長さ**です。戻り値を配列として扱うと、そこから先がすべて壊れます。
+`push` が返すのは**追加後の長さ**です。戻り値の数値に対して `.map()` を呼ぶと `TypeError` が発生します。
 
 ```js
 const items = ['A', 'B'];
