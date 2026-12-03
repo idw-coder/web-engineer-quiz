@@ -309,7 +309,7 @@ await page
 await page.getByRole('button', { name: '削除', exact: true }).click();
 ```
 
-`.first()` を付ければエラーは消えますが、「何番目か」に頼るテストは、並び順が変わると別の要素を操作します。上のように、意味で絞るほうが壊れにくくなります。
+`.first()` を付ければエラーは消えますが、「何番目か」に頼るテストは、並び順が変わると別の要素を操作します。上のように、要素の意味で絞れば並び順が変わっても同じ要素を操作できます。
 
 ### Playwright Test did not expect test() to be called here
 
