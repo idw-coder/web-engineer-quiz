@@ -318,7 +318,7 @@ v9の変更です。`item` を消して `size` に書き換えます。
 
 ### 古い記事にあるGridの余白回避策を持ち込んでしまう
 
-`<Grid container sx={{ width: 'calc(100% + 16px)' }}>` のような調整を書いている記事がありますが、**v9では不要です**。v9の `Grid` は `spacing` をCSSの `gap` で実装しており（`@mui/system` の `gridGenerator.js` で確認できます）、コンテナからはみ出す挙動は起きません。回避策のほうがレイアウトを壊します。
+`<Grid container sx={{ width: 'calc(100% + 16px)' }}>` のような調整を書いている記事がありますが、**v9では不要です**。v9の `Grid` は `spacing` をCSSの `gap` で実装しており（`@mui/system` の `gridGenerator.js` で確認できます）、コンテナからはみ出す挙動は起きません。この回避策を残すと、`width` に加えた16px分だけグリッドが親要素の幅を超えます。
 
 ### Stackのspacingが効かない
 
