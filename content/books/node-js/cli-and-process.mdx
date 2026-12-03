@@ -119,7 +119,7 @@ CLIは3つの標準ストリームを使って他のコマンドと連携しま�
 | 標準出力 | `process.stdout` | 1 | 正常な結果を出す |
 | 標準エラー | `process.stderr` | 2 | 警告やエラーを出す |
 
-`console.log()`は通常stdout、`console.error()`はstderrへ書き込みます。正常なデータと診断メッセージを分けると、パイプやリダイレクトを壊しません。
+`console.log()`は通常stdout、`console.error()`はstderrへ書き込みます。正常なデータをstdout、診断メッセージをstderrに分けると、パイプ先のコマンドやリダイレクト先のファイルに診断メッセージが混ざりません。
 
 ```js
 console.log(JSON.stringify({ status: 'ok' }));

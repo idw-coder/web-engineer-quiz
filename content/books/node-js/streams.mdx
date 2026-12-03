@@ -308,7 +308,7 @@ await pipeline(
 **戻り値：** `transform()` 自体は値を返しません。変換結果は `callback` の第2引数で渡します
 
 <Callout type="note">
-Transform Streamでは、chunkの境界がデータの意味上の境界と一致するとは限りません。たとえば「1行ずつ変換する」処理では、前のchunkの末尾と次のchunkの先頭をつなげてから改行で分割する必要があります。単純な `chunk.toString().split('\n')` だけで済ませると、行の途中で分割されたデータを壊すことがあります。
+Transform Streamでは、chunkの境界がデータの意味上の境界と一致するとは限りません。たとえば「1行ずつ変換する」処理では、前のchunkの末尾と次のchunkの先頭をつなげてから改行で分割する必要があります。単純な `chunk.toString().split('\n')` だけで済ませると、chunkをまたぐ1行を、途中で切れた別々の行として処理することがあります。
 </Callout>
 
 ## バックプレッシャー — 書き込み先が追いつかない問題
