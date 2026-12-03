@@ -228,7 +228,7 @@ docker run --rm \
   alpine tar czf /backup/db-data.tar.gz -C /data .
 ```
 
-ただし、MySQLが動いている最中にデータファイルをコピーすると、書き込み途中の状態を写して壊れたバックアップになることがあります。DBのバックアップは `mysqldump` などDB側の仕組みを使います。MySQLのバックアップ方法は[MySQL運用入門](/books/mysql/backup-slow-query-log-and-configuration)で扱っています。
+ただし、MySQLが動いている最中にデータファイルをコピーすると、書き込み途中のデータが混ざり、バックアップからMySQLを復元できないことがあります。DBのバックアップは `mysqldump` などDB側の仕組みを使います。MySQLのバックアップ方法は[MySQL運用入門](/books/mysql/backup-slow-query-log-and-configuration)で扱っています。
 
 ## ちゃんと使うためのポイント
 
