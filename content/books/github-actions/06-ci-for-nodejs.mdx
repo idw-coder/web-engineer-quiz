@@ -8,7 +8,7 @@ order: 6
 
 > Pull Requestを出すと、lint・型チェック・テスト・ビルドが自動で走り、全部通らないとマージできない。
 
-<Figure src="/images/toppa_suit_woman_color.png" alt="ゴールに向かって突破する人" caption="この章が終わると「壊れたコードはmainに入れない」仕組みが手に入る" maxWidth="180px" />
+<Figure src="/images/toppa_suit_woman_color.png" alt="ゴールに向かって突破する人" caption="この章が終わると「CIを通過した変更だけをmainに入れる」仕組みが手に入る" maxWidth="180px" />
 
 ## 題材プロジェクトの前提
 
@@ -181,7 +181,7 @@ CIを作っただけでは、❌が付いていてもマージ自体はできて
 2. Require status checks to pass を有効にする
 3. 必須にするチェック（`lint` / `typecheck` / `test` / `build`）を選ぶ
 
-これで、CIが通っていないPRのマージボタンは押せなくなります。第1章で描いた「壊れたコードはmainに入れない」が、ルールとして強制される状態になりました。
+これで、CIが通っていないPRのマージボタンは押せなくなります。第1章で触れた自動チェックの通過がマージの必須条件になりました。
 
 > Pull Requestベースの開発フロー自体の復習は[『Gitをちゃんと使う』第10章 GitHubでのチーム開発](/books/git-basic/10-team-development)へ。
 
