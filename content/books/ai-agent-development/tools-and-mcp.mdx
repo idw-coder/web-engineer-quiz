@@ -171,7 +171,7 @@ CIのログを読ませるのって、そんなに違うの？自分でコピペ
 }
 ```
 
-ただし、この禁止ルールを境界だと考えてはいけません。Claude Codeの公式ドキュメントは、**引数で絞り込もうとするBashの権限パターンは壊れやすい**と警告しています。
+ただし、この禁止ルールを境界だと考えてはいけません。Claude Codeの公式ドキュメントは、**Bashの権限ルールを引数で絞っても、同じ操作に使える引数の書き方を網羅しにくい**と警告しています。
 
 `gh` には、もっと直接的な抜け道があります。`gh api` はGitHubのREST APIをそのまま呼べるので、`gh pr merge` を禁止しても、マージ用のエンドポイント（`PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge`）を `gh api` で呼べば同じことができます。
 
@@ -237,7 +237,7 @@ CIのログを読ませるのって、そんなに違うの？自分でコピペ
 - [MCP Tool Poisoning（OWASP）](https://owasp.org/www-community/attacks/MCP_Tool_Poisoning) — ツールポイズニングの定義と攻撃の流れ
 - [MCP Threat Modeling and Analyzing Vulnerabilities to Prompt Injection with Tool Poisoning（2026-03）](https://arxiv.org/abs/2603.22489) — クライアント別の耐性の差と、多層防御の提案
 - [Best practices for Claude Code（公式）](https://code.claude.com/docs/en/best-practices) — CLIツールがコンテキスト効率のよい手段であること、`gh` を入れる勧め
-- [Configure permissions（Claude Code 公式）](https://code.claude.com/docs/en/permissions) — 引数で絞るBashルールが壊れやすいことへの警告
+- [Configure permissions（Claude Code 公式）](https://code.claude.com/docs/en/permissions) — Bashの権限ルールを引数で絞るときの注意点
 - [GitHub CLI マニュアル](https://cli.github.com/manual/) — `gh api` の既定メソッド、`GH_TOKEN` の優先順位、`gh auth setup-git`、`gh run view --log-failed`
 - [REST API endpoints for pull request review comments（GitHub）](https://docs.github.com/en/rest/pulls/comments) — レビューコメントと会話欄のコメントの違い
 - [Managing your personal access tokens（GitHub）](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens) — fine-grainedとclassicの違い、fine-grainedの推奨
