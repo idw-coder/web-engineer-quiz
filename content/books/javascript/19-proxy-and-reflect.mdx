@@ -270,6 +270,16 @@ Proxyを作ってもtargetは自動で隠れません。外部へ渡す参照を
 
 `Map`など内部スロットを使う組み込みオブジェクトや、`#private`を読むクラスメソッドは、Proxyが `this` になると動作しない場合があります。すべてのオブジェクトを無条件にProxyで包めるわけではありません。
 
+```js
+const map = new Map([['x', 1]]);
+console.log(map.size); // 1
+
+const proxy = new Proxy(map, {}); // trapを1つも定義していない
+console.log(proxy.size); // TypeError
+```
+
+`size` のgetterは、`this` が持つ `Map` 専用の内部データを読みます。`proxy.size` では `this` が `map` ではなく `proxy` になり、`proxy` はその内部データを持たないため、trapを書いていなくてもTypeErrorになります。
+
 ### Proxyの不変条件に違反する
 
 変更不可のプロパティを実際と異なる値として報告するなど、JavaScriptが定める不変条件へtrapが違反すると `TypeError` になります。trapは `Reflect`で既定動作へ転送し、必要な部分だけ追加する方が安全です。

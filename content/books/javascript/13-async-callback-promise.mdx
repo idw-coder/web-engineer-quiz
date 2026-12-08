@@ -158,7 +158,21 @@ function wait(ms) {
 }
 ```
 
-コールバックスタイルの `setTimeout` が、「結果の箱を返す関数」に変わりました。この `wait` の使い方が次のテーマです。
+`wait` は `setTimeout` でタイマーを開始し、指定時間が経過したときに結果が確定するPromiseを返します。
+
+`executor` は、結果を受け取る側の関数とは実行されるタイミングが違います。`executor` は `new Promise(...)` を書いたその場で実行されます。結果を受け取る `then` の関数（次の節で扱います）は、この例では実行中の同期コードが終わったあとに呼ばれます。
+
+```js
+const promise = new Promise((resolve) => {
+  console.log('1. executorを実行');
+  resolve(42);
+});
+promise.then((value) => console.log('3. thenの関数を実行', value));
+console.log('2. new Promiseの次の行を実行');
+// 出力順: 1 → 2 → 3（3では42が表示される）
+```
+
+`resolve(42)` を同期的に呼んでも、`then` の関数は `2.` より後に呼ばれます。この `wait` の使い方が次のテーマです。
 
 ### then・catch・finally — 結果を受け取る
 
