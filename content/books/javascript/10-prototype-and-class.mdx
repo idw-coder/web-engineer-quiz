@@ -4,7 +4,7 @@ description: 'プロトタイプチェーンの仕組み、class構文・extends
 order: 10
 ---
 
-JavaScriptのオブジェクトは、別のオブジェクトを参照してプロパティを引き継げます。この参照関係を **プロトタイプチェーン** と呼びます。`class`構文も、内部ではこの仕組みを使っています。
+JavaScriptのオブジェクトは、別のオブジェクトへの参照を1つ持てます。この参照先を **プロトタイプ** と呼びます。自分に無いプロパティを読むと参照先を探しに行く仕組みで、プロパティがコピーされるわけではありません。参照先からさらに先へとつながる列を **プロトタイプチェーン** と呼びます。`class`構文も、内部ではこの仕組みを使っています。
 
 <SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
 `class` を使っているだけなら、プロトタイプを知らなくても大丈夫？
@@ -16,15 +16,6 @@ JavaScriptのオブジェクトは、別のオブジェクトを参照してプ�
 
 オブジェクトでプロパティを読むと、JavaScriptは最初にそのオブジェクト自身を調べます。見つからなければプロトタイプへ進み、見つかるか終端の `null` に到達するまで探索します。
 
-<MermaidDiagram
-  chart={`
-flowchart LR
-    A["dog自身"] -->|参照| B["Dog.prototype"]
-    B -->|参照| C["Object.prototype"]
-    C -->|終端| D["null"]
-`}
-/>
-
 ```js
 const animal = {
   speak() {
@@ -32,12 +23,63 @@ const animal = {
   },
 };
 
-const dog = Object.create(animal);
+const dog = Object.create(animal); // animalをプロトタイプにしてdogを作る
 dog.name = 'ポチ';
 
 console.log(dog.speak()); // "ポチが鳴く"
 console.log(Object.hasOwn(dog, 'speak')); // false
 ```
+
+`dog.speak()` を呼んだときの探索は次のとおりです。`dog` 自身には `name` しかないので `animal` へ進み、そこで `speak` が見つかります。`dog.speak()` の `.` の左側が `dog` なので、`speak` の中の `this` は `dog` になり、`this.name` は `'ポチ'` になります。
+
+<MermaidDiagram
+  chart={`
+flowchart LR
+    A["dog<br/>name: 'ポチ'"] -->|プロトタイプ| B["animal<br/>speak()"]
+    B -->|プロトタイプ| C["Object.prototype<br/>hasOwnProperty() など"]
+    C -->|終端| D["null"]
+`}
+/>
+
+### プロトタイプは値も持つ普通のオブジェクト
+
+プロトタイプは、プロパティ名だけを決めて値を持たないものではありません。名前と値を持った普通のオブジェクトです。子のオブジェクトは、読むたびにその値を参照しています。
+
+```js
+const animal = { legs: 4 };
+const dog = Object.create(animal);
+
+console.log(dog.legs); // 4
+console.log(Object.hasOwn(dog, 'legs')); // false（dog自身には無い）
+```
+
+コピーではないことは、作った後にプロトタイプ側を変更すると確かめられます。
+
+```js
+animal.legs = 6;
+console.log(dog.legs); // 6（animalの今の値が見える）
+```
+
+一方、この例の `dog.legs = 3` のように子のオブジェクトに代入すると、プロトタイプは変わらず、子自身に新しいプロパティが作られます。以後は子自身のプロパティが先に見つかるので、プロトタイプの値は読まれなくなります。これを **シャドーイング** と呼びます。
+
+```js
+dog.legs = 3;
+console.log(dog.legs); // 3（dog自身のプロパティ）
+console.log(animal.legs); // 6（プロトタイプはそのまま）
+console.log(Object.hasOwn(dog, 'legs')); // true
+```
+
+| 操作 | 対象 |
+|---|---|
+| 読み取り `dog.legs` | dog自身 → プロトタイプ → … の順に探す |
+| 代入 `dog.legs = 3` | dog自身に作る（プロトタイプは変更しない） |
+| プロトタイプの変更 `animal.legs = 6` | 自身に `legs` を持たず、探索が `animal` まで届くオブジェクトから見える |
+
+プロトタイプ側の `legs` がsetter（`set legs(value) { ... }`）で定義されている場合は、代入してもdog自身にプロパティは作られず、そのsetterが呼ばれます。setterは[getterとsetterで読み書きを制御する](#getter-setter)で扱います。
+
+<Callout type="warning" title="プロトタイプに配列やオブジェクトを置くと全員で共有される">
+  プロトタイプに置いた配列へ `dog.tags.push('柴犬')` のように要素を足すと、代入ではないので `dog` 自身にプロパティは作られません。プロトタイプ上の同じ配列が変更され、同じプロトタイプを持つ他のオブジェクトからも `'柴犬'` が見えます。オブジェクトごとに持たせたい値は、プロトタイプではなく各オブジェクト自身に置きます。
+</Callout>
 
 ### Object.createでプロトタイプを指定する
 
@@ -50,7 +92,15 @@ console.log(Object.hasOwn(dog, 'speak')); // false
 
 **戻り値：** 指定したプロトタイプを持つ新しいオブジェクト
 
-プロトタイプの確認には `Object.getPrototypeOf(object)` を使います。
+プロトタイプの確認には `Object.getPrototypeOf()` を使います。
+
+**構文：** `Object.getPrototypeOf(obj)`
+
+| 引数 | 説明 |
+|---|---|
+| `obj` | プロトタイプを調べるオブジェクト |
+
+**戻り値：** `obj` のプロトタイプ。プロトタイプが無ければ `null`
 
 ```js
 console.log(Object.getPrototypeOf(dog) === animal); // true
@@ -84,7 +134,37 @@ console.log(user.greet()); // "こんにちは、太郎です"
 3. `this`を新しいオブジェクトにして `User` を呼ぶ
 4. 関数が別のオブジェクトを明示的に返さなければ、新しいオブジェクトを返す
 
+この `User` の例では、`new` を使わずに同じプロトタイプと `name` を持つオブジェクトを次のように作れます（`new` の処理を完全に再現するものではありません）。
+
+```js
+const obj = Object.create(User.prototype); // 手順1と2
+User.call(obj, '太郎'); // 手順3（thisをobjにしてUserを呼ぶ）
+// 手順4: Userは何も返さないので、objがそのまま結果になる
+
+console.log(obj.greet()); // "こんにちは、太郎です"
+console.log(Object.hasOwn(obj, 'name')); // true（Userの中のthis.nameで作られた）
+console.log(Object.hasOwn(obj, 'greet')); // false（User.prototypeから読んでいる）
+```
+
 <Marker>インスタンスメソッドを `prototype` に置くと、すべてのインスタンスが同じ関数を共有できます。</Marker>
+
+### User.prototypeは「Userのプロトタイプ」ではない
+
+名前が紛らわしいのですが、`User.prototype` は `User` 自身のプロトタイプではありません。`function` で定義した `User` には既定で `prototype` プロパティがあり、`new User()` はその値を、作るインスタンスのプロトタイプに使います。
+
+```js
+console.log(Object.getPrototypeOf(user) === User.prototype); // true（userのプロトタイプ）
+console.log(Object.getPrototypeOf(User) === User.prototype); // false
+console.log(Object.getPrototypeOf(User) === Function.prototype); // true（User自身のプロトタイプ）
+```
+
+| 書き方 | 指しているもの |
+|---|---|
+| `User.prototype` | `new User()` で作られるインスタンスのプロトタイプ |
+| `Object.getPrototypeOf(user)` | `user` のプロトタイプ（= `User.prototype`） |
+| `Object.getPrototypeOf(User)` | 関数 `User` 自身のプロトタイプ（= `Function.prototype`） |
+
+アロー関数には既定の `prototype` プロパティが無く、`new` でも呼べません。また、`{}` で作った普通のオブジェクトにもプロトタイプはありますが、`prototype` プロパティはありません。
 
 ## class構文でインスタンスを作る
 
@@ -106,7 +186,10 @@ const user = new User('太郎');
 console.log(user.greet()); // "こんにちは、太郎です"
 console.log(Object.hasOwn(user, 'greet')); // false
 console.log(User.prototype.greet === user.greet); // true
+console.log(typeof User); // "function"
 ```
+
+`typeof User` が `"function"` になるとおり、クラスの実体は関数です。前の節のコンストラクター関数と同じく、`new` でインスタンスを作り、`greet` は `User.prototype` に置かれます。ただしクラスは `User.call(obj)` のように `new` なしで呼ぶとTypeErrorになります。
 
 ### constructor
 
@@ -141,6 +224,8 @@ class Counter {
 ```
 
 フィールド初期化子はインスタンスごとに評価されます。メソッドは `Counter.prototype` に置かれ、インスタンス間で共有されます。
+
+<a id="getter-setter"></a>
 
 ## getterとsetterで読み書きを制御する
 
@@ -192,6 +277,8 @@ const guest = User.createGuest();
 console.log(User.count); // 1
 console.log(guest.count); // undefined
 ```
+
+`guest.count` が `undefined` になるのは、`count` が `User` 自身のプロパティで、`User.prototype` には無いからです。`guest` のプロパティ探索は `guest` → `User.prototype` → `Object.prototype` と進むので、`User` 自身は探索の対象に入りません。
 
 staticメソッドは、ファクトリー関数やクラス全体に関係するユーティリティに向いています。インスタンス固有の値を読む処理は通常のメソッドに置きます。
 
@@ -261,6 +348,23 @@ console.log(engineer.describe());
 
 派生クラスのコンストラクターでは、`this`を使う前に `super()` を呼ぶ必要があります。親クラスによるインスタンス初期化が終わる前は `this`を利用できないためです。
 
+`extends` を使うと、`Engineer.prototype` のプロトタイプが `Employee.prototype` になります。`engineer.describe()` はまず `Engineer.prototype` で見つかるので、探索は `Employee.prototype` まで進みません。この例では、`Engineer.prototype` の `describe` の中の `super.describe()` が、`Employee.prototype` の `describe` を同じ `engineer` を `this` として呼んでいます。
+
+<MermaidDiagram
+  chart={`
+flowchart LR
+    A["engineer<br/>name, language"] -->|プロトタイプ| B["Engineer.prototype<br/>describe()"]
+    B -->|プロトタイプ| C["Employee.prototype<br/>describe()"]
+    C -->|プロトタイプ| D["Object.prototype"]
+    D -->|終端| E["null"]
+`}
+/>
+
+```js
+console.log(Object.getPrototypeOf(Engineer.prototype) === Employee.prototype); // true
+console.log(Object.hasOwn(engineer, 'name')); // true（super(name)で親のconstructorが作った）
+```
+
 ### instanceofが調べているもの
 
 **構文：** `object instanceof Constructor`
@@ -277,6 +381,8 @@ console.log(engineer instanceof Engineer); // true
 console.log(engineer instanceof Employee); // true
 console.log(engineer instanceof Object); // true
 ```
+
+上の図のチェーンに `Engineer.prototype`・`Employee.prototype`・`Object.prototype` がすべて含まれるので、3つとも `true` になります。
 
 <Callout type="note" title="継承より委譲が単純な場合もある">
   `extends`は「派生クラスは親クラスの一種である」と言える関係に向いています。機能を一部借りたいだけなら、別オブジェクトをプロパティとして持つコンポジションの方が変更に強くなります。
@@ -295,7 +401,20 @@ const greet = user.greet;
 
 ### 派生クラスでsuperより先にthisを使う
 
-`constructor`を定義した派生クラスでは、最初に必要な値を `super(...)` へ渡して親の初期化を完了させます。
+`constructor`を定義した派生クラスで `super()` より前に `this` へ触れると、インスタンスを作る時点でReferenceError（その時点では `this` を使えないことを示すエラー）が出ます。クラスを定義しただけではエラーになりません。
+
+```js
+class Engineer extends Employee {
+  constructor(name, language) {
+    this.language = language;
+    super(name);
+  }
+}
+
+new Engineer('太郎', 'JavaScript'); // ReferenceError
+```
+
+`super(name)` を先頭に移し、親の初期化を終えてから `this` を使います。
 
 ### privateとアンダースコアを同じだと思う
 
@@ -307,7 +426,9 @@ const greet = user.greet;
 
 ## ちゃんと使うためのポイント
 
-- プロパティ探索は自身からプロトタイプへ進む
+- プロパティ探索は自身からプロトタイプへ進む。プロパティはコピーされず、読むたびにプロトタイプを参照する
+- 代入は自身にプロパティを作り、プロトタイプの値は変えない
+- `ClassName.prototype` はインスタンスのプロトタイプで、クラス自身のプロトタイプではない
 - クラスメソッドは `ClassName.prototype` で共有される
 - クラス全体の機能には `static`、内部状態には `#private`を使う
 - 派生クラスでは `this` より先に `super()` を呼ぶ
