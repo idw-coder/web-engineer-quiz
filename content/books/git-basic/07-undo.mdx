@@ -40,14 +40,26 @@ flowchart TB
 ### 作業ディレクトリの変更を捨てる
 
 ```bash
-# app.js の編集内容を捨てて、最後のコミット時点に戻す
+# app.js の編集内容を捨てる
 git restore src/app.js
 
 # すべてのファイルの変更を捨てる
 git restore .
 ```
 
-この操作は**変更を完全に破棄する**ので注意してください。`restore` を実行した瞬間、編集内容はGitからは復元できなくなります。
+`git restore ファイル` が戻す先は、最後のコミットではなく**ステージ**（`git add` した内容）です。そのファイルのステージの内容が最後のコミットと同じなら（`git add` していなければ通常そうです）、結果として最後のコミットの状態に戻ります。`git add` したあとにさらに編集した場合は、`git add` した時点の内容に戻ります。
+
+```bash
+echo "A" > memo.txt && git add memo.txt && git commit -m "A"
+echo "B" > memo.txt && git add memo.txt  # ステージはB
+echo "C" > memo.txt                      # 作業中のファイルはC
+git restore memo.txt
+cat memo.txt  # B（最後のコミットのAではない）
+```
+
+ステージも含めて最後のコミットの状態に戻したいときは、`git restore --source=HEAD --staged --worktree memo.txt` を使います。
+
+この操作は**変更を完全に破棄する**ので注意してください。`restore` を実行した瞬間、ステージしていなかった編集内容はGitからは復元できなくなります。
 
 <SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
 `restore` で消した変更は本当に戻せないの？ `reflog` でも無理？

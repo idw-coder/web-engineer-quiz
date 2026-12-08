@@ -4,7 +4,7 @@ description: "Next.js App Routerのデータ取得を、Server Componentでのfe
 order: 7
 ---
 
-Webアプリの本質は「データを取得して表示する」ことです。Next.js（App Router）では、Server Componentの中で `fetch` を直接 `await` するだけでデータが取れます。さらにNext.jsは `fetch` の結果を**自動でキャッシュ**し、「いつ再取得するか」まで細かく制御できます。
+Webアプリの本質は「データを取得して表示する」ことです。Next.js（App Router）では、Server Componentの中で `fetch` を直接 `await` するだけでデータが取れます。さらに、`fetch` の結果をキャッシュするか、いつ再取得するかを、オプションで細かく指定できます。
 
 この章では、Server Componentでのデータ取得の基本から、キャッシュと `revalidate`、静的・動的レンダリングの分かれ目までを押さえます。
 
@@ -44,19 +44,20 @@ export default async function PostsPage() {
 
 ## fetch のキャッシュと再検証（revalidate）
 
-Next.jsは標準の `fetch` を拡張しており、**取得結果をキャッシュ**します。どう振る舞わせるかは第2引数のオプションで指定します。
+Next.jsは標準の `fetch` を拡張しており、第2引数のオプションで取得結果をキャッシュするかどうかを指定できます。何も指定しなければ、取得結果をリクエストをまたいで保存しません。
 
 **構文：** `fetch(url, options?)`
 
 | オプション | 指定例 | 挙動 |
 | ---------- | ------ | ---- |
-| 指定なし | `fetch(url)` | デフォルトでキャッシュされる（同じURLは再取得しない） |
-| `cache: 'no-store'` | `fetch(url, { cache: 'no-store' })` | **毎回**取得する（常に最新。キャッシュしない） |
-| `next: { revalidate: 秒数 }` | `fetch(url, { next: { revalidate: 60 } })` | 指定秒ごとに再取得（ISR：時間ベースの再検証） |
+| 指定なし | `fetch(url)` | 取得結果をリクエストをまたいで保存しない。ただしページが静的レンダリングなら、`next build` のときに取得して生成したページを再利用する |
+| `cache: 'force-cache'` | `fetch(url, { cache: 'force-cache' })` | サーバー側のキャッシュに保存し、有効な間は同じリクエストに保存した結果を返す |
+| `cache: 'no-store'` | `fetch(url, { cache: 'no-store' })` | リクエストのたびに取得する（キャッシュしない） |
+| `next: { revalidate: 秒数 }` | `fetch(url, { next: { revalidate: 60 } })` | 指定秒数が過ぎたあとのリクエストをきっかけに取り直す。取り直しが終わるまでは古い結果を返すことがある（ISR：時間ベースの再検証） |
 | `next: { tags: [...] }` | `fetch(url, { next: { tags: ['posts'] } })` | タグを付け、後から `revalidateTag` で再検証できる |
 
 ```tsx
-// 60秒ごとに最新化（ニュース一覧などに最適）
+// 60秒を過ぎたら、次のアクセスをきっかけに取り直す（ニュース一覧など）
 const res = await fetch("https://api.example.com/posts", {
   next: { revalidate: 60 },
 });
@@ -65,6 +66,18 @@ const res = await fetch("https://api.example.com/posts", {
 const res2 = await fetch("https://api.example.com/stock", {
   cache: "no-store",
 });
+```
+
+「指定なし」の挙動は、ページがどちらのレンダリングになるかで変わります。アクセスのたびに現在時刻を返すAPIがあるとします。`cookies()` を読むページはリクエストごとに生成されるので、次の `fetch` もアクセスのたびに実行され、表示される時刻が毎回変わります。`{ cache: "force-cache" }` を付けると、キャッシュが有効な間は初回に保存した結果が返り、時刻が変わらなくなります。
+
+```tsx
+import { cookies } from "next/headers";
+
+export default async function Page() {
+  await cookies(); // このページはリクエストごとに生成される
+  const res = await fetch("https://api.example.com/time"); // 指定なし: 毎回取得
+  return <p>{await res.text()}</p>;
+}
 ```
 
 <SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
@@ -84,7 +97,7 @@ Next.jsは、ページを次のどちらかでレンダリングします。
 
 | こうすると… | レンダリング |
 | ------------ | ------------ |
-| 通常の `fetch`（キャッシュあり） | 静的 |
+| オプションなしの `fetch`（ほかに動的な要素なし） | 静的（ビルド時に1回取得） |
 | `cache: 'no-store'` を使う | 動的 |
 | `cookies()` / `headers()` を読む | 動的 |
 | `searchParams` を使う | 動的 |
@@ -97,7 +110,7 @@ flowchart TB
 ```
 
 <Callout type="info" title="まずは意識しすぎなくてよい">
-最初のうちは「最新が必要なら `no-store` か短い `revalidate`、そうでなければ何もしない（キャッシュ）」とだけ覚えておけば十分です。挙動が思ったとおりにならないときに、この表に戻ってきてください。
+最初のうちは「最新が必要なら `no-store` か短い `revalidate`、ほとんど変わらないデータを使い回したいなら `force-cache` か長めの `revalidate`」とだけ覚えておけば十分です。挙動が思ったとおりにならないときに、この表に戻ってきてください。
 </Callout>
 
 ## クエリ文字列を読む — searchParams
@@ -144,7 +157,7 @@ const [user2, posts2] = await Promise.all([
 ## まとめ
 
 - <Marker>Server Componentでは `useEffect` を使わず、コンポーネント内で**直接 `await fetch`**</Marker>
-- `fetch` の結果はデフォルトでキャッシュされる。`cache: 'no-store'` で毎回取得、`next: { revalidate: 秒 }` で定期再取得
+- `fetch` の結果は、指定しなければキャッシュされない（静的レンダリングのページではビルド時に1回取得）。`cache: 'force-cache'` で保存、`cache: 'no-store'` でリクエストのたびに取得、`next: { revalidate: 秒 }` で指定秒数が過ぎたあとのアクセスをきっかけに取り直す
 - 「鮮度」と「速度」はトレードオフ。データの性質に合わせて選ぶ
 - `no-store` / `cookies` / `searchParams` などを使うとページは動的レンダリングになる
 - クエリは `searchParams`（`await`）、複数取得は `Promise.all` で並列化

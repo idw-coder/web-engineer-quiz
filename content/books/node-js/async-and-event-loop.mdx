@@ -175,6 +175,21 @@ setTimeout(() => {
 console.log('sync');
 ```
 
+このコードをCommonJS（`.cjs`、または `package.json` に `"type": "module"` が無いときの `.js`）として実行すると、`sync` → `nextTick` → `promise` → `timeout` の順に出力されます。
+
+ES Modules（`.mjs`、または `"type": "module"` のときの `.js`）として実行すると、`nextTick` と `promise` が入れ替わり、`sync` → `promise` → `nextTick` → `timeout` になります。ES Modulesでは、モジュールのコード自体がマイクロタスクの処理中に実行されます。そのため、マイクロタスクのキューが空になってから `nextTick` のキューが処理されます。
+
+```sh
+for mode in commonjs module; do
+  node --input-type="$mode" -e '
+    process.nextTick(() => console.log("tick"));
+    Promise.resolve().then(() => console.log("promise"));
+  '
+done
+# commonjs: tick → promise
+# module:   promise → tick
+```
+
 `process.nextTick()` は非常に優先度が高いキューです。便利ですが、再帰的に大量の `nextTick` を積むとイベントループが次へ進めず、I/O処理を遅らせます。
 
 <Marker>`process.nextTick()` は強力ですが、通常のアプリケーションコードで多用するものではありません。</Marker>
@@ -208,7 +223,7 @@ console.log('sync');
 | 種類 | 例 | ざっくりした実行タイミング |
 | ---- | -- | -------------------------- |
 | 同期処理 | 通常の関数呼び出し、`console.log()` | 今すぐ |
-| nextTick | `process.nextTick()` | 同期処理の直後、イベントループの前 |
+| nextTick | `process.nextTick()` | 同期処理の直後、イベントループの前（ファイルのトップレベルで登録した場合、CommonJSではマイクロタスクより前、ES Modulesでは後） |
 | マイクロタスク | Promiseの `then()`、`queueMicrotask()` | 現在の処理の後、次のタスクより前 |
 | タイマー・I/Oなど | `setTimeout()`、ファイル読み込み完了 | イベントループの各フェーズで実行 |
 

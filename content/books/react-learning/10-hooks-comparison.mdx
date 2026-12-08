@@ -84,19 +84,32 @@ flowchart TD
     classDef answer fill:#22c55e,color:#fff,stroke:#16a34a
     classDef warn fill:#f59e0b,color:#fff,stroke:#d97706
 
-    A["値を保持したい"] --> B{"その値は画面に\n表示されるか？"}
-    B -->|はい| C["useState を使う"]
-    B -->|いいえ| D{"他のデータから\n計算で導出できるか？"}
+    A["値を保持したい"] --> D{"他のデータから\n計算で導出できるか？"}
     D -->|はい| E{"計算コストは\n高いか？"}
     E -->|はい| F["useMemo を使う"]
     E -->|いいえ| G["普通の変数で\nレンダー中に計算"]
-    D -->|いいえ| H["useRef を使う"]
+    D -->|いいえ| B{"値が変わったときに\n画面を更新したいか？"}
+    B -->|はい| C["useState を使う"]
+    B -->|いいえ| H["useRef を使う"]
 
     class A,B,D,E question
     class C,F,G,H answer
 
 `}
 />
+
+最初に「計算で導出できるか」を確認するのは、画面の表示に使う値でも、ほかのstateから計算できるならstateにしないためです。次の `doubled` は表示に使いますが、保存するのは `count` だけで、`doubled` はレンダーのたびに計算します。
+
+```tsx
+function Counter() {
+  const [count, setCount] = useState(0);
+  const doubled = count * 2; // stateにしない
+  return <button onClick={() => setCount(count + 1)}>{doubled}</button>;
+}
+// クリックするたびに 0 → 2 → 4 と表示が変わる
+```
+
+`doubled` も `useState` で持つと、`count` を更新するたびに `doubled` も更新しなければならず、更新し忘れると2つの値が食い違います。
 
 ### 値を共有したい場合
 

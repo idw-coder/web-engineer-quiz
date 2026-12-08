@@ -275,7 +275,7 @@ user.name = 'Bob'; // コンパイルエラー — readonlyなので変更でき
 Reactのpropsは仕組み上immutableですが、`Readonly` で明示すると意図がより明確になります。関数の引数に渡したオブジェクトが内部で書き換えられないことを型で保証したい場合にも有用です。
 
 <Callout type="column">
-### Readonlyの注意点 — シャローコピー
+### Readonlyの注意点 — 浅い変換で、コピーもしない
 
 `Readonly` は浅い（shallow）変換です。ネストしたオブジェクトの中身までは `readonly` になりません。
 
@@ -293,6 +293,16 @@ config.db.host = 'other'; // OK — ネストの中身は readonly ではない
 ```
 
 深い `Readonly` が必要な場合は、自前で再帰的な型を定義するか、ライブラリを使います。
+
+また、`Readonly` はコンパイル時の型チェックだけに使われ、実行時にオブジェクトをコピーしたり凍結したりはしません。同じオブジェクトを `readonly` でない別の変数から書き換えると、`Readonly` の変数からも変更後の値が見えます。
+
+```tsx
+const original = { name: 'Alice' };
+const view: Readonly<typeof original> = original;
+
+original.name = 'Bob'; // originalはreadonlyではないので代入できる
+console.log(view === original, view.name); // true "Bob"
+```
 
 </Callout>
 

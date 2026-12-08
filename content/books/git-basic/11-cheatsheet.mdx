@@ -38,7 +38,7 @@ order: 11
 | リモートへ送る                                 | `git push`                                 | 上流ブランチが設定済みなら引数は不要                                                   |
 | 初回プッシュ（上流ブランチを設定）             | `git push -u origin ブランチ名`            | `-u` = `--set-upstream`。次回から `git push` だけで送れる                              |
 | 特定のブランチへ送る                           | `git push origin ブランチ名`               | `origin` は登録したリモートの名前                                                      |
-| <Pick />履歴を書き換えた後に安全に送る         | `git push --force-with-lease`              | リモートが自分の知っている状態のときだけ上書きする。他人のpushを消さない               |
+| <Pick />履歴を書き換えた後に安全に送る         | `git push --force-with-lease`              | リモートが手元の記録（`origin/ブランチ名`）と同じときだけ上書きする。直前に `git fetch` していると、確認していない他人のpushも上書きできてしまう |
 
 > 詳しくは[第3章 add・commit・pushの基本フロー](/books/git-basic/03-basic-flow)へ。
 

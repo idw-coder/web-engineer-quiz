@@ -68,7 +68,7 @@ type LoginForm = {
 function useForm<T extends Record<string, unknown>>(initialValues: T) {
   const [values, setValues] = useState(initialValues);
 
-  const handleChange = (field: keyof T, value: T[keyof T]) => {
+  const handleChange = <K extends keyof T>(field: K, value: T[K]) => {
     setValues((prev) => ({ ...prev, [field]: value }));
   };
 
@@ -86,6 +86,28 @@ const { values, handleChange } = useForm<LoginForm>({
 // handleChange('email', 'test@example.com')  ✅
 // handleChange('typo', 'value')               ❌ コンパイルエラー
 ```
+
+`value` の型を `T[keyof T]` にすると、フィールド名と値の型の対応がなくなります。`T[keyof T]` は、すべてのフィールドの値の型をまとめた型だからです。
+
+```tsx
+// 修正前の書き方: value: T[keyof T]
+const handleChange = (field: keyof T, value: T[keyof T]) => { /* ... */ };
+
+const form = useForm({ email: '', remember: false });
+form.handleChange('remember', 'yes');
+// valueの型は string | boolean なのでエラーにならず、rememberに文字列が入る
+```
+
+```tsx
+// 上の useForm の書き方: value: T[K]
+const handleChange = <K extends keyof T>(field: K, value: T[K]) => { /* ... */ };
+
+const form = useForm({ email: '', remember: false });
+form.handleChange('remember', 'yes');
+// ❌ コンパイルエラー（K は 'remember' なので valueの型は boolean）
+```
+
+型引数 `K` で実際に渡したフィールド名を受け取り、`T[K]` でそのフィールドの型を取り出すと、組み合わせの誤りをコンパイル時に見つけられます。
 
 ## 環境変数の型付け
 

@@ -264,7 +264,7 @@ FROM users;
 | 3 | 鈴木 | 1 |
 | 4 | 高橋 | 0 |
 
-スカラーサブクエリは、**1行・1列だけ**を返す必要があります。2行以上返るサブクエリを書くと、エラーになります。
+スカラーサブクエリが返してよいのは、**1列**で**最大1行**です。2行以上返るサブクエリを書くと、エラーになります。
 
 ```sql
 SELECT
@@ -273,6 +273,20 @@ SELECT
 FROM users;
 -- ERROR 1242 (21000): Subquery returns more than 1 row
 ```
+
+一方、サブクエリが0行を返してもエラーにはなりません。値は `NULL` になり、外側の行はそのまま残ります。注文が1件もない高橋で確かめます。
+
+```sql
+SELECT
+  id,
+  (SELECT total_amount FROM orders WHERE orders.user_id = users.id) AS amount
+FROM users
+WHERE id = 4;
+```
+
+| id | amount |
+| --- | --- |
+| 4 | NULL |
 
 田中には注文が2件あるので、`total_amount` が2つ返ってしまいます。`COUNT(*)` や `MAX()` のように、必ず1つの値になる集計関数を使うか、`LIMIT 1` で1行に絞ります。
 
