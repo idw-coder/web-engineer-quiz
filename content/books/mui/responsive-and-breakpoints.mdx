@@ -130,14 +130,14 @@ const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('md'));
 | --- | --- |
 | `sx` で書き換える | そもそもJSで分岐しない。いちばん確実 |
 | `defaultMatches` | サーバー側で返す初期値を指定する |
-| `noSsr: true` | 初回の描画をスキップする。クライアント専用の箇所で使う |
+| `noSsr: true` | クライアントの初回描画から実際の画面幅で判定する。サーバーでは、`ssrMatchMedia` を指定していなければ `defaultMatches`（既定は `false`）で描画される |
 
 ```tsx
 const isDesktop = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true });
 ```
 
 <SpeechBubble character="/images/relief_man_color.png" name="先生" side="right">
-`noSsr` は「サーバーでは何も描かない」という意味なので、SEOで拾ってほしいコンテンツには使えません。ナビゲーションの開閉ボタンのような、検索エンジンに見えなくても困らない部品に向いています。
+`noSsr` を付けても、サーバーでコンポーネントが描画されなくなるわけではありません。サーバーでは画面幅が分からないので、`ssrMatchMedia` を指定していなければ `defaultMatches` の値（既定は `false`）で描画され、クライアントでは最初から実際の画面幅で判定します。PCで開くと、サーバーのHTML（モバイル向け）とクライアントの初回描画（PC向け）が食い違うので、Next.jsのようにサーバーで描画する構成では、`'use client'` のコンポーネントでも表示のずれやハイドレーションの警告が出ることがあります。サーバー描画が絡む箇所では、まず `sx` での切り替えを検討しましょう。
 </SpeechBubble>
 
 ---

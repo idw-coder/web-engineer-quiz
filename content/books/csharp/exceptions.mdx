@@ -181,9 +181,22 @@ catch (Exception) { }   // 何も起きなかったことになる
 
 原因不明の不具合を生む最大の要因です。最低でもログに残し、処理を続けてよいのか判断できない場合は再送出します。
 
-### finallyでreturnする
+### finallyの中で例外を投げる
 
-`finally` の中で `return` すると、発生していた例外が消えてしまいます。`finally` は後始末だけに使います。
+C#では `finally` の中に `return` を書くとコンパイルエラー（CS0157）になります。一方、`finally` の中で例外を投げることはできてしまい、そのとき `try` で発生していた元の例外は失われます。
+
+```csharp
+try
+{
+    throw new InvalidOperationException("元の例外");
+}
+finally
+{
+    throw new IOException("後始末中の例外"); // 呼び出し元に届くのはこちらだけ
+}
+```
+
+`finally` は後始末だけに使い、後始末が失敗しうるなら `finally` の中で `try`-`catch` してログに残します。
 
 ### 例外を通常の分岐として使う
 

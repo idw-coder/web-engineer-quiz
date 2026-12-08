@@ -168,7 +168,18 @@ class OrderService {
 }
 ```
 
-状態遷移のルールが `canCancelOrder` に集約されるため、レビューでもテストでも確認しやすくなります。さらに厳密にするなら、ステータス遷移表を設計書に載せて、コードと対応づけます。
+状態遷移のルールが `canCancelOrder` に集約されるため、レビューでもテストでも確認しやすくなります。
+
+ただし、このコードは `findById` で読んでから `updateStatus` で書くまでの間に、別の処理が注文を `shipped` に更新する可能性を防げません。注文IDだけで更新すると、`shipped` を `cancelled` で上書きします。更新の条件にも状態を含め、更新件数が0ならキャンセルを拒否します。
+
+```sql
+UPDATE orders
+SET status = 'cancelled'
+WHERE id = 42 AND status IN ('pending', 'paid');
+-- 直前に shipped になっていれば 0 件更新 → CANNOT_CANCEL を返す
+```
+
+さらに厳密にするなら、ステータス遷移表を設計書に載せて、コードと対応づけます。
 
 <MermaidDiagram
   chart={`

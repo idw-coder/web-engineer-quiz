@@ -38,20 +38,31 @@ npx create-next-app@latest my-app
 ### 既存プロジェクトへの追加
 
 ```bash
-npm install tailwindcss @tailwindcss/vite
+npm install tailwindcss @tailwindcss/postcss postcss
 ```
 
-`app/globals.css`（または `styles/globals.css`）に追記します。
+Next.jsでは、Tailwind CSSをPostCSSのプラグインとして動かします。プロジェクトのルートに `postcss.config.mjs` を作ります。
+
+```js
+// postcss.config.mjs
+export default {
+  plugins: {
+    '@tailwindcss/postcss': {},
+  },
+};
+```
+
+続けて、`app/globals.css`（または `styles/globals.css`）に追記します。
 
 ```css
 @import 'tailwindcss';
 ```
 
-v4 では `tailwind.config.js` は不要で、CSS の `@import` だけで有効になります。
+v4 では `tailwind.config.js` は不要です。PostCSSの設定と CSS の `@import` で有効になります。
 
 <Callout type="note">
-  v4ではPostCSSの設定も不要になりました。Viteプラグインを使うか、CSS内の `@import "tailwindcss"`
-  だけで動作します。v3から移行する場合は公式のアップグレードガイドを参照してください。
+  Next.jsでは `@tailwindcss/postcss` をPostCSSに登録し、Viteでは `@tailwindcss/vite`
+  プラグインを使います（後述）。どちらの場合も、CSS側は `@import "tailwindcss"` の1行です。v3から移行する場合は公式のアップグレードガイドを参照してください。
 </Callout>
 
 ### Next.jsでの最小構成
@@ -72,8 +83,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 ```
 
 <Callout type="warning" title="古い記事との違いに注意">
-  Tailwind v3の記事では `tailwind.config.js`、`postcss.config.js`、`@tailwind base`
-  などが登場します。v4の新規プロジェクトでは構成がかなり簡略化されているため、検索するときは「Tailwind
+  Tailwind v3の記事では `tailwind.config.js`、`@tailwind base` などが登場します。`postcss.config.js`
+  はv4のNext.jsでも使いますが、登録するプラグインが `tailwindcss` から `@tailwindcss/postcss` に変わっています。v4の新規プロジェクトでは構成がかなり簡略化されているため、検索するときは「Tailwind
   CSS v4」「Next.js App Router」まで入れると混乱しにくくなります。
 </Callout>
 

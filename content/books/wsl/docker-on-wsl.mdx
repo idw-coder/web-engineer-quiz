@@ -81,13 +81,14 @@ Docker Desktopを使わず、Ubuntuの中に通常のLinuxサーバーと同じ�
 
 Docker Engineは、Linuxのサービス管理の仕組みであるsystemdで起動・管理します。WSLではsystemdを使うかどうかを `/etc/wsl.conf` で設定します。
 
+まず、systemdが実際に動いているかを確かめます。Linuxで最初に起動したプロセス（PID 1）の名前を表示します。
+
 ```bash
-cat /etc/wsl.conf
-# [boot]
-# systemd=true
+ps -p 1 -o comm=
+# systemd と表示されれば有効
 ```
 
-`systemd=true` があれば有効です。ない場合は追記し、PowerShellで `wsl --shutdown` を実行してから起動し直します。
+最近のWSLのUbuntuでは既定で有効になっていることがあります。`systemd` 以外が表示された場合だけ、`/etc/wsl.conf` の `[boot]` に `systemd=true` を追記し、PowerShellで `wsl --shutdown` を実行してから起動し直します。設定は再起動後に反映されるので、起動し直したらもう一度 `ps -p 1 -o comm=` で確かめます。
 
 ```bash
 sudo tee -a /etc/wsl.conf > /dev/null <<'EOF'

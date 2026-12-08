@@ -224,7 +224,20 @@ updateUserSchema.safeParse({ unknownKey: 1 }).success; // false
 
 ### `.merge()` に取り消し線が付く
 
-Zod 3で2つのオブジェクトスキーマを合成していた `.merge()` は、v4で非推奨になりました。`a.merge(b)` は `a.extend(b.shape)` に書き換えます。`.passthrough()` も非推奨で、`z.looseObject()` を使います。ほかの置き換えは[v3からv4への移行の章](/books/zod/zod-v4-migration)にまとめています。
+Zod 3で2つのオブジェクトスキーマを合成していた `.merge()` は、v4で非推奨になりました。`a.merge(b)` は `a.extend(b.shape)` に書き換えます。
+
+ただし、定義外のキーの扱いは変わることがあります。また、`b` に `.refine()` でオブジェクト全体の検証を付けていた場合、`b.shape` には含まれないので、合成後のスキーマに付け直す必要があります。以下は `b` にオブジェクト全体の検証が無い場合の例です。`.merge()` は `b` の設定を引き継ぎ、`.extend()` は `a` の設定のままです。`b` が `z.strictObject()` だと、移行前は拒否していた入力が移行後は通ります。
+
+```ts
+const a = z.object({ name: z.string() });
+const b = z.strictObject({ age: z.number() });
+const input = { name: 'Ada', age: 20, extra: true };
+
+a.merge(b).safeParse(input).success;       // false（bのstrictを引き継ぐ）
+a.extend(b.shape).safeParse(input).success; // true（aの設定のまま、extraは取り除かれる）
+```
+
+拒否する動作を保ちたいなら、`z.strictObject({ ...a.shape, ...b.shape })` のように合成後のスキーマを `strictObject` で作り直します。`.passthrough()` も非推奨で、`z.looseObject()` を使います。ほかの置き換えは[v3からv4への移行の章](/books/zod/zod-v4-migration)にまとめています。
 
 ### 配列を渡したのにobjectエラーが出る
 

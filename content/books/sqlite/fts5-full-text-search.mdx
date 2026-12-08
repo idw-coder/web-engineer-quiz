@@ -253,15 +253,20 @@ LIMIT 20;
 
 ## よくあるハマりどころ
 
-### `MATCH` の左辺に列名を書く
+### 本体テーブルに `MATCH` を書く
+
+`MATCH` は全文検索用の仮想テーブル（FTS5など）に対して使う演算子で、通常のテーブルには使えません。本体の `articles` テーブルに書くとエラーになります。
 
 ```sql
--- エラーになる
-SELECT * FROM articles_fts WHERE body MATCH 'SQLite';
+-- エラー: unable to use function MATCH in the requested context
+SELECT * FROM articles WHERE body MATCH 'SQLite';
 
--- テーブル名を書く
+-- FTS5テーブルに対して書く（次の2つはどちらも body 列だけを検索する）
 SELECT * FROM articles_fts WHERE articles_fts MATCH 'body : SQLite';
+SELECT * FROM articles_fts WHERE body MATCH 'SQLite';
 ```
+
+FTS5テーブルでは、左辺に列名を書くか、右辺に `body : SQLite` のような列フィルターを書くと、検索対象をその列に絞れます。左辺がテーブル名で右辺に列フィルターも無ければ、全列が検索対象です。
 
 ### `ORDER BY rank DESC` にしてしまう
 

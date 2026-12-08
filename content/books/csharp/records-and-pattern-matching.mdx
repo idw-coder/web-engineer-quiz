@@ -11,27 +11,29 @@ order: 14
 `class` は参照型なので、中身が同じでも別インスタンスなら等しくないと判定されます。
 
 ```csharp
+var a = new PointClass { X = 1, Y = 2 };
+var b = new PointClass { X = 1, Y = 2 };
+Console.WriteLine(a == b);  // False
+
 public class PointClass
 {
     public int X { get; init; }
     public int Y { get; init; }
 }
-
-var a = new PointClass { X = 1, Y = 2 };
-var b = new PointClass { X = 1, Y = 2 };
-Console.WriteLine(a == b);  // False
 ```
 
 `record` として定義すると、**中身が同じなら等しい**という比較になります。
 
 ```csharp
-public record Point(int X, int Y);
-
 var a = new Point(1, 2);
 var b = new Point(1, 2);
 Console.WriteLine(a == b);        // True
 Console.WriteLine(a);             // Point { X = 1, Y = 2 }
+
+public record Point(int X, int Y);
 ```
+
+`Program.cs` にメソッドの外から直接書く文（トップレベルステートメント）は、同じファイルの型宣言より前に置く必要があります。型宣言を先に書くとコンパイルエラー（CS8803）になるので、上の例では `record` を末尾に置いています。
 
 `record` を使うと、次のものが自動的に用意されます。
 

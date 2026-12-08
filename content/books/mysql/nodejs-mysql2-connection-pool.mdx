@@ -300,7 +300,18 @@ Error: Connection lost: The server closed the connection.
   idleTimeout は wait_timeout より十分短く保つ。これがアイドル切断エラーを防ぐ基本の考え方です。
 </Marker>
 
-既定の60秒は8時間よりはるかに短いので、通常はそのままで問題ありません。設定を触るときだけ、この関係を崩していないか確認してください。
+ただし、`idleTimeout` が働くのは、アイドル接続の保持上限 `maxIdle` が `connectionLimit` より小さいときだけです。`maxIdle` の既定値は `connectionLimit` と同じなので、どちらも省略するとアイドル接続を閉じる処理は動かず、60秒を過ぎても接続はプールに残ります（mysql2 3.x の `lib/base/pool.js` で `maxIdle < connectionLimit` のときだけ定期チェックを開始しています）。
+
+```js
+const pool = mysql.createPool({
+  // ...接続情報
+  connectionLimit: 10,
+  maxIdle: 5,          // connectionLimitより小さくすると、アイドル接続を閉じる定期チェックが動く
+  idleTimeout: 60000,  // アイドル接続が5本を超えた分、または60秒使われなかった接続を閉じる
+});
+```
+
+設定を触るときは、`maxIdle` と `idleTimeout` を組で指定し、`idleTimeout` が `wait_timeout` より十分短いことを確認してください。
 
 ## よくあるハマりどころ
 

@@ -40,6 +40,22 @@ flowchart TB
 
 ほとんどの「効かない」トラブルは **2. 詳細度** が原因です。
 
+<Callout type="note" title="@layerを使うと詳細度より先にレイヤーが比較される">
+  `@layer` でスタイルをレイヤーに分けている場合、ブラウザは詳細度より先にレイヤーの優先順位を比べます。通常の宣言では、レイヤーに入っていないスタイルがレイヤー内のスタイルに勝ちます。次のHTMLでは、詳細度が高く後に書かれた `#title` があっても、見出しは青になります。
+
+```html
+<style>
+  h1 { color: blue; }
+  @layer framework {
+    #title { color: red; }
+  }
+</style>
+<h1 id="title">青い見出し</h1>
+```
+
+  Tailwind CSS v4のようにレイヤーを使うフレームワークと自前のCSSを混ぜると、この順序が効いてきます。
+</Callout>
+
 ---
 
 <a id="section-2"></a>

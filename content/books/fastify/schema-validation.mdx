@@ -37,7 +37,23 @@ fastify.post('/todos', {
 });
 ```
 
-`title` がない、空文字、長すぎる、余計なプロパティがある、といったリクエストはhandlerに届く前に弾かれます。
+`title` がない、空文字、長すぎる、といったリクエストはhandlerに届く前に400で拒否されます。
+
+余計なプロパティだけは扱いが違います。Fastifyが既定で使う検証器（Ajv）は `removeAdditional: true` で動くため、`additionalProperties: false` を付けていても、`properties` に定義していないキーはエラーにならず、**取り除かれてから**handlerに届きます。
+
+```js
+const response = await fastify.inject({
+  method: 'POST',
+  url: '/todos',
+  payload: { title: '買い物', extra: true },
+});
+console.log(response.statusCode); // 201
+console.log(response.json());      // { id: 1, title: '買い物', completed: false }
+```
+
+handlerの中で `console.log(request.body)` を書いておくと、`{ title: '買い物' }` と表示され、`extra` が削除されていることを確かめられます。
+
+余計なキーを400で拒否したいときは、Fastifyの生成時に `ajv: { customOptions: { removeAdditional: false } }` を指定します。
 
 <SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
   handlerの中で `if (!title)` って書かなくてよくなるんですか？

@@ -15,10 +15,14 @@ Vimの基本編集は、ノーマルモードで短いコマンドを組み合�
 | `i` | insert | カーソルの前から入力 |
 | `a` | append | カーソルの後ろから入力 |
 
+`|` の直後の文字にカーソルがあるものとします。
+
 ```text
-操作前: const na|em = "Taro";
-xの後:  const na|m = "Taro";
-reの後: const name| = "Taro";
+x  の例  操作前: const nam|ee = "Taro";
+         xの後:  const nam|e = "Taro";   ← カーソル上のeを1文字削除
+
+r  の例  操作前: const na|ne = "Taro";
+         rmの後: const na|me = "Taro";   ← カーソル上のnをmに置換（カーソルは動かない）
 ```
 
 ## ddで1行削除する
