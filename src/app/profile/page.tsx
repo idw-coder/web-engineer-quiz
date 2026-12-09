@@ -13,6 +13,7 @@ import { createAvatar } from '@dicebear/core';
 import { identicon } from '@dicebear/collection';
 import { Flame, Target, BookOpen, TrendingUp, Bookmark } from 'lucide-react';
 import Link from 'next/link';
+import { clearLocalLearningData } from '@/lib/clearLocalLearningData';
 
 interface User {
   id: string;
@@ -167,6 +168,7 @@ export default function ProfilePage() {
     await fetchNextApiJson('/api/auth/logout', { method: 'POST' }).catch(() => {});
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    clearLocalLearningData();
     router.push('/login');
   }, [router]);
 

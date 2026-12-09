@@ -42,6 +42,44 @@ function saveToStorage(answers: QuizAnswer[]): void {
 }
 
 /**
+ * このページを開いてから解いた解答。ログイン中の解答はDBに入ると localStorage から取り除くため、
+ * 解いた直後に別の画面へ移ると、DBへの保存が終わる前に履歴を読みにいって解答が抜けることがある。
+ * 画面遷移（クライアント側の遷移）ではこの変数が残るので、ここからも読んで埋める。再読み込みすると消える
+ */
+let answersInThisPage: QuizAnswer[] = [];
+
+/** localStorage の履歴と、このページで解いた解答を合わせる。両方に入っている解答は1件にする */
+function loadLocalAnswers(): QuizAnswer[] {
+  const stored = loadFromStorage();
+  const seen = new Set(stored.map((a) => `${a.quizId}:${a.answeredAt}`));
+  return [...stored, ...answersInThisPage.filter((a) => !seen.has(`${a.quizId}:${a.answeredAt}`))];
+}
+
+/** localStorage の履歴に1件足す。state には DB に入った解答も含まれるので、state を丸ごと書き込まない */
+function appendToStorage(answer: QuizAnswer): void {
+  saveToStorage([...loadFromStorage(), answer]);
+}
+
+/** DBに入った解答を localStorage から取り除く */
+function removeFromStorage(answer: QuizAnswer): void {
+  saveToStorage(
+    loadFromStorage().filter(
+      (a) => !(a.quizId === answer.quizId && a.answeredAt === answer.answeredAt),
+    ),
+  );
+}
+
+/**
+ * ブラウザに残っている解答履歴を消す。ログアウト時に呼ぶ。
+ * ログイン中の解答はDBに入った時点で localStorage から取り除くので、ここで消えるのは保存に失敗した解答だけ
+ */
+export function clearLocalHistory(): void {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(STORAGE_KEY);
+  answersInThisPage = [];
+}
+
+/**
  * 1ページで useQuizHistory を使う部品が複数あっても、DBへの取得は1回にまとめる。
  * 結果は保持しない。保持すると、ログアウトや別アカウントでのログイン後も前の人の履歴が残るため。
  */
@@ -101,7 +139,7 @@ export function useQuizHistory() {
    * 未ログインなら 401 が返るので、localStorage の履歴だけを使う。
    */
   useEffect(() => {
-    setLocalAnswers(loadFromStorage());
+    setLocalAnswers(loadLocalAnswers());
 
     let cancelled = false;
     fetchServerHistory()
@@ -130,14 +168,16 @@ export function useQuizHistory() {
         answeredAt: new Date().toISOString(),
       };
 
-      setLocalAnswers((prev) => {
-        const updated = [...prev, newAnswer];
-        saveToStorage(updated);
-        return updated;
-      });
+      // 応答を待つあいだに再読み込みしても解答が消えないよう、まず localStorage に入れる
+      appendToStorage(newAnswer);
+      answersInThisPage = [...answersInThisPage, newAnswer];
+      setLocalAnswers((prev) => [...prev, newAnswer]);
 
       // ログイン状態は httpOnly の session cookie で画面から見えないため、いつも送る。
-      // 未ログインなら 401 が返るだけで、回答は上の localStorage にだけ残る（ログイン時に sync で送られる）
+      // DBに入ったら（ログイン中なら）localStorage から取り除く。残すと、同じブラウザで別のアカウントに
+      // ログインしたとき、ログイン時の同期（syncLocalHistoryToServer）がその解答を別のアカウントのDBに登録してしまう。
+      // 未ログイン（401）や保存の失敗では localStorage に残し、ログインしたときに同期する。
+      // ログイン中に保存が失敗して残った解答は、ログアウト時（clearLocalLearningData）に消える
       fetchNextApiJson<{ id: number } | { message: "already exists" }>(
         "/api/quiz/history",
         {
@@ -145,6 +185,7 @@ export function useQuizHistory() {
           body: newAnswer,
         },
       )
+        .then(() => removeFromStorage(newAnswer))
         .catch((err) => {
           if ((err as { response?: { status?: number } }).response?.status === 401) return;
           console.error("Failed to save answer to server:", err);

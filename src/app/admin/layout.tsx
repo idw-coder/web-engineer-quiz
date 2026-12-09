@@ -1,5 +1,6 @@
 "use client";
 
+import { clearLocalLearningData } from "@/lib/clearLocalLearningData";
 import { fetchNextApiJson } from "@/lib/nextApiClient";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -87,6 +88,7 @@ export default function AdminLayout({
     await fetchNextApiJson("/api/auth/logout", { method: "POST" }).catch(() => {});
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    clearLocalLearningData();
     router.push("/login");
   };
 

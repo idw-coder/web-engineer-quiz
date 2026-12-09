@@ -38,3 +38,11 @@ export function getLastPractice(categoryId: number): RandomQuizSession | null {
     return null;
   }
 }
+
+/** すべてのカテゴリーの前回の演習を消す。ログアウト時に呼び、次に同じブラウザを使う人に結果を見せない */
+export function clearAllLastPractice(): void {
+  if (typeof window === 'undefined') return;
+  Object.keys(localStorage)
+    .filter((key) => key.startsWith(KEY_PREFIX))
+    .forEach((key) => localStorage.removeItem(key));
+}
