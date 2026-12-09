@@ -59,12 +59,20 @@ AWSへサインインできても、すべてのリソースを操作できる�
 
 IAMロールには、特定の人に固定されたパスワードやアクセスキーがありません。人、アプリケーション、AWSサービスがロールを引き受けると、AWS STS（AWS Security Token Service）が期限付きの一時認証情報を発行します。
 
-ロールを設計するときは、次の2種類のポリシーを分けます。
+IAMロールには、**信頼ポリシー**と**アクセス許可ポリシー**が別々のJSON文書として付きます。信頼ポリシーはロールに1つ必須で、アクセス許可ポリシーは必要に応じて複数付けられます。1つの文書にまとめて書くものではありません。
 
-| ポリシー | 決める内容 | 代表的な要素 |
+| | 信頼ポリシー | アクセス許可ポリシー |
 |---|---|---|
-| 信頼ポリシー | 誰がそのロールを引き受けられるか | `Principal`、`sts:AssumeRole` |
-| アクセス許可ポリシー | ロールを引き受けた後に何ができるか | `Action`、`Resource`、`Condition` |
+| 決める内容 | どの相手からの引き受けを許可するか | ロールを引き受けた後に何ができるか |
+| ロール1つあたりの数 | 1つ（ロールの作成時に必須） | 0個以上（複数付けられる） |
+| `Principal` | 書く（引き受けてよい相手） | 書かない（ロールを引き受けて得た一時認証情報でのリクエストに適用される） |
+| `Action` に入れる値 | `sts:AssumeRole` など、ロールを引き受ける操作 | `dynamodb:PutItem` など、AWSサービスの操作 |
+| `Resource` | 書かない（対象はこのロール自身） | 書く（操作してよいリソースの範囲） |
+| 確認されるタイミング | ロールを引き受けるとき | 一時認証情報でAWSを操作するとき |
+
+どちらも `Effect` と `Action` を持つので見た目は似ています。見分けるときは、まず `Principal` があるかを見ます。信頼ポリシーには必ずあり、ロールに付けたアクセス許可ポリシーにはありません。
+
+なお、別のAWSアカウントのユーザーやロールが引き受ける場合は、信頼ポリシーで許可するだけでなく、呼び出し元にも `sts:AssumeRole` を許可するポリシーが必要です（[別アカウントへのアクセスの章](/books/aws-saa-c03/multi-account-and-federation)で扱います）。
 
 <MermaidDiagram
   chart={`
@@ -75,7 +83,63 @@ flowchart TB
 `}
 />
 
-たとえばLambda関数からDynamoDBへ書き込む場合は、ロールの信頼ポリシーでLambdaサービスを信頼し、アクセス許可ポリシーで対象テーブルへの必要な操作だけを許可します。信頼ポリシーだけではDynamoDBを操作できず、アクセス許可ポリシーだけではLambdaがロールを引き受けられません。
+### Lambda関数がDynamoDBへ書き込むロールの例
+
+Lambda関数が `orders` テーブルへ書き込むためのロール `my-lambda-role` には、次の2つの文書を付けます。
+
+**1. 信頼ポリシー** — Lambdaサービスがこのロールを引き受けることを許可する
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "Service": "lambda.amazonaws.com" },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}
+```
+
+`Principal` の `lambda.amazonaws.com` が引き受けてよい相手、`Action` の `sts:AssumeRole` がロールを引き受ける操作です。DynamoDBのことは何も書きません。
+
+**2. アクセス許可ポリシー** — このロールを引き受けた者に `orders` テーブルへの書き込みを許可する
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "dynamodb:PutItem",
+      "Resource": "arn:aws:dynamodb:ap-northeast-1:123456789012:table/orders"
+    }
+  ]
+}
+```
+
+このポリシーはロールに付いていて、ロールを引き受けて得た一時認証情報でのリクエストに適用されるので、`Principal` は書きません。`Action` にはDynamoDBの操作、`Resource` には対象テーブルのARNを書きます。
+
+Lambda関数が動くと、2つの文書は次の順に確認されます。
+
+1. Lambdaサービスが `my-lambda-role` を引き受けようとする → **信頼ポリシー**で `lambda.amazonaws.com` が許可されているかを確認
+2. 許可されると、STSが期限付きの一時認証情報を発行する
+3. 関数がその認証情報で `dynamodb:PutItem` を呼ぶ → ロールの**アクセス許可ポリシー**など、このリクエストに適用されるポリシーをAWSが評価し、この操作と対象テーブルが許可されているかを確認
+
+信頼ポリシーはDynamoDBの操作権限を与えず、アクセス許可ポリシーだけではLambdaがロールを引き受けられません。
+
+AWS CLIでも、2つは別のコマンドで確認します。`get-role` は信頼ポリシーの本文を表示し、`list-attached-role-policies` はロールに付けた管理ポリシーの名前とARNを一覧表示します。
+
+```bash
+# 信頼ポリシー（ロールの AssumeRolePolicyDocument）
+aws iam get-role --role-name my-lambda-role --query Role.AssumeRolePolicyDocument
+
+# アクセス許可ポリシー（アタッチされた管理ポリシーの一覧）
+aws iam list-attached-role-policies --role-name my-lambda-role
+```
+
+ロールに直接埋め込んだインラインポリシーは、`aws iam list-role-policies` で別に一覧できます。
 
 AWS公式の[IAMロール](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles.html)は、ロールの信頼ポリシーを必須のリソースベースポリシー、ロールのアクセス許可ポリシーをアイデンティティベースポリシーと説明しています。
 
