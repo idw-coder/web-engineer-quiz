@@ -51,7 +51,7 @@ Set-Cookie: session=abc123
 |---|---|---|
 | `Host` | リクエスト先のホスト名 | `api.example.com` |
 | `Content-Type` | ボディのデータ形式 | `application/json` |
-| `Authorization` | 認証情報 | `Bearer eyJhbG...` |
+| `Authorization` | 認証情報（[後述](#authorization-header)） | `Bearer eyJhbG...` |
 | `Accept` | 受け取りたいレスポンスの形式 | `application/json` |
 | `User-Agent` | クライアントの情報 | ブラウザ名やバージョン |
 | `Cookie` | 保存済みCookieの送信 | `session=abc123` |
@@ -343,6 +343,100 @@ Set-Cookie: session=abc123; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=8640
 
 ---
 
+<a id="authorization-header"></a>
+
+## Authorizationヘッダーで認証情報を送る
+
+Cookieはブラウザが自動で送りますが、APIでは、クライアントがリクエストのたびに認証情報を `Authorization` ヘッダーに付けて送る方式もよく使われます。名前は「認可（Authorization）」ですが、保護されたリソースにアクセスするための**資格情報**（認証情報）を送るヘッダーです。
+
+**書式：** `Authorization: <方式> <認証情報>`
+
+| 部分 | 説明 |
+|---|---|
+| `<方式>` | 認証情報の種類。`Bearer`、`Basic` など |
+| `<認証情報>` | 方式ごとに決まった形式の値。方式との間は半角スペースで区切る（例では1つ） |
+
+```
+GET /api/me HTTP/1.1
+Host: api.example.com
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
+```
+
+### Bearer — トークンをそのまま送る
+
+`Bearer` は、ログイン時などにサーバーが発行したトークン（アクセストークン）をそのまま送る方式です。トークンを持っていれば誰でも使えるので、サーバーはトークンが有効か（有効期限内か、改ざんされていないか）と、その操作が許可されているかを確認します。トークンはJWT（情報をJSONで表すトークン形式で、通常は署名付き）のこともあれば、サーバーのDBで照合するランダムな文字列のこともあります。
+
+`fetch` では、`headers` に自分で書きます。Cookieと違い、書かなければ送られません。
+
+```js
+const res = await fetch('https://api.example.com/api/me', {
+  headers: { Authorization: `Bearer ${accessToken}` },
+});
+```
+
+curlでは `-H` で付けます。
+
+```bash
+curl -H "Authorization: Bearer YOUR_TOKEN" https://api.example.com/api/me
+```
+
+### Basic — ユーザー名とパスワードを送る
+
+`Basic` は、`ユーザー名:パスワード` をBase64でエンコードして送る方式です。
+
+```bash
+printf 'alice:secret' | base64
+# YWxpY2U6c2VjcmV0
+```
+
+```
+Authorization: Basic YWxpY2U6c2VjcmV0
+```
+
+Base64はバイト列を文字で表す方式で、暗号化ではありません。`echo YWxpY2U6c2VjcmV0 | base64 -d` を実行すると `alice:secret` に戻ります。Basicの資格情報もBearerトークンも、通信の途中で読み取られないよう、HTTPSで送ることが前提です。
+
+curlの `-u` を使うと、エンコードしたヘッダーを自動で付けます。
+
+```bash
+curl -u alice:secret https://api.example.com/api/me
+# 送信されるヘッダー: Authorization: Basic YWxpY2U6c2VjcmV0
+```
+
+### 401とWWW-Authenticateヘッダー
+
+`Authorization` が無い、トークンの有効期限が切れているなどで認証できなかったとき、サーバーは通常 `401 Unauthorized` を返します。`401` には、どの方式で認証してほしいかを伝える `WWW-Authenticate` ヘッダーを必ず付けます。Bearerでは、トークンが送られていなければ `WWW-Authenticate: Bearer realm="example"` のように方式だけを示し、期限切れなど無効なトークンなら `error="invalid_token"` を付けます。
+
+```
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer error="invalid_token", error_description="The access token expired"
+```
+
+ブラウザでページを開いたときに `WWW-Authenticate: Basic realm="admin"` が返ると、ブラウザはユーザー名とパスワードの入力ダイアログを表示します。入力すると、ブラウザが `Authorization: Basic ...` を付けて同じURLにリクエストし直します。
+
+認証はできたが権限が足りない場合は `403 Forbidden` です（Bearerでは `error="insufficient_scope"`）。使い分けは[ステータスコードの章](/books/http-and-web-api/03-status-codes#section-4)で扱っています。
+
+### Cookieとの違い
+
+| | Cookie | Authorizationヘッダー（Bearer） |
+|---|---|---|
+| 送信 | ブラウザが自動で付ける | クライアントのコードが毎回付ける |
+| 保存場所 | ブラウザのCookie（`HttpOnly` でJavaScriptから隠せる） | アプリが決める（メモリ、localStorageなど） |
+| CSRF | 自動で送られるので対策が必要（`SameSite` など） | アプリが明示的に付けるトークンだけで認証するなら、別サイトから送らせることは通常できない |
+| XSS | `HttpOnly` なら値を読まれない（Cookie付きのリクエストを送らせることは防げない） | JavaScriptから読める場所に置いたトークンは盗まれうる |
+| 別オリジンへの送信 | `credentials: 'include'` が必要（`SameSite` の条件も適用される） | `credentials` の指定は不要。送る前に `OPTIONS` の事前確認（プリフライト）が発生し、サーバーは `Access-Control-Allow-Headers` に `Authorization` を明記する必要がある |
+
+ブラウザのWebアプリでは `HttpOnly` のCookie、スマホアプリやサーバー間の通信、外部に公開するAPIでは `Authorization: Bearer`、という使い分けがよく見られます。
+
+<Callout type="warning" title="Bearerの書き間違い">
+  `Authorization: eyJhbG...`（方式が無い）や `Authorization: Bearer: eyJhbG...`（コロンが余計）は、サーバーが正しいBearerの資格情報として扱えず、認証に失敗します。DevToolsのNetworkタブで、送ったヘッダーが `Bearer` の後に半角スペースを挟んでトークンが続く形になっているかを確認します。
+</Callout>
+
+参考：
+- [MDN — Authorization](https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Headers/Authorization) — 書式と認証方式の一覧
+- [MDN — WWW-Authenticate](https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Headers/WWW-Authenticate) — 401と一緒に返す認証方式の指定
+
+---
+
 <a id="section-7b"></a>
 
 ## DevToolsでヘッダーとCookieを確認する
@@ -414,6 +508,7 @@ curl -I https://api.example.com/users
 - **ETag** と `If-None-Match` で「変わったか」だけを確認し、変わっていなければ `304` でボディの再送を省く。`If-Match` を使えば楽観的ロックで更新の衝突も防げる
 - **Cookie** はサーバーがブラウザに状態を保持させる仕組み。セッション管理の基盤
 - セッションCookieには **HttpOnly + Secure + SameSite** を必ず設定する
+- `Authorization: <方式> <認証情報>` で資格情報を送る。Bearerトークンはクライアントのコードが毎回付ける。認証できなければ `401` と `WWW-Authenticate` が返る
 
 Web APIの設計パターンとして最も普及しているRESTの考え方と命名規則は、[REST APIの設計の章](/books/http-and-web-api/05-rest-api-design)で扱っています。
 
