@@ -1,14 +1,10 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { fetchNextApiJson } from "@/lib/nextApiClient";
+import { mergeQuizHistory, type QuizAnswer } from "@/lib/quizHistoryMerge";
 
-export interface QuizAnswer {
-  quizId: number;
-  categoryId: number;
-  isCorrect: boolean;
-  answeredAt: string;
-}
+export type { QuizAnswer };
 
 interface QuizHistoryData {
   answers: QuizAnswer[];
@@ -45,6 +41,21 @@ function saveToStorage(answers: QuizAnswer[]): void {
   }
 }
 
+/**
+ * 1ページで useQuizHistory を使う部品が複数あっても、DBへの取得は1回にまとめる。
+ * 結果は保持しない。保持すると、ログアウトや別アカウントでのログイン後も前の人の履歴が残るため。
+ */
+let inflightServerHistory: Promise<QuizAnswer[]> | null = null;
+
+function fetchServerHistory(): Promise<QuizAnswer[]> {
+  if (!inflightServerHistory) {
+    inflightServerHistory = fetchNextApiJson<QuizAnswer[]>("/api/quiz/history").finally(() => {
+      inflightServerHistory = null;
+    });
+  }
+  return inflightServerHistory;
+}
+
 /** 
  * ログイン直後にlocalStorageの履歴をDBへ一括同期し、成功したらlocalStorageをクリア 
  */
@@ -71,16 +82,43 @@ export async function syncLocalHistoryToServer(): Promise<void> {
  * getLatestAnswer: (quizId: number) => QuizAnswer | null: 特定クイズの最新回答を取得, 
  * getAnswerHistory: (quizId: number) => QuizAnswer[]: 特定クイズの全回答履歴を取得, 
  * getCategoryStats: (categoryId: number) => { total: number, correct: number, incorrect: number }: 特定カテゴリの統計情報を取得, 
- * clearHistory: () => void: ローカルストレージのクイズ回答履歴をすべてクリア
  */
 export function useQuizHistory() {
-  const [answers, setAnswers] = useState<QuizAnswer[]>([]);
+  // DBの履歴は localStorage に書き戻さない。書き戻すと、ログアウト後に別アカウントでログインしたとき、
+  // ログイン時の同期（syncLocalHistoryToServer）が前の人の履歴を新しいアカウントのDBに登録してしまう
+  const [localAnswers, setLocalAnswers] = useState<QuizAnswer[]>([]);
+  const [serverAnswers, setServerAnswers] = useState<QuizAnswer[]>([]);
+  /** DBの履歴の取得が終わったか（未ログインで 401 のときや失敗したときも true）。終わる前は状態が未確定 */
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  const answers = useMemo(
+    () => (serverAnswers.length > 0 ? mergeQuizHistory(serverAnswers, localAnswers) : localAnswers),
+    [serverAnswers, localAnswers],
+  );
 
   /**
-   * クライアントマウント時に localStorage から読み込む
+   * まず localStorage の履歴を出し、DBの履歴が取れたら合わせる。
+   * 未ログインなら 401 が返るので、localStorage の履歴だけを使う。
    */
   useEffect(() => {
-    setAnswers(loadFromStorage());
+    setLocalAnswers(loadFromStorage());
+
+    let cancelled = false;
+    fetchServerHistory()
+      .then((server) => {
+        if (!cancelled) setServerAnswers(server);
+      })
+      .catch((err) => {
+        if ((err as { response?: { status?: number } }).response?.status === 401) return;
+        console.error("Failed to fetch quiz history:", err);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoaded(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const addAnswer = useCallback(
@@ -92,7 +130,7 @@ export function useQuizHistory() {
         answeredAt: new Date().toISOString(),
       };
 
-      setAnswers((prev) => {
+      setLocalAnswers((prev) => {
         const updated = [...prev, newAnswer];
         saveToStorage(updated);
         return updated;
@@ -151,20 +189,13 @@ export function useQuizHistory() {
     [answers]
   );
 
-  /** ローカルストレージのクイズ回答履歴をすべてクリア */
-  const clearHistory = useCallback((): void => {
-    setAnswers([]);
-    if (typeof window !== "undefined") {
-      localStorage.removeItem(STORAGE_KEY);
-    }
-  }, []);
 
   return {
     answers,
+    isLoaded,
     addAnswer,
     getLatestAnswer,
     getAnswerHistory,
     getCategoryStats,
-    clearHistory,
   };
 }

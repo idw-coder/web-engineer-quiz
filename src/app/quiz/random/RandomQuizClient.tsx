@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
+import { getLastPractice, saveLastPractice } from '@/lib/lastPractice';
 import {
   getRandomSession,
   saveRandomSession,
@@ -167,12 +168,15 @@ interface RandomQuizClientProps {
   categories: Category[];
   initialCategorySlug?: string;
   isCompleted?: boolean;
+  /** カテゴリートップの「前回の結果を見る」から来たとき。sessionStorage ではなく保存済みの前回の演習を表示する */
+  lastCategoryId?: number;
 }
 
 export default function RandomQuizClient({
   categories,
   initialCategorySlug,
   isCompleted,
+  lastCategoryId,
 }: RandomQuizClientProps) {
   const router = useRouter();
 
@@ -190,16 +194,22 @@ export default function RandomQuizClient({
   const [completedSession, setCompletedSession] = useState<RandomQuizSession | null>(null);
 
   useEffect(() => {
-    if (isCompleted) {
-      const s = getRandomSession();
-      if (s) {
-        setCompletedSession(s);
-        setSelectedCategoryId(s.settings.categoryId);
-        setQuizCount(s.settings.count);
-        clearRandomSession();
-      }
+    if (!isCompleted) return;
+    if (lastCategoryId !== undefined) {
+      // 保存済みの前回の演習を見るだけなので、進行中のセッションには触れない
+      const last = getLastPractice(lastCategoryId);
+      if (last) setCompletedSession(last);
+      return;
     }
-  }, [isCompleted]);
+    const s = getRandomSession();
+    if (s) {
+      saveLastPractice(s);
+      setCompletedSession(s);
+      setSelectedCategoryId(s.settings.categoryId);
+      setQuizCount(s.settings.count);
+      clearRandomSession();
+    }
+  }, [isCompleted, lastCategoryId]);
 
   const handleStart = async () => {
     setIsLoading(true);
@@ -504,28 +514,37 @@ function ResultView({
                   : '復習して理解を深めましょう！'}
           </p>
 
-          <div className="flex flex-col gap-3">
-            <Button onClick={handleRetry} size="lg" className="w-full">
-              <RotateCcw className="size-4 mr-2" />
-              同じ設定でもう一度
+          {session.source === 'practice' ? (
+            <Button asChild size="lg" className="w-full">
+              <Link href={backHref} className="inline-flex items-center justify-center gap-2">
+                <ArrowLeft className="size-4" />
+                演習画面に戻る
+              </Link>
             </Button>
-            <div className="flex gap-3">
-              <Button onClick={onChangeSettings} variant="outline" size="lg" className="flex-1">
-                <Shuffle className="size-4 mr-2" />
-                設定を変更
+          ) : (
+            <div className="flex flex-col gap-3">
+              <Button onClick={handleRetry} size="lg" className="w-full">
+                <RotateCcw className="size-4 mr-2" />
+                同じ設定でもう一度
               </Button>
-              <Button asChild variant="outline" size="lg" className="flex-1">
-                <Link href={backHref} className="inline-flex items-center justify-center gap-2">
-                  {categorySlug ? (
-                    <ArrowLeft className="size-4" />
-                  ) : (
-                    <Home className="size-4" />
+              <div className="flex gap-3">
+                <Button onClick={onChangeSettings} variant="outline" size="lg" className="flex-1">
+                  <Shuffle className="size-4 mr-2" />
+                  設定を変更
+                </Button>
+                <Button asChild variant="outline" size="lg" className="flex-1">
+                  <Link href={backHref} className="inline-flex items-center justify-center gap-2">
+                    {categorySlug ? (
+                      <ArrowLeft className="size-4" />
+                    ) : (
+                      <Home className="size-4" />
                   )}
                   {backLabel}
                 </Link>
               </Button>
             </div>
           </div>
+          )}
         </CardContent>
       </Card>
 

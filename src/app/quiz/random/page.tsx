@@ -28,9 +28,15 @@ export const metadata: Metadata = {
 export default async function RandomQuizPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string; categoryId?: string; completed?: string }>;
+  searchParams: Promise<{
+    category?: string;
+    categoryId?: string;
+    completed?: string;
+    last?: string;
+  }>;
 }) {
-  const { category, categoryId, completed } = await searchParams;
+  const { category, categoryId, completed, last } = await searchParams;
+  const lastCategoryId = last && /^\d+$/.test(last) ? Number(last) : undefined;
   const categories = await getCategories();
 
   const matchedCategory = category
@@ -46,6 +52,7 @@ export default async function RandomQuizPage({
         categories={categories}
         initialCategorySlug={matchedCategory?.slug}
         isCompleted={completed === "1"}
+        lastCategoryId={lastCategoryId}
       />
     </div>
   );

@@ -15,13 +15,13 @@ import {
   CircleCheck,
   CircleX,
   Search,
-  Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import type { Quiz, Tag } from './page';
-import type { SectionBookLink, SectionTagConfig } from './sectionTagMap';
+import { buildSections, type QuizSection } from './quizSections';
+import type { SectionTagConfig } from './sectionTagMap';
 
 interface QuizListClientProps {
   initialQuizzes: Quiz[];
@@ -37,58 +37,7 @@ interface QuizListClientProps {
   loadError?: boolean;
 }
 
-interface QuizSection {
-  slug: string;
-  label: string;
-  quizzes: Quiz[];
-  tagSlugs: Set<string>;
-  bookLinks?: SectionBookLink[];
-}
-
 const EMPTY_TAG_SLUGS = new Set<string>();
-
-function buildSections(quizzes: Quiz[], sectionTags: SectionTagConfig[]): QuizSection[] {
-  const sections: QuizSection[] = sectionTags.map((st) => ({
-    slug: st.slug,
-    label: st.label,
-    quizzes: [],
-    tagSlugs: new Set([st.slug, ...(st.aliases ?? [])]),
-    bookLinks: st.bookLinks,
-  }));
-
-  const sectionSlugGroups = sections.map((section) => section.tagSlugs);
-  const sectionSlugs = new Set(sectionSlugGroups.flatMap((slugs) => [...slugs]));
-  const uncategorized: Quiz[] = [];
-
-  for (const quiz of quizzes) {
-    const matchedAnySectionTag = quiz.tags.some((t) => sectionSlugs.has(t.slug));
-    if (!matchedAnySectionTag) {
-      uncategorized.push(quiz);
-    } else {
-      sections.forEach((section, index) => {
-        const sectionSlugGroup = sectionSlugGroups[index];
-        if (quiz.tags.some((t) => sectionSlugGroup.has(t.slug))) {
-          if (!section.quizzes.some((q) => q.id === quiz.id)) {
-            section.quizzes.push(quiz);
-          }
-        }
-      });
-    }
-  }
-
-  const result = sections.filter((s) => s.quizzes.length > 0);
-
-  if (uncategorized.length > 0) {
-    result.push({
-      slug: '_other',
-      label: 'その他',
-      quizzes: uncategorized,
-      tagSlugs: new Set(),
-    });
-  }
-
-  return result;
-}
 
 function QuizCard({
   quiz,
@@ -245,7 +194,7 @@ export default function QuizListClient({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
-  const { getLatestAnswer, getCategoryStats, clearHistory } = useQuizHistory();
+  const { getLatestAnswer, getCategoryStats } = useQuizHistory();
   const { isBookmarked } = useQuizBookmarks();
 
   const [inputValue, setInputValue] = useState(currentQuery);
@@ -379,19 +328,6 @@ export default function QuizListClient({
               {stats.incorrect}
             </span>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="min-h-8 px-1.5 text-xs text-muted-foreground hover:text-destructive sm:min-h-9 sm:px-2 sm:text-sm"
-            onClick={() => {
-              if (window.confirm('解答履歴をすべてクリアしますか？')) {
-                clearHistory();
-              }
-            }}
-          >
-            <Trash2 className="size-3.5 mr-1" />
-            クリア
-          </Button>
         </div>
       )}
 

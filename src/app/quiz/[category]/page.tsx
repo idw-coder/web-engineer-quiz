@@ -1,5 +1,4 @@
 import { SectionHeading } from '@/components/SectionHeading';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { getBookTheme } from '@/lib/book-theme';
 import { getBookForCategory, getChaptersByBook } from '@/lib/books';
@@ -10,7 +9,6 @@ import { getQuizCategoryQuizzes } from '@/lib/server/quizCategoryQuizzes';
 import { getQuizTagsByCategory } from '@/lib/server/quizCategoryTags';
 import {
   ArrowLeft,
-  ArrowRight,
   BookOpenCheck,
   ChevronRight,
   HelpCircle,
@@ -19,10 +17,9 @@ import {
   Users,
 } from 'lucide-react';
 import { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import CategoryRandomStartCard from './CategoryRandomStartCard';
+import PracticePanel from './PracticePanel';
 import QuizListClient from './QuizListClient';
 import { getCategorySeoContent, type CategorySeoContent } from './categoryContent';
 import { getSectionTags } from './sectionTagMap';
@@ -216,10 +213,17 @@ export default async function CategoryQuizPage({
     notFound();
   }
 
-  const [{ quizzes, failed: quizzesFailed }, tags] = await Promise.all([
+  // 一覧の検索（q・tagSlug）で絞っていても、演習の進捗と出題はカテゴリー全体の問題で行う
+  const isFiltered = Boolean(q || tagSlug);
+  const [{ quizzes, failed: quizzesFailed }, tags, allQuizzesResult] = await Promise.all([
     getQuizzes(category.id, q, tagSlug),
     getTagsByCategory(category.id),
+    isFiltered ? getQuizzes(category.id) : null,
   ]);
+  const { quizzes: practiceQuizzes, failed: practiceQuizzesFailed } = allQuizzesResult ?? {
+    quizzes,
+    failed: quizzesFailed,
+  };
 
   // 取得に失敗したときに 0 と出すと「問題が無いカテゴリ」に見えてしまう
   const quizCountLabel = quizzesFailed ? '—' : String(quizzes.length);
@@ -230,10 +234,6 @@ export default async function CategoryQuizPage({
   const relatedBook = getBookForCategory(categorySlug);
   const relatedBookChapterCount = relatedBook ? getChaptersByBook(relatedBook.bookSlug).length : 0;
   const relatedBookTheme = relatedBook ? getBookTheme(relatedBook.bookSlug) : null;
-  const heroTitleMain = category.category_name.replace(/基礎・実践$/, '');
-  const heroTitleSub = category.category_name.endsWith('基礎・実践')
-    ? '基礎・実践 問題集'
-    : '問題集';
   const contentShell = 'mx-auto max-w-6xl px-4 sm:px-6';
 
   return (
@@ -275,167 +275,85 @@ export default async function CategoryQuizPage({
         </ol>
       </nav>
 
-      {/* ファーストビュー */}
-      <section className="relative left-1/2 mb-6 min-h-[400px] w-screen -translate-x-1/2 overflow-hidden border-y border-white/85 bg-cream-deep shadow-[0_28px_80px_rgba(47,48,47,0.12)] sm:mb-8 sm:min-h-[420px]">
-        <Image
-          src="/images/top-hero-editorial.png"
-          alt=""
-          fill
-          priority
-          sizes="(max-width: 1024px) 100vw, 1024px"
-          className="absolute inset-0 h-full w-full object-cover object-[77%_center] sm:object-[68%_32%]"
-        />
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,250,244,0.99)_0%,rgba(255,250,244,0.94)_48%,rgba(255,250,244,0.56)_74%,rgba(255,250,244,0.18)_100%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-cream to-transparent" />
-        <div
-          className="pointer-events-none absolute -left-9 top-[22%] hidden rotate-[-8deg] text-[7rem] font-black leading-none text-brand-blue/10 md:block"
-          aria-hidden="true"
-        >
-          QUIZ
-        </div>
-        <div
-          className="pointer-events-none absolute bottom-16 right-4 hidden rotate-90 text-4xl font-black tracking-[0.28em] text-white/70 [text-shadow:0_1px_20px_rgba(47,48,47,0.25)] lg:block"
-          aria-hidden="true"
-        >
-          CATEGORY
-        </div>
-        <div
-          className={`${contentShell} relative z-10 flex min-h-[400px] items-center py-4 sm:min-h-[440px]`}
-        >
-          <div className="min-w-0 w-full max-w-[36rem]">
-            <p className="mb-3 inline-flex w-fit items-center gap-2 rounded-full border border-brand-red/25 bg-white/82 px-3 py-1 text-[10px] font-extrabold tracking-[0.14em] text-brand-red-deep shadow-[0_10px_30px_rgba(47,48,47,0.08)] sm:text-xs">
-              <span className="size-2 rounded-full bg-brand-lime" />
-              {theme.label} / {quizCountLabel} QUESTIONS
+      {/* 見出し。毎日開く画面なので、開いてすぐ演習に入れるよう小さくしている */}
+      <header className={`${contentShell} mb-5`}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-ink-muted">
+              {theme.label} / 全{quizCountLabel}問
             </p>
-            <h1 className="w-full max-w-full font-black leading-[0.92] tracking-normal text-ink">
-              <span className="block text-[2.42rem] sm:text-[4.8rem] lg:text-[5.7rem]">
-                {heroTitleMain}
-              </span>
-              <span
-                className={`block text-[1.48rem] sm:text-[3.2rem] lg:text-[4rem] ${theme.accentClass}`}
-              >
-                {heroTitleSub}
-              </span>
+            <h1 className="mt-1 text-2xl font-black leading-tight text-ink sm:text-3xl">
+              {category.category_name} 問題集
             </h1>
-            <p className="mt-3 w-fit -rotate-1 bg-brand-red px-3 py-1.5 text-base font-black leading-tight text-white shadow-[8px_8px_0_var(--color-brand-lime)] sm:mt-4 sm:px-4 sm:text-xl">
-              解いて、戻って、身につける。
-            </p>
             {category.description && (
-              <p className="mt-4 max-w-[320px] text-sm font-black leading-7 text-ink-body [overflow-wrap:anywhere] sm:max-w-xl sm:text-base sm:leading-8">
-                <span className="[background:linear-gradient(to_top,rgba(255,255,255,0.78)_40%,transparent_40%)] [box-decoration-break:clone]">
-                  {category.description}
-                </span>
+              <p className="mt-2 max-w-2xl text-sm leading-7 text-ink-body [overflow-wrap:anywhere]">
+                {category.description}
               </p>
             )}
-            <div className="mt-5 flex flex-wrap items-center gap-2 sm:gap-3">
-              <Button
-                size="default"
-                className="h-8 rounded-full bg-brand-blue px-5 text-sm font-black tracking-[0.08em] shadow-[0_12px_28px_rgba(9,103,201,0.24)] hover:bg-brand-blue-deep sm:h-11 sm:px-7 sm:text-base"
-                asChild
-              >
-                <Link href="#quiz-list" className="inline-flex items-center gap-1.5 sm:gap-2">
-                  問題を解く
-                  <ArrowRight className="size-3.5 sm:size-4" />
-                </Link>
-              </Button>
-              {relatedBook && (
-                <Button
-                  variant="outline"
-                  size="default"
-                  className="h-8 rounded-full border-ink/20 bg-white/86 px-5 text-sm font-black tracking-[0.08em] text-ink shadow-[0_12px_28px_rgba(47,48,47,0.08)] hover:bg-white sm:h-11 sm:px-7 sm:text-base"
-                  asChild
-                >
-                  <Link href={`/books/${relatedBook.bookSlug}`}>教科書で復習</Link>
-                </Button>
-              )}
-            </div>
-            <div className="mt-5 grid w-full max-w-[340px] min-w-0 grid-cols-3 overflow-hidden rounded-[0.2rem] border border-white/80 bg-white/90 px-2 py-1.5 shadow-[0_18px_50px_rgba(47,48,47,0.12)] backdrop-blur sm:max-w-md sm:px-3">
-              <div className="min-w-0 text-center">
-                <p className="text-2xl font-black leading-none text-brand-red sm:text-3xl">
-                  {quizCountLabel}
-                </p>
-                <p className="mt-0.5 text-[10px] font-bold tracking-[0.08em] text-ink-body">問題</p>
-              </div>
-              <div className="min-w-0 border-x border-ink/10 text-center">
-                <p className="text-2xl font-black leading-none text-ink sm:text-3xl">
-                  {tags.length}
-                </p>
-                <p className="mt-0.5 text-[10px] font-bold tracking-[0.08em] text-ink-body">タグ</p>
-              </div>
-              <div className="min-w-0 text-center">
-                <p className="text-2xl font-black leading-none text-brand-blue sm:text-3xl">0円</p>
-                <p className="mt-0.5 text-[10px] font-bold tracking-[0.08em] text-ink-body">無料</p>
-              </div>
-            </div>
           </div>
-        </div>
-      </section>
-
-      {/* 学習導線 */}
-      <section
-        className={`${contentShell} mb-4 grid min-w-0 gap-2 ${relatedBook ? 'sm:grid-cols-2' : 'md:max-w-2xl'}`}
-      >
-        {relatedBook && relatedBookTheme && (
-          <Link href={`/books/${relatedBook.bookSlug}`} className="group block h-full min-w-0">
-            <div
-              className={`relative flex h-full overflow-hidden rounded-lg border border-black/10 ${relatedBookTheme.cardBg} px-2.5 py-2 transition-colors hover:bg-white sm:px-3 sm:py-2.5`}
+          {relatedBook && relatedBookTheme && (
+            <Link
+              href={`/books/${relatedBook.bookSlug}`}
+              className={`group flex shrink-0 items-center gap-2 rounded-lg border border-black/10 ${relatedBookTheme.cardBg} px-3 py-2 transition-colors hover:bg-white sm:max-w-xs`}
             >
-              <Image
-                src="/images/card-backgrounds/textbook-card-bg-person-right.webp"
-                alt=""
-                fill
-                sizes="(min-width: 640px) 50vw, 100vw"
-                className="pointer-events-none object-contain object-right opacity-75 transition-[transform,opacity] duration-500 group-hover:scale-[1.015] group-hover:opacity-90"
-                aria-hidden="true"
-              />
-              <div
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/70 via-white/45 to-white/20"
-                aria-hidden="true"
-              />
-              <div className="relative z-10 w-[72%] min-w-0">
-                <div className="mb-0.5 flex items-center gap-1.5">
-                  <span
-                    className={`rounded-full bg-white/80 px-1.5 py-px text-[9px] font-bold leading-none ${relatedBookTheme.badgeText} sm:text-[10px]`}
-                  >
-                    教科書
-                  </span>
-                  <span className="text-[9px] font-medium text-muted-foreground sm:text-[10px]">
-                    全{relatedBookChapterCount}章
-                  </span>
-                </div>
-                <p className="line-clamp-1 text-[11px] font-bold leading-snug text-foreground sm:text-[13px]">
+              <BookOpenCheck className={`size-4 shrink-0 ${relatedBookTheme.badgeText}`} />
+              <span className="min-w-0">
+                <span className="block text-[10px] font-bold text-muted-foreground">
+                  教科書・全{relatedBookChapterCount}章
+                </span>
+                <span className="line-clamp-1 text-xs font-bold text-foreground">
                   {relatedBook.title}
-                </p>
-                <p className="mt-0.5 line-clamp-1 text-[10px] leading-snug text-muted-foreground sm:text-[11px]">
-                  解説で理解を深める
-                </p>
-              </div>
-            </div>
-          </Link>
+                </span>
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          )}
+        </div>
+      </header>
+
+      {/* 演習 */}
+      <div className={`${contentShell} mb-10`}>
+        {practiceQuizzesFailed ? (
+          <p className="rounded-lg border border-cream-line bg-white p-4 text-sm text-ink-body">
+            問題を読み込めませんでした。時間をおいて再読み込みしてください。
+          </p>
+        ) : (
+          <PracticePanel
+            categoryId={category.id}
+            categorySlug={category.slug}
+            quizzes={practiceQuizzes}
+            sectionTags={sectionTags}
+          />
         )}
+      </div>
 
-        <CategoryRandomStartCard
-          categoryId={category.id}
-          categorySlug={category.slug}
-          categoryName={category.category_name}
-          tags={tags}
-        />
-      </section>
-
-      {/* 問題一覧 */}
+      {/* 問題一覧。閉じていてもHTMLに一覧とリンクが入るよう、JSで描画せず details で畳む */}
       <section id="quiz-list" className={`${contentShell} mb-10 scroll-mt-28`}>
-        <h2 className="sr-only">{category.category_name}の問題一覧</h2>
-        <QuizListClient
-          initialQuizzes={quizzes}
-          tags={tags}
-          categoryId={category.id}
-          categorySlug={categorySlug}
-          currentQuery={q}
-          currentTagSlug={tagSlug}
-          sectionTags={sectionTags}
-          originParam={origin ? from : undefined}
-          loadError={quizzesFailed}
-        />
+        <details
+          open={isFiltered}
+          className="group rounded-lg border border-cream-line bg-white [&_summary::-webkit-details-marker]:hidden"
+        >
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-bold text-ink">
+            <h2>
+              {category.category_name}の問題一覧
+              <span className="ml-2 text-xs font-normal text-ink-muted">全{quizCountLabel}問</span>
+            </h2>
+            <ChevronRight className="size-4 shrink-0 text-ink-muted transition-transform group-open:rotate-90" />
+          </summary>
+          <div className="border-t border-cream-line p-3 sm:p-4">
+            <QuizListClient
+              initialQuizzes={quizzes}
+              tags={tags}
+              categoryId={category.id}
+              categorySlug={categorySlug}
+              currentQuery={q}
+              currentTagSlug={tagSlug}
+              sectionTags={sectionTags}
+              originParam={origin ? from : undefined}
+              loadError={quizzesFailed}
+            />
+          </div>
+        </details>
       </section>
 
       {/* カテゴリ概要（SEOコンテンツ） */}
