@@ -8,65 +8,56 @@ export interface CategoryTopic {
   description: string;
 }
 
+/**
+ * カテゴリートップ下部の説明セクションの文章。
+ * 本番の問題文を読んで、その問題集で実際に出題している内容を書く。一般論（そのツールを学ぶ理由など）は書かない。
+ * 問題数は問題を足すたびに変わるので、文章には書かない。
+ * faqs は画面と構造化データ（FAQPage）の両方に使われる。
+ */
 export interface CategorySeoContent {
   overview: string;
-  whyLearn: string;
   topics: CategoryTopic[];
   faqs: CategoryFaq[];
-  targetAudience: string[];
   relatedCategories: { slug: string; name: string }[];
 }
 
 const categoryContentMap: Record<string, CategorySeoContent> = {
   "react-basic": {
     overview:
-      "Reactは、Meta（旧Facebook）が開発したJavaScriptライブラリで、ユーザーインターフェースを構築するために広く利用されています。このReact基礎クイズでは、JSX、props、state、useState、useEffect、useRef、再レンダー、依存配列など、初学者がつまずきやすい重要テーマを4択問題で確認できます。コンポーネントベースの考え方を押さえながら、実務で必要になるReact Hooksの判断力も身につけられます。",
-    whyLearn:
-      "Reactは世界中のフロントエンド開発現場で最も採用されているライブラリの一つです。Next.js、Gatsby、Remixなどのフレームワークの基盤でもあり、Reactを習得することでモダンなWebアプリケーション開発のスキルを身につけられます。特にuseStateの更新、useEffectのクリーンアップ、useRefとstateの違い、React.memoやuseCallbackの使いどころは、面接や実装レビューでも問われやすい知識です。",
+      "useState・useEffect・useRefなどのHookの挙動を中心に、コードを読んで結果を当てる問題が多い問題集です。「setCount(count + 1)を1つのハンドラで2回呼ぶといくつ増えるか」「依存配列を省略したuseMemoはどうなるか」のように、書いたとおりに動かない場面を確かめます。React.memoやContextによる余分な再レンダー、ハイドレーション不一致、StrictModeでEffectが2回走る理由も出題します。",
     topics: [
       {
-        title: "JSXとコンポーネント",
+        title: "useStateとuseEffect",
         description:
-          "ReactのUI記述言語であるJSXの文法、関数コンポーネント、props、children、リストのkey、条件付きレンダリングの落とし穴を学びます。",
+          "stateの更新がまとめて処理されるタイミング、オブジェクトのstateの更新方法、依存配列に入れ忘れたときに古い値を参照する問題、クリーンアップ関数が実行されるタイミングを扱います。",
       },
       {
-        title: "React Hooksと依存配列",
+        title: "useRef・useMemo・useCallback",
         description:
-          "useState、useEffect、useRef、useMemo、useCallbackの使い方に加えて、依存配列、stale closure、クリーンアップ関数、不要なEffectについて出題します。",
+          "再レンダーしても値が残るuseRefの使いどころ、setIntervalのIDの保存先、依存配列を空にしたuseCallbackが古いstateを参照するケースを出題します。",
       },
       {
-        title: "状態管理とフォーム",
+        title: "再レンダーと最適化",
         description:
-          "コンポーネントのローカル状態管理、オブジェクトstateのイミュータブル更新、controlled component、Context APIの基本的な考え方を扱います。",
+          "React.memoしても子が再レンダーされる原因、Context Providerのvalueに毎回新しいオブジェクトを渡したときの影響、リストのkeyに配列のインデックスを使う問題点を問います。",
       },
       {
-        title: "ライフサイクルと再レンダー",
+        title: "JSXとエラー",
         description:
-          "レンダーとマウントの違い、再レンダーの発生条件、StrictModeでEffectが2回実行される理由、hydration mismatch、メモ化の判断基準について理解を深めます。",
+          "{items.length && ...} が0を表示する理由、オブジェクトをそのまま表示したときのエラー、「Rendered more hooks than during the previous render」の原因、eslint-plugin-react-hooksが報告するコードを扱います。",
       },
     ],
     faqs: [
       {
-        question: "Reactの学習にはどのくらい時間がかかりますか？",
+        question: "クラスコンポーネントの問題はありますか？",
         answer:
-          "JavaScript の基礎知識がある方であれば、基本的なコンポーネント作成やHooksの使い方は2〜4週間ほどで習得できます。より実践的なアプリケーション開発を行うには3〜6ヶ月程度の継続的な学習をおすすめします。",
+          "ほとんどありません。関数コンポーネントとHookを前提にした問題が中心で、クラスに関する出題はライフサイクルメソッドとHookの対応やError Boundaryなど一部に限られます。",
       },
       {
-        question: "ReactとVue.jsはどちらを先に学ぶべきですか？",
+        question: "Next.jsの問題も含まれますか？",
         answer:
-          "どちらも優れたフレームワークですが、求人数やエコシステムの規模を考慮すると、Reactを先に学ぶことが多いです。Vue.jsは学習コストが低いため、Web開発初心者にはVue.jsから始めるのも良い選択肢です。",
+          "Server Componentsやハイドレーションのように、React自体の仕組みとして説明できる範囲は含みます。App Routerのルーティングやキャッシュなど、Next.js固有の機能は「Next.js」の問題集で出題しています。",
       },
-      {
-        question: "このクイズはReact初心者でも解けますか？",
-        answer:
-          "はい、JSXやコンポーネントの基礎から、useState、useEffect、useRef、再レンダー、依存配列のようなReact Hooksの重要テーマまで段階的に出題しています。わからない問題があっても解説と関連教材リンクを読みながら学習できます。",
-      },
-    ],
-    targetAudience: [
-      "フロントエンド開発を学び始めたエンジニア",
-      "Vue.jsやAngularからReactへの移行を検討している方",
-      "React Hooksの理解を深めたい方",
-      "転職・就職面接のためにReactの知識を確認したい方",
     ],
     relatedCategories: [
       { slug: "javascript-basic", name: "JavaScript基礎" },
@@ -77,53 +68,40 @@ const categoryContentMap: Record<string, CategorySeoContent> = {
 
   "html-basic": {
     overview:
-      "HTMLはWebページの構造を定義するマークアップ言語であり、すべてのWeb開発の基盤です。HTML5では、セマンティックタグ（header、nav、article、section等）やマルチメディア対応（video、audio）、フォームの新しい入力タイプなど、Webアプリケーション開発に欠かせない機能が追加されました。アクセシビリティやSEOにおいても、正しいHTMLの記述は極めて重要です。",
-    whyLearn:
-      "HTMLはWeb開発者にとって最も基本的かつ重要なスキルです。正しいセマンティックHTMLを書けることは、SEO対策、アクセシビリティ向上、保守性の高いコードを実現する基盤となります。フロントエンドフレームワークを使う場合でも、HTMLの深い理解が開発品質に直結します。",
+      "要素と属性の役割を1つずつ確かめる問題集です。nav・article・asideの使い分け、label要素のfor属性、type属性を省略したbuttonをform内でクリックしたときの動作、imgのsrcsetとalt、metaのviewportやOGPなど、書き方を知っていても理由を説明しにくい部分を問います。target=\"_blank\"のセキュリティ対策やtabindex、aria-labelなど、アクセシビリティに関する問題も含みます。",
     topics: [
       {
-        title: "セマンティックHTML",
+        title: "セマンティック要素",
         description:
-          "header、main、footer、article、section、nav などのセマンティックタグの正しい使い分けについて出題します。",
+          "nav・article・aside・mainなどの役割の違い、見出し要素の正しい使い方、ブロック要素とインライン要素の違いを扱います。",
       },
       {
-        title: "フォームと入力要素",
+        title: "フォーム",
         description:
-          "input要素のtype属性、バリデーション属性（required、pattern等）、フォームのアクセシビリティ対応を扱います。",
+          "action・method属性、required、label要素のfor属性、fieldsetとlegendによるグループ化、ラジオボタンを1つだけ選べるようにするname属性、datalistを出題します。",
       },
       {
-        title: "メタデータとSEO",
+        title: "画像・メタ情報",
         description:
-          "head要素内のmeta、title、link、OGP（Open Graph Protocol）タグなど、SEOに関わるHTML要素について学びます。",
+          "srcsetによるレスポンシブ画像、loading属性による遅延読み込み、viewport・charset・OGP・ファビコンの指定方法を問います。",
       },
       {
-        title: "アクセシビリティ（a11y）",
+        title: "アクセシビリティと安全性",
         description:
-          "WAI-ARIA属性、alt属性、ランドマーク、フォーカス管理など、Webアクセシビリティに関する問題を出題します。",
+          "alt属性の目的、role・aria-label・tabindexの使い方、iframeのsandbox属性、target=\"_blank\"を使うときに付ける指定を扱います。",
       },
     ],
     faqs: [
       {
-        question: "HTMLだけでWebサイトは作れますか？",
+        question: "CSSやJavaScriptの問題も含まれますか？",
         answer:
-          "HTMLだけで構造を持つWebページは作成できますが、見た目を整えるにはCSS、動的な機能を追加するにはJavaScriptが必要です。HTMLはWebサイトの土台となる最初のステップです。",
+          "含みません。外部CSSの読み込み方やscript要素のdefer属性のように、HTML側の書き方として出てくる部分だけを出題します。スタイルの指定は「CSS」、DOM操作は「JavaScript」の問題集にあります。",
       },
       {
-        question: "HTML5の主な新機能は何ですか？",
+        question: "HTML5より前の書き方は出ますか？",
         answer:
-          "HTML5ではセマンティックタグ（header、footer、article等）、video/audio要素、Canvas、localStorage/sessionStorage、新しいフォーム入力タイプ（email、date、range等）などが追加されました。",
+          "出ません。HTML5以降の書き方を前提にしています。文字コードの指定のように、古い書き方と比べて推奨される書き方を選ぶ問題はあります。",
       },
-      {
-        question: "セマンティックHTMLを使うメリットは？",
-        answer:
-          "検索エンジンがページの構造を正しく理解でき、SEO効果が向上します。また、スクリーンリーダーなどの支援技術がコンテンツを適切に読み上げられるため、アクセシビリティも改善されます。",
-      },
-    ],
-    targetAudience: [
-      "Web開発を始めたばかりの初学者",
-      "SEOに強いWebページを作りたい方",
-      "アクセシビリティへの理解を深めたい方",
-      "フロントエンド開発の基礎を固めたいエンジニア",
     ],
     relatedCategories: [
       { slug: "javascript-basic", name: "JavaScript基礎" },
@@ -134,53 +112,40 @@ const categoryContentMap: Record<string, CategorySeoContent> = {
 
   "css-basic": {
     overview:
-      "CSSは、HTMLで書いた要素の色・大きさ・配置を指定するスタイルシート言語です。このCSSクイズでは、セレクタと詳細度、ボックスモデル、position と z-index、Flexbox、CSS Grid、メディアクエリ、rem と em の違い、transition とアニメーションを4択問題で確認できます。:has()、コンテナクエリ、ネイティブネスティングといった比較的新しい機能も出題しています。",
-    whyLearn:
-      "CSSはプロパティの数が多く、書いたとおりに表示されない原因を自分で特定できるかどうかで作業時間が大きく変わります。z-index が効かない、text-overflow: ellipsis が省略されない、要素が親からはみ出すといった不具合は、スタッキングコンテキストやボックスモデルの仕様を知っていれば原因を絞り込めます。Tailwind CSSやMUIを使う場合も、クラスやpropsが最終的にどのCSSプロパティになるかを理解していると調査が速くなります。",
+      "レイアウトとセレクタを中心にした問題集です。Flexboxで子要素を中央に置く指定、gridのauto-fillで列数を自動で変える方法、position: stickyが効く条件、z-indexを指定しても前面に出ない原因など、実装中によく引っかかる場面を問います。:has()・:is()と:where()の違い、コンテナクエリ、clamp()、ネイティブのネスティングのように、比較的新しい機能も扱います。",
     topics: [
+      {
+        title: "FlexboxとGrid",
+        description:
+          "主軸方向の配置、flex-grow、gap、grid-template-columnsとgrid-template-areas、auto-fillによる列数の自動調整を扱います。",
+      },
       {
         title: "セレクタと詳細度",
         description:
-          "子セレクタ、属性セレクタ、:nth-child、:hover、::before に加えて、詳細度の計算と :is()・:where()・:has() の違いを出題します。",
+          "詳細度の比較、子セレクタ・属性セレクタ・nth-child、:hoverや::beforeなどの疑似クラスと疑似要素、:has()と:is()・:where()の違いを出題します。",
       },
       {
         title: "ボックスモデルと配置",
         description:
-          "content・padding・border・margin の順序、box-sizing: border-box、position の各値、z-index とスタッキングコンテキスト、overflow を扱います。",
+          "box-sizing: border-box、positionの各値、z-indexが効かない原因、display: noneとvisibility: hiddenの違い、overflowとtext-overflowの組み合わせを問います。",
       },
       {
-        title: "FlexboxとGrid",
+        title: "レスポンシブとアニメーション",
         description:
-          "justify-content、flex-direction、flex-grow、gap、grid-template-columns、grid-template-areas、auto-fit と minmax() による列数の自動調整を確認します。",
-      },
-      {
-        title: "レスポンシブと単位",
-        description:
-          "メディアクエリの構文、rem と em の基準の違い、clamp()、aspect-ratio、object-fit、コンテナクエリについて出題します。",
+          "メディアクエリ、rem・emの基準、clamp()、aspect-ratio、コンテナクエリ、transitionとキーフレームアニメーションを扱います。",
       },
     ],
     faqs: [
       {
-        question: "remとemの違いは何ですか？",
+        question: "TailwindなどのCSSフレームワークの問題はありますか？",
         answer:
-          "rem はルート要素（html）の font-size を基準にした単位で、em はその要素自身の font-size を基準にした単位です（font-size プロパティに使った場合だけは親要素の font-size が基準になります）。em は要素を入れ子にすると倍率が掛け合わされるため、フォントサイズには rem を使うことが多いです。",
+          "ありません。素のCSSだけを出題します。sr-onlyのようにフレームワークでよく見るクラスは、何のために使うかを問う形で出題しています。",
       },
       {
-        question: "FlexboxとCSS Gridはどう使い分けますか？",
+        question: "ブラウザごとの対応状況は問われますか？",
         answer:
-          "Flexboxは横一列または縦一列の1方向に要素を並べるレイアウトに、CSS Gridは行と列の2方向を同時に指定するレイアウトに向いています。ナビゲーションやボタンの横並びはFlexbox、カード一覧やページ全体の枠組みはGridで書くことが多いです。",
+          "問いません。:has()やコンテナクエリなどの新しい機能も、書き方と動作だけを出題しています。",
       },
-      {
-        question: "z-indexを指定しても要素が前面に出ないのはなぜですか？",
-        answer:
-          "z-index は position が static 以外の要素（および Flexbox・Grid のアイテム）にだけ効きます。また、親要素がスタッキングコンテキストを作っている場合、子要素の z-index はその親の中での順序にしかなりません。親に transform や opacity（1未満）が指定されていないかを確認します。",
-      },
-    ],
-    targetAudience: [
-      "HTMLを学び終えてCSSに進んだ初学者",
-      "FlexboxとGridの使い分けを整理したい方",
-      "レイアウト崩れの原因を自分で特定できるようになりたい方",
-      "Tailwind CSSを使う前にCSSの仕様を確認したいエンジニア",
     ],
     relatedCategories: [
       { slug: "html-basic", name: "HTML基礎" },
@@ -191,53 +156,40 @@ const categoryContentMap: Record<string, CategorySeoContent> = {
 
   "javascript-basic": {
     overview:
-      "JavaScriptはWeb開発において不可欠なプログラミング言語です。ブラウザ上で動的なインタラクションを実現するクライアントサイドから、Node.jsを利用したサーバーサイド開発まで、幅広い領域で使用されています。ES6以降の仕様で大幅に改善され、アロー関数、分割代入、Promise/async-await、モジュールシステムなどのモダンな文法が標準となりました。",
-    whyLearn:
-      "JavaScriptはフロントエンドで唯一のプログラミング言語であり、React、Vue.js、Angularなど主要なフレームワークの基盤です。さらにNode.jsによりサーバーサイド開発も可能で、フルスタック開発を1つの言語で実現できます。npmエコシステムの豊富さも大きな強みです。",
+      "構文の基本から非同期処理、テストまでを扱う問題集です。「同期のconsole.logとPromiseのコールバックが出力される順番」「0 == \"\" の評価結果」「アロー関数のthis」のように、実行結果を予想する問題を多く含みます。fetch・URL・localStorageなどのWeb API、ES Modulesのexport、webpackとVite、VitestとJestのモックもあり、ブラウザとNode.jsの両方で使う知識を確かめられます。",
     topics: [
       {
-        title: "ES6+モダン構文",
+        title: "型・演算子・スコープ",
         description:
-          "const/let、アロー関数、テンプレートリテラル、分割代入、スプレッド構文、オプショナルチェイニングなどのモダンな構文を扱います。",
+          "=== と == の違い、falsyな値、??と?.、短絡評価、let・constのスコープ、巻き上げ、クロージャを扱います。",
       },
       {
         title: "非同期処理",
         description:
-          "コールバック、Promise、async/await、イベントループの仕組みなど、JavaScriptの非同期処理パターンを出題します。",
+          "Promiseの3つの状態、async/awaitの実行順序、同期処理とPromiseのコールバックの実行順、Promise.allで1つが失敗したときの結果を出題します。",
       },
       {
-        title: "DOM操作とイベント",
+        title: "配列・オブジェクト・Web API",
         description:
-          "DOM APIを使った要素の取得・操作、イベントリスナー、イベントバブリング/キャプチャなどを扱います。",
+          "map・filter・reduce・Array.from、分割代入とスプレッド構文、Map・Set、JSON.stringify、URLとsearchParams、fetchの戻り値、cookieとlocalStorageの違いを問います。",
       },
       {
-        title: "クロージャとスコープ",
+        title: "モジュールと開発ツール",
         description:
-          "レキシカルスコープ、クロージャ、this の挙動、変数のホイスティングなど、JavaScript特有の概念を問います。",
+          "ES Modulesのexportとexport default、webpackとViteの役割、ESLintのno-unused-vars、Vitestのvi.mockが効かない原因やモック関数が指定の引数で呼ばれたかの検証を扱います。",
       },
     ],
     faqs: [
       {
-        question: "JavaScriptとTypeScriptはどちらを学ぶべきですか？",
+        question: "TypeScriptの問題も含まれますか？",
         answer:
-          "まずJavaScriptの基礎をしっかり理解することをおすすめします。TypeScriptはJavaScriptの上位互換であるため、JavaScript の理解があればスムーズに移行できます。実務では TypeScript が主流になりつつあるため、基礎を固めた後にTypeScriptも学びましょう。",
+          "テストのサンプルコードなどにTypeScriptが出てくることはありますが、型の書き方を問う問題は「TypeScript」の問題集にまとめています。",
       },
       {
-        question: "ES6とは何ですか？",
+        question: "フレームワークの知識は必要ですか？",
         answer:
-          "ES6（ECMAScript 2015）はJavaScriptの仕様の大幅なアップデートで、アロー関数、クラス構文、Promise、テンプレートリテラル、モジュールシステムなどが導入されました。現在のモダンJavaScript開発の基盤となっています。",
+          "必要ありません。ReactやVueを使わずに書ける範囲で出題しています。DOM操作も、querySelectorやaddEventListenerなど標準のAPIだけを使います。",
       },
-      {
-        question: "JavaScriptの学習順序はどうすればよいですか？",
-        answer:
-          "変数・型→制御構文→関数→配列・オブジェクト→DOM操作→非同期処理（Promise/async-await）→ES6+構文の順で学習するのが効率的です。基礎を固めてからReactやNode.jsなどのフレームワークに進みましょう。",
-      },
-    ],
-    targetAudience: [
-      "プログラミングを学び始めた初学者",
-      "ES6以降のモダンな構文に慣れたい方",
-      "フロントエンド・フルスタック開発を目指す方",
-      "JavaScript面接対策をしたいエンジニア",
     ],
     relatedCategories: [
       { slug: "ts-general", name: "TypeScript" },
@@ -248,53 +200,40 @@ const categoryContentMap: Record<string, CategorySeoContent> = {
 
   "vue-basic": {
     overview:
-      "Vue.jsは、Evan You氏が開発したプログレッシブJavaScriptフレームワークです。段階的に導入できる設計思想が特徴で、小規模なプロジェクトから大規模なSPA（Single Page Application）まで幅広く対応できます。Vue 3ではComposition APIが導入され、TypeScriptとの親和性やロジックの再利用性が大幅に向上しました。",
-    whyLearn:
-      "Vue.jsは学習コストが低く、公式ドキュメントが充実しており、日本語ドキュメントも整備されています。日本の開発現場でも採用事例が多く、特にスタートアップや中小規模のプロジェクトで人気があります。ReactやAngularと並ぶ三大フレームワークの一つとして、求人市場でも需要があります。",
+      "Vue 3のテンプレート構文とComposition APIを中心にした問題集です。v-ifとv-showの違い、v-modelによる双方向バインディング、refとcomputed、watchとwatchEffect、nextTickでDOMの更新を待つ場面などを問います。UIライブラリのVuetifyについて、v-appが必要な理由、12分割のグリッド、ma-4のような余白クラスを問う問題も含みます。",
     topics: [
       {
-        title: "Options API と Composition API",
+        title: "テンプレートとディレクティブ",
         description:
-          "Vue 2のOptions APIとVue 3のComposition API（setup関数、ref、reactive等）の違いと使い分けを出題します。",
+          "テキスト補間、v-bind・v-model・v-if・v-show・v-for、v-forのkey、イベント修飾子を扱います。v-bindの書き方を誤ったときのエラーメッセージも出題します。",
       },
       {
-        title: "テンプレート構文とディレクティブ",
+        title: "Composition APIとリアクティビティ",
         description:
-          "v-bind、v-model、v-if/v-show、v-for、v-onなどのディレクティブとテンプレート構文について扱います。",
+          "setup、ref、computedとmethodsの違い、watchとwatchEffectの違い、データ変更後にnextTickでDOMの更新を待つ理由を問います。",
       },
       {
-        title: "コンポーネント設計",
+        title: "コンポーネント",
         description:
-          "props、emit、slot、provide/injectを使ったコンポーネント間のデータ受け渡しパターンを問います。",
+          "propsとスロット、Teleport、フラグメント、scoped CSS、ライフサイクルフック（Vue 2からの名前の変更を含む）、dataを関数で定義する理由を扱います。",
       },
       {
-        title: "リアクティブシステム",
+        title: "Vuetify",
         description:
-          "Vueのリアクティブシステムの仕組み、computed、watch、watchEffectの使い分けについて学びます。",
+          "v-app、v-rowとv-colのグリッド、余白のユーティリティクラス、v-slotの役割を出題します。",
       },
     ],
     faqs: [
       {
-        question: "Vue 2とVue 3のどちらを学ぶべきですか？",
+        question: "Vue 2の問題は含まれますか？",
         answer:
-          "新規プロジェクトではVue 3が推奨されています。Vue 2は2023年末にサポートが終了したため、これから学ぶ方はVue 3のComposition APIを中心に学習しましょう。ただし、既存プロジェクトの保守のためにOptions APIの理解も重要です。",
+          "Vue 3が前提です。ただし、destroyedがunmountedに変わったことやdataを関数にする理由のように、Vue 2から引き継いだ書き方や変更点を問う問題はあります。",
       },
       {
-        question: "NuxtとVue CLIの違いは何ですか？",
+        question: "Nuxtの問題はありますか？",
         answer:
-          "Vue CLIはVue.jsのSPAを構築するためのツールです。NuxtはVue.jsベースのフルスタックフレームワークで、SSR（サーバーサイドレンダリング）、SSG（静的サイト生成）、ファイルベースルーティングなどの機能を提供します。SEOが重要なサイトにはNuxtが適しています。",
+          "ありません。Vue本体とVue Router、状態管理のPinia、UIライブラリのVuetifyまでを扱っています。",
       },
-      {
-        question: "Vue.jsでの状態管理はどうすればよいですか？",
-        answer:
-          "小〜中規模ではComposition APIのcomposablesやprovide/injectで十分対応できます。大規模アプリケーションではPinia（Vue公式推奨の状態管理ライブラリ）を利用するのがベストプラクティスです。",
-      },
-    ],
-    targetAudience: [
-      "フロントエンド開発をこれから学び始める方",
-      "Vue 2からVue 3への移行を検討しているエンジニア",
-      "Composition APIの使い方を習得したい方",
-      "NuxtやVuetifyなどのVueエコシステムを活用したい方",
     ],
     relatedCategories: [
       { slug: "javascript-basic", name: "JavaScript基礎" },
@@ -305,53 +244,40 @@ const categoryContentMap: Record<string, CategorySeoContent> = {
 
   "nodejs-basic": {
     overview:
-      "Node.jsは、Chrome V8エンジン上に構築されたサーバーサイドJavaScriptランタイムです。非同期I/Oとイベント駆動アーキテクチャにより、高い並行処理性能を実現しています。Express、Fastify、NestJSなどのフレームワークを活用し、REST API、GraphQL、WebSocketを使ったリアルタイムアプリケーションなど、幅広いサーバーサイド開発が可能です。",
-    whyLearn:
-      "Node.jsを習得するとフロントエンドと同じJavaScriptでサーバーサイド開発ができ、フルスタック開発者としてのスキルセットが完成します。npmという世界最大のパッケージレジストリを活用でき、開発効率が大幅に向上します。スタートアップを中心に採用が広がっています。",
+      "Node.jsのランタイムとしての仕組みと、サーバーを動かすときに出るエラーを扱う問題集です。イベントループとノンブロッキングI/O、fs・path・Buffer・Stream・EventEmitterなどのコアモジュール、process.envやworker_threadsを問います。EADDRINUSE、ERR_HTTP_HEADERS_SENT、未処理のPromise拒否といったエラーの原因、nvm・fnm・Corepackによるバージョン管理、FastifyやAsyncLocalStorageなど実務で使う周辺の知識も含みます。",
     topics: [
       {
-        title: "非同期I/Oとイベントループ",
+        title: "ランタイムの仕組み",
         description:
-          "Node.jsの非同期I/Oモデル、イベントループの仕組み、コールバック、Promise、async/awaitの使い分けを出題します。",
+          "V8、シングルスレッドとイベントループ、process.nextTick、同期版と非同期版のfsメソッド、worker_threadsとclusterを扱います。",
       },
       {
-        title: "Express / REST API",
+        title: "コアモジュール",
         description:
-          "Expressフレームワークを使ったルーティング、ミドルウェア、エラーハンドリング、RESTfulなAPI設計について扱います。",
+          "path.join、process.env、Buffer、Streamのpipe、EventEmitter、util.promisify、child_process、httpモジュールでのサーバー作成を出題します。",
       },
       {
-        title: "モジュールシステム",
+        title: "よく出るエラー",
         description:
-          "CommonJS（require/module.exports）とESM（import/export）の違い、パッケージ管理（npm/yarn）について問います。",
+          "ポートが使用中のEADDRINUSE、レスポンス送信後にヘッダーを設定したERR_HTTP_HEADERS_SENT、catchしていないPromiseの拒否、uncaughtExceptionイベントを扱います。",
       },
       {
-        title: "セキュリティとパフォーマンス",
+        title: "バージョン管理とパッケージ",
         description:
-          "環境変数の管理、CORS、レート制限、入力バリデーション、クラスタリングなど実務で重要なトピックを扱います。",
+          "セマンティックバージョニング、nvm・fnm・Volta、.nvmrc、Corepackを使ったYarnの有効化、npm auditをCIで動かす目的を問います。",
       },
     ],
     faqs: [
       {
-        question: "Node.jsは何に向いていますか？",
+        question: "Expressの使い方を問う問題はありますか？",
         answer:
-          "リアルタイム通信（チャット、通知等）、REST/GraphQL API、マイクロサービス、CLI ツールの開発に特に向いています。一方、CPU負荷の高い処理（画像処理、機械学習等）にはあまり適していません。",
+          "少しだけあります。中心はNode.js本体の仕組みで、Expressはエラーの原因を問う問題で出てくる程度です。FastifyやロガーのpinoなどWebサーバー周りのライブラリも数問あります。",
       },
       {
-        question: "ExpressとNestJSはどう違いますか？",
+        question: "ブラウザのJavaScriptとの違いは問われますか？",
         answer:
-          "Expressはミニマルで柔軟なNode.jsフレームワークで、自由度が高い反面、アーキテクチャは開発者次第です。NestJSはAngularにインスパイアされたフルフレームワークで、DI（依存性注入）やデコレータベースの構造化されたアーキテクチャを提供します。",
+          "問われます。windowに当たるglobal、__dirname、CommonJSのmodule.exportsなど、Node.jsだけにある仕組みを出題しています。",
       },
-      {
-        question: "Node.jsのバージョン管理はどうすればよいですか？",
-        answer:
-          "nvm（Node Version Manager）やvolta、fnm を使ってプロジェクトごとにNode.jsのバージョンを切り替えるのがベストプラクティスです。LTS（Long Term Support）バージョンの使用が推奨されます。",
-      },
-    ],
-    targetAudience: [
-      "フロントエンド開発者でサーバーサイドにも挑戦したい方",
-      "REST APIの設計・実装を学びたい方",
-      "フルスタック開発者を目指す方",
-      "Node.jsを使った実務経験を積みたいエンジニア",
     ],
     relatedCategories: [
       { slug: "javascript-basic", name: "JavaScript基礎" },
@@ -362,53 +288,40 @@ const categoryContentMap: Record<string, CategorySeoContent> = {
 
   "aws-basic": {
     overview:
-      "AWS（Amazon Web Services）は、Amazonが提供するクラウドコンピューティングプラットフォームで、200以上のサービスを展開しています。EC2（仮想サーバー）、S3（オブジェクトストレージ）、RDS（マネージドDB）、Lambda（サーバーレス）など、Webアプリケーションのインフラ構築に必要なサービスが揃っています。世界シェア1位のクラウドプラットフォームです。",
-    whyLearn:
-      "クラウドインフラの知識はモダンなWeb開発において必須スキルとなっています。AWSはクラウド市場で最大のシェアを持ち、多くの企業で採用されています。AWS認定資格も転職・キャリアアップにおいて高く評価されており、インフラエンジニアだけでなくアプリケーション開発者にも求められるスキルです。",
+      "AWSの主なサービスが何をするものかを1問ずつ確かめる問題と、APIのエラーコードから原因を選ぶ問題でできた問題集です。EC2・S3・RDS・Lambda・VPC・IAMを中心に、AccessDeniedException、ExpiredTokenException、NoSuchBucketなどのエラーの意味を問います。「EC2上のアプリにアクセスキーを置かずにS3を使わせる」「中断してよいバッチ処理を安く動かす」のような、SAA試験に近い形式のシナリオ問題も含みます。",
     topics: [
       {
-        title: "EC2・VPC・ネットワーク",
+        title: "コンピューティングとネットワーク",
         description:
-          "EC2インスタンスの管理、VPCの設計、セキュリティグループ、サブネット構成など、基本的なインフラ構築を出題します。",
+          "EC2・Lambda・ECS・Fargate・EKS、ELBとAuto Scaling、VPCのサブネットがパブリックになる条件、セキュリティグループ、Lambdaの実行時間の上限を扱います。",
       },
       {
-        title: "S3・CloudFront",
+        title: "ストレージとデータベース",
         description:
-          "S3バケットの設定、静的ホスティング、CloudFrontによるCDN配信、アクセス制御（IAMポリシー、バケットポリシー）を扱います。",
+          "S3のストレージクラスとLifecycle、バケットポリシーで許可してもアクセスできない原因、EBSのボリュームタイプ、EFS、RDSのマルチAZ配置、DynamoDBのパーティションキー、ElastiCacheを出題します。",
       },
       {
-        title: "RDS・DynamoDB",
+        title: "エラーコード",
         description:
-          "RDSの基本操作、マルチAZ配置、リードレプリカ、DynamoDBのパーティションキー設計など、データベースサービスを問います。",
+          "AccessDeniedException・InvalidClientTokenId・ThrottlingException・ServiceQuotaExceededException、S3のNoSuchBucket・NoSuchKey・BucketAlreadyExists、EC2のInsufficientInstanceCapacityなど、エラーが示す原因と対処を問います。",
       },
       {
-        title: "Lambda・サーバーレス",
+        title: "セキュリティと運用",
         description:
-          "AWS Lambda、API Gateway、SQS、SNSなどを組み合わせたサーバーレスアーキテクチャについて出題します。",
+          "IAMロール、責任共有モデル、KMS・Secrets Manager、WAFとShield、CloudWatch・CloudTrail、Cost ExplorerとBudgets、CloudFormationを扱います。",
       },
     ],
     faqs: [
       {
-        question: "AWSの学習は無料でできますか？",
+        question: "SAA（ソリューションアーキテクト アソシエイト）試験の対策に使えますか？",
         answer:
-          "AWSには12ヶ月間の無料利用枠（Free Tier）があり、多くのサービスを無料で試すことができます。また、公式のトレーニング動画やハンズオンラボも一部無料で利用できます。",
+          "サービスの役割を覚える段階では使えます。試験と同じように複数のサービスを組み合わせて選ぶシナリオ問題もありますが、数は多くありません。分野の「SAA模擬試験 — セキュアな設計」などで絞ると、その形式の問題を中心に解けます。",
       },
       {
-        question: "AWS認定資格は取得すべきですか？",
+        question: "エラーコードの問題は何に役立ちますか？",
         answer:
-          "実務経験と併せてAWS認定資格を取得すると、スキルの客観的な証明になります。まずはクラウドプラクティショナー（CLF）やソリューションアーキテクト アソシエイト（SAA）から始めるのがおすすめです。",
+          "AWS CLIやSDKを使っていて例外が返ってきたときに、権限・認証情報・リソース名・クォータのどれを疑えばよいかを判断する練習になります。",
       },
-      {
-        question: "AWSとGCP、Azureのどれを学ぶべきですか？",
-        answer:
-          "市場シェアと求人数の観点ではAWSが最も多いです。ただし、GCPはデータ分析・機械学習に、Azureはエンタープライズ（Microsoft製品連携）に強みがあります。まずはAWSで基礎を学び、必要に応じて他のクラウドに展開するのが効率的です。",
-      },
-    ],
-    targetAudience: [
-      "クラウドインフラを学び始めたいエンジニア",
-      "AWS認定資格の取得を目指している方",
-      "自分のWebアプリをAWSにデプロイしたい方",
-      "オンプレミスからクラウドへの移行を担当する方",
     ],
     relatedCategories: [
       { slug: "nodejs-basic", name: "Node.js基礎" },
@@ -419,53 +332,40 @@ const categoryContentMap: Record<string, CategorySeoContent> = {
 
   "git-basic": {
     overview:
-      "Gitは、Linus Torvalds氏が開発した分散型バージョン管理システムです。ソースコードの変更履歴を追跡し、複数人での並行開発を可能にします。ブランチ、マージ、リベースなどの機能により、効率的なチーム開発ワークフロー（Git Flow、GitHub Flowなど）を実現できます。GitHub、GitLabと連携したモダンな開発プロセスに不可欠なツールです。",
-    whyLearn:
-      "Gitはほぼすべてのソフトウェア開発プロジェクトで使用されており、開発者にとって必須のスキルです。正しいGitの知識は、チーム開発での生産性向上、コンフリクト解消、コードレビューの効率化に直結します。GitHubを活用したOSS活動やポートフォリオ作成にも欠かせません。",
+      "日常的に使うGitコマンドと、作業中に出るエラーメッセージを扱う問題集です。「detached HEAD」「non-fast-forward」「refusing to merge unrelated histories」「index.lock: File exists」などのメッセージが何を意味するかを問います。reset・revert・restore・switchの使い分け、rebaseとpull --rebase、cherry-pick、reflog、merge --squashのほか、GitHub ActionsやGit Flowの問題も含みます。",
     topics: [
       {
-        title: "基本コマンド",
+        title: "エラーメッセージ",
         description:
-          "git add、commit、push、pull、clone、status、log、diffなど日常的に使用するコマンドについて出題します。",
+          "detached HEAD、pushの拒否（non-fast-forward）、コンフリクト、未コミットの変更があってブランチを切り替えられない、SSH鍵のPermission denied、index.lockが残っている場合などを扱います。",
       },
       {
-        title: "ブランチとマージ",
+        title: "取り消しと履歴の書き換え",
         description:
-          "ブランチの作成・切り替え・削除、マージとリベースの違い、コンフリクト解消の方法を扱います。",
+          "reset（--soft・--hard）とrevertの違い、restoreとswitch、commit --amend、reflogで失ったコミットを探す方法、push --forceを出題します。",
       },
       {
-        title: "チーム開発ワークフロー",
+        title: "ブランチとrebase",
         description:
-          "Git Flow、GitHub Flow、プルリクエスト、コードレビューの進め方について問います。",
+          "branch・switch -c・merge --no-ff、rebaseの中止、pull --rebaseを使う場面、rebase後のpushが拒否される理由、cherry-pick、merge --squash直後の状態を問います。",
       },
       {
-        title: "高度な操作",
+        title: "GitHubとワークフロー",
         description:
-          "cherry-pick、stash、reset（soft/mixed/hard）、reflog、.gitignoreの書き方など応用テクニックを出題します。",
+          "GitHub Actionsのジョブの実行順、ワークフローファイルの置き場所、Git Flowのmainとdevelopの役割、監査ログを扱います。",
       },
     ],
     faqs: [
       {
-        question: "GitとGitHubは何が違いますか？",
+        question: "GUIツールの操作は問われますか？",
         answer:
-          "Gitはバージョン管理ツール（ソフトウェア）であり、ローカル環境で動作します。GitHubはGitリポジトリをホスティングするWebサービスで、プルリクエスト、Issue管理、CI/CDなどの協働開発機能を提供します。",
+          "問われません。コマンドラインのgitコマンドと、その出力やエラーメッセージを前提にしています。",
       },
       {
-        question: "git mergeとgit rebaseはどう使い分けますか？",
+        question: "git switchやgit restoreも扱いますか？",
         answer:
-          "mergeはブランチの履歴を保持したまま統合し、マージコミットが作成されます。rebaseはコミット履歴を直線的に整理できますが、共有ブランチでの使用は注意が必要です。チームのコンベンションに従って使い分けましょう。",
+          "扱います。Git 2.23で追加されたswitchとrestoreを、従来のcheckoutやresetと比べて使い分ける問題があります。",
       },
-      {
-        question: "コンフリクトが起きたらどうすればよいですか？",
-        answer:
-          "コンフリクトマーカー（<<<<<<<、=======、>>>>>>>）を確認し、手動で正しいコードを選択・編集します。その後 git add で解決済みとしてマークし、commit します。VSCodeなどのエディタにはコンフリクト解消の支援機能があります。",
-      },
-    ],
-    targetAudience: [
-      "バージョン管理をこれから学びたい初学者",
-      "チーム開発でGitを効率的に使いたい方",
-      "Git の高度な操作を習得したいエンジニア",
-      "OSS活動やGitHubでのポートフォリオ作成を始めたい方",
     ],
     relatedCategories: [
       { slug: "javascript-basic", name: "JavaScript基礎" },
@@ -476,53 +376,40 @@ const categoryContentMap: Record<string, CategorySeoContent> = {
 
   "nginx-basic": {
     overview:
-      "Nginxは、高性能なWebサーバー/リバースプロキシサーバーとして世界中で広く利用されています。イベント駆動の非同期アーキテクチャにより、少ないリソースで大量の同時接続を処理できます。静的ファイル配信、リバースプロキシ、ロードバランシング、SSL/TLS終端、キャッシュなど、Webインフラの中核を担う重要な技術です。",
-    whyLearn:
-      "NginxはApacheと並ぶ主要Webサーバーで、特に高トラフィックなサイトでの採用が増えています。Webアプリケーションのデプロイ、HTTPS化、パフォーマンスチューニングなどインフラ周りの知識は、DevOpsやSREを目指す方はもちろん、アプリケーション開発者にとっても重要なスキルです。",
+      "Nginxの設定ファイルの書き方と運用中に出るエラーを扱う問題集です。nginx -tによる構文チェック、設定の再読み込み、proxy_passによるリバースプロキシ、upstreamによる負荷分散、locationの優先順位、rootとaliasの違いを問います。502 Bad Gateway、413 Request Entity Too Large、upstream sent too big headerといったエラーの原因も出題します。",
     topics: [
       {
-        title: "基本設定と構成",
+        title: "設定ファイルの基本",
         description:
-          "nginx.confの構造、serverブロック、locationブロック、ディレクティブの優先順位について出題します。",
+          "ディレクティブの末尾のセミコロン、server_name、listenとHTTPS（ssl）の指定、worker_processes auto、access_logの指定を扱います。",
       },
       {
-        title: "リバースプロキシ",
+        title: "リバースプロキシと負荷分散",
         description:
-          "proxy_passディレクティブ、upstream設定、ヘッダーの付与、WebSocketプロキシの設定を扱います。",
+          "proxy_pass、upstreamブロック、keepaliveを出題します。",
       },
       {
-        title: "SSL/TLSとHTTPS",
+        title: "locationと静的ファイル",
         description:
-          "SSL証明書の設定、Let's Encryptでの自動更新、HTTP→HTTPSリダイレクト、セキュリティヘッダーについて問います。",
+          "locationの修飾子の優先順位、rootとaliasの違い、try_files、expiresによるブラウザキャッシュ、gzip圧縮、returnによるリダイレクトを問います。",
       },
       {
-        title: "パフォーマンスチューニング",
+        title: "エラーと運用",
         description:
-          "gzip圧縮、静的ファイルのキャッシュ設定、worker_processesの最適化、レート制限の設定を出題します。",
+          "nginx -tでの構文チェック、停止せずに設定を反映する方法、502・413のエラー、プロキシ先のヘッダーが大きすぎるときのエラーログを扱います。",
       },
     ],
     faqs: [
       {
-        question: "NginxとApacheはどう違いますか？",
+        question: "Apacheとの比較は出題されますか？",
         answer:
-          "Nginxはイベント駆動型で、大量の同時接続処理に優れています。Apacheはプロセス/スレッドベースで、.htaccessによる柔軟なディレクトリ単位の設定が可能です。高トラフィック環境ではNginx、レガシーシステムや共有ホスティングではApacheが多く使われます。",
+          "比較そのものは出題しません。大量の同時接続を少ないリソースで処理できるイベント駆動の仕組みのように、Nginxの特徴として問う問題はあります。",
       },
       {
-        question: "Nginxでリバースプロキシを設定するメリットは？",
+        question: "Docker上でのNginxの設定も扱いますか？",
         answer:
-          "アプリケーションサーバー（Node.js、Django等）の前段にNginxを置くことで、SSL終端、静的ファイル配信、ロードバランシング、キャッシュ、セキュリティ保護を効率的に行えます。",
+          "扱いません。Nginx自体の設定と運用に絞っています。コンテナの設定は「Docker」の問題集にあります。",
       },
-      {
-        question: "Nginxの設定変更後は何をすべきですか？",
-        answer:
-          "設定変更後は `nginx -t` で構文チェックを行い、問題なければ `nginx -s reload` で設定を再読み込みします。再起動（restart）と異なり、reloadはダウンタイムなしで設定を反映できます。",
-      },
-    ],
-    targetAudience: [
-      "Webアプリケーションのデプロイを学びたい方",
-      "インフラ・DevOpsエンジニアを目指す方",
-      "HTTPS化やパフォーマンスチューニングに取り組みたい方",
-      "Docker環境でのWebサーバー構築を学びたい方",
     ],
     relatedCategories: [
       { slug: "aws-basic", name: "AWS基礎" },
@@ -533,53 +420,40 @@ const categoryContentMap: Record<string, CategorySeoContent> = {
 
   "security-general": {
     overview:
-      "Webセキュリティは、Webアプリケーションやそのユーザーを脅威から保護するための技術と知識の総体です。XSS（クロスサイトスクリプティング）、CSRF（クロスサイトリクエストフォージェリ）、SQLインジェクション、認証・認可の脆弱性など、Webアプリケーション特有の攻撃手法とその対策を理解することは、安全なシステム開発の基盤となります。",
-    whyLearn:
-      "セキュリティインシデントは企業の信用と損害に直結するため、開発者全員がセキュリティの基礎知識を持つことが求められています。OWASP Top 10に代表される脆弱性の理解と対策は、セキュアなアプリケーション開発の第一歩です。セキュリティエンジニアでなくても、この知識は採用面接でも頻繁に問われます。",
+      "Web開発で必要になるセキュリティの基本を扱う問題集です。CORSエラーやMixed Content、ERR_SSL_PROTOCOL_ERRORなどブラウザに表示されるエラーの意味、SQLインジェクション・XSS・CSRFの手口と対策、パスワードの保存方法を問います。401と403の違い、Basic認証での送信方法、JWTの注意点、OAuth 2.0が解決する課題、ゼロトラストや最小特権の原則も出題します。",
     topics: [
       {
-        title: "XSS・CSRFの攻撃と対策",
+        title: "ブラウザに出るエラー",
         description:
-          "クロスサイトスクリプティング、クロスサイトリクエストフォージェリの仕組みと、エスケープ処理やCSRFトークンによる対策を出題します。",
+          "CORSポリシーによるブロック、Mixed Content、ERR_SSL_PROTOCOL_ERROR、403と502のエラーが出たときに考えられる原因を扱います。",
       },
       {
-        title: "認証・認可",
+        title: "Webアプリへの攻撃と対策",
         description:
-          "JWT、セッション管理、OAuth 2.0、パスワードハッシュ化（bcrypt等）、多要素認証などの認証・認可の仕組みを扱います。",
+          "SQLインジェクション、XSS、CSRF、ディレクトリトラバーサル、中間者攻撃、WAFの役割を出題します。",
       },
       {
-        title: "HTTPS・暗号化",
+        title: "認証と認可",
         description:
-          "SSL/TLS、証明書、HSTS、暗号化アルゴリズム、公開鍵暗号方式などの通信セキュリティについて問います。",
+          "パスワードのハッシュ化、多要素認証、401と403の違い、Basic認証、JWTの扱い方、OAuth 2.0の目的を問います。",
       },
       {
-        title: "SQLインジェクション・入力検証",
+        title: "考え方と攻撃の種類",
         description:
-          "SQLインジェクションの仕組みと対策（プリペアドステートメント等）、入力バリデーション、サニタイズ処理を出題します。",
+          "最小特権の原則、ゼロトラスト、ソーシャルエンジニアリング、DDoS攻撃、ランサムウェアを扱います。",
       },
     ],
     faqs: [
       {
-        question: "OWASP Top 10とは何ですか？",
+        question: "情報処理安全確保支援士などの資格対策になりますか？",
         answer:
-          "OWASP（Open Web Application Security Project）が発表する、Webアプリケーションで最も危険な脆弱性のトップ10リストです。インジェクション、認証の不備、機密データの露出などが含まれ、セキュリティ対策の指針として広く参照されています。",
+          "資格試験向けには作っていません。Web開発の実装やエラー調査で出てくる範囲に絞っているので、セキュリティマネジメントの分野は扱いません。",
       },
       {
-        question: "開発者はどの程度セキュリティを学ぶべきですか？",
+        question: "HTTPSにすれば安全なのですか？",
         answer:
-          "最低限、OWASP Top 10の各脆弱性の概要と基本的な対策は理解すべきです。特にXSS、CSRF、SQLインジェクションの対策、安全な認証の実装、HTTPS の必要性は必須知識です。",
+          "HTTPSで防げるのは、通信の盗聴・改ざんと、接続先のなりすましです。XSSやSQLインジェクションのようなアプリケーションの脆弱性は防げません。HTTPSにすると何を防げるのかを問う問題があります。",
       },
-      {
-        question: "JWTとセッション認証はどちらがよいですか？",
-        answer:
-          "それぞれ長所短所があります。JWTはステートレスでスケーラビリティに優れ、マイクロサービスに適しています。セッション認証はサーバー側で管理するためトークン無効化が容易です。要件に応じて選択しましょう。",
-      },
-    ],
-    targetAudience: [
-      "セキュアなWebアプリケーションを開発したい方",
-      "セキュリティの基礎知識を身につけたいエンジニア",
-      "脆弱性診断やペネトレーションテストに興味がある方",
-      "OWASP Top 10を学びたい方",
     ],
     relatedCategories: [
       { slug: "nodejs-basic", name: "Node.js基礎" },
@@ -590,53 +464,40 @@ const categoryContentMap: Record<string, CategorySeoContent> = {
 
   "sql-basic": {
     overview:
-      "SQLは、リレーショナルデータベースに対してデータの取得・追加・更新・削除を行うための標準的な言語です。SELECT、WHERE、JOIN、GROUP BYなどの基本構文から、制約、インデックス、トランザクション、正規化まで、Webアプリケーション開発で日常的に使う知識を幅広く扱います。",
-    whyLearn:
-      "多くのWebサービスはMySQLやPostgreSQLなどのデータベースを利用しており、SQLの理解はバックエンド開発やデータ分析の土台になります。適切なクエリを書けることは、機能実装だけでなく、パフォーマンス改善、データ整合性の維持、障害調査にも直結します。",
+      "SQLの基本構文とテーブル設計を扱う問題集です。SELECT・WHERE・ORDER BY・LIMIT、GROUP BYとHAVING、LEFT JOINで残る行、NULLの判定、サブクエリとUNIONを問います。主キー・外部キー・一意制約、正規化、多対多の関係の表し方、インデックスとEXPLAIN、トランザクションとACID、プレースホルダーでSQLインジェクションを防ぐ理由も出題します。",
     topics: [
       {
-        title: "基本構文とCRUD",
+        title: "データの取得",
         description:
-          "SELECT、INSERT、UPDATE、DELETE、WHERE、ORDER BY、LIMITなど、日常的に使うSQL文の基本を出題します。",
+          "SELECT・WHERE・ORDER BY・LIMIT・DISTINCT、LIKEによる部分一致、IS NULL、サブクエリ、UNIONを扱います。",
       },
       {
-        title: "JOINと集計",
+        title: "結合と集計",
         description:
-          "INNER JOIN、LEFT JOIN、GROUP BY、HAVING、COUNT、DISTINCTなど、複数テーブルや集計処理に関する知識を扱います。",
+          "LEFT JOINで結合したときに残る行数、COUNT、GROUP BYとHAVINGの違いを出題します。",
       },
       {
-        title: "制約とテーブル設計",
+        title: "テーブル設計",
         description:
-          "PRIMARY KEY、FOREIGN KEY、UNIQUE制約、正規化、1対多・多対多の関係など、データ設計の基礎を問います。",
+          "主キー・外部キー・UNIQUE制約、正規化、1対多と多対多の関係、カラムの追加、DELETEとTRUNCATEの違いを問います。",
       },
       {
-        title: "実践的な運用知識",
+        title: "トランザクションとインデックス",
         description:
-          "インデックス、トランザクション、COMMIT、ROLLBACK、EXPLAIN、SQLインジェクション対策など、実務で重要なトピックを扱います。",
+          "COMMITとROLLBACK、ACIDの原子性、途中でサーバーが止まったときの扱い、インデックスの目的と主キーとの関係、EXPLAIN、プレースホルダーを扱います。",
       },
     ],
     faqs: [
       {
-        question: "SQLは初心者でも学びやすいですか？",
+        question: "どのデータベースを前提にしていますか？",
         answer:
-          "はい、SELECTやWHEREなどの基本構文は比較的短い文で試せるため、初学者でも始めやすい分野です。まずはデータを取得するクエリから学び、JOINや集計、トランザクションへ段階的に進むと理解しやすくなります。",
+          "MySQLやPostgreSQLなど、主要な製品で共通して使える構文を中心に出題しています。",
       },
       {
-        question: "SQLとMySQLは何が違いますか？",
+        question: "ORMを使っていても役に立ちますか？",
         answer:
-          "SQLはデータベースを操作するための言語で、MySQLはSQLを使って操作するリレーショナルデータベース管理システムの一つです。PostgreSQL、SQLite、SQL ServerなどもSQLを利用しますが、細かな文法や機能には違いがあります。",
+          "役に立ちます。ORMが組み立てるSQLを読むときや、遅いクエリをEXPLAINで調べるときに、ここで扱う構文とインデックスの知識を使います。ORMを使うべきかどうかを問う問題もあります。",
       },
-      {
-        question: "Web開発者にSQLの知識は必要ですか？",
-        answer:
-          "はい、必要です。ユーザー、注文、記事、ログなど多くのアプリケーションデータはデータベースに保存されます。SQLを理解していると、API実装、管理画面開発、パフォーマンス改善、障害調査をより正確に進められます。",
-      },
-    ],
-    targetAudience: [
-      "バックエンド開発やデータベース操作を学びたい方",
-      "MySQLやPostgreSQLの基礎を確認したいエンジニア",
-      "JOINや集計クエリに苦手意識がある方",
-      "SQLインジェクションやトランザクションなど実務知識を押さえたい方",
     ],
     relatedCategories: [
       { slug: "nodejs-basic", name: "Node.js基礎" },
@@ -647,53 +508,40 @@ const categoryContentMap: Record<string, CategorySeoContent> = {
 
   "cs-basic": {
     overview:
-      "コンピュータサイエンス（CS）の基礎は、効率的なプログラムを書くための土台となる知識体系です。データ構造（配列、リスト、ツリー、ハッシュテーブル等）、アルゴリズム（ソート、探索、動的計画法等）、計算量（Big-O記法）、ネットワーク、OSの仕組みなど、技術の根幹となる概念を扱います。",
-    whyLearn:
-      "CS基礎の理解は、効率的なコードを書く能力やシステム設計力に直結します。特に大手テック企業の技術面接ではデータ構造とアルゴリズムが頻繁に出題されます。フレームワークやライブラリは変わっても、CS基礎の知識は長期的に価値を持つ普遍的なスキルです。",
+      "データ構造・OS・ネットワーク・暗号など、コンピュータサイエンスの基礎を広く浅く扱う問題集です。スタックとキュー、ハッシュの衝突、二分探索とクイックソートの計算量、プロセスとスレッド、仮想メモリ、TCPとUDP、DNS、公開鍵暗号とデジタル署名を問います。Segmentation fault・StackOverflowError・Deadlock・Connection refusedのように、実行時に出るエラーから原因を考える問題も含みます。",
     topics: [
       {
-        title: "データ構造",
+        title: "データ構造とアルゴリズム",
         description:
-          "配列、連結リスト、スタック、キュー、ハッシュテーブル、ツリー、グラフなど基本的なデータ構造について出題します。",
+          "スタック（LIFO）とキュー（FIFO）、リンクリストと配列の違い、ハッシュの衝突、二分探索とクイックソートの最悪計算量を扱います。",
       },
       {
-        title: "アルゴリズムと計算量",
+        title: "OSとメモリ",
         description:
-          "ソートアルゴリズム、探索アルゴリズム、Big-O記法による計算量の評価、再帰と動的計画法を扱います。",
+          "プロセスとスレッドの違い、仮想メモリの目的、記憶装置の速度の階層、Segmentation fault・StackOverflowError・Out of Memory・Deadlockの原因を出題します。",
       },
       {
-        title: "ネットワーク基礎",
+        title: "ネットワークと暗号",
         description:
-          "TCP/IP、HTTP/HTTPS、DNS、ポート番号、OSI参照モデルなど、ネットワークの基礎概念を問います。",
+          "TCPとUDP、IPアドレスとMACアドレス、DNS、HTTPステータスコード、PUTとPATCH、リバースプロキシ、公開鍵暗号とデジタル署名を問います。",
       },
       {
-        title: "OS・メモリ管理",
+        title: "設計とテスト",
         description:
-          "プロセスとスレッド、メモリ管理（スタック/ヒープ）、デッドロック、ファイルシステムの基礎を出題します。",
+          "テスト駆動開発の進め方、依存性注入の目的、ミドルウェア、関数型プログラミングでいう関数、UUIDを扱います。",
       },
     ],
     faqs: [
       {
-        question: "CS基礎は独学でも学べますか？",
+        question: "基本情報技術者試験の対策になりますか？",
         answer:
-          "はい、多くの優れた無料リソースがあります。MITやスタンフォードのオンラインコース、書籍では『アルゴリズム図鑑』や『プログラミングコンテストチャレンジブック』などがおすすめです。LeetCodeやAtCoderで実践練習もできます。",
+          "試験の出題範囲に合わせた問題集ではありません。Web開発をしていて出会う範囲に絞っているので、試験対策としては一部の分野だけになります。",
       },
       {
-        question: "Web開発にCS基礎は必要ですか？",
+        question: "数学の知識は必要ですか？",
         answer:
-          "日常的なWeb開発では直接使う場面は限られますが、パフォーマンスの問題を解決する際やシステム設計時にCS基礎の知識が役立ちます。また技術面接ではほぼ必須の知識です。",
+          "必要ありません。計算量もO(log n)やO(n²)といった表記の意味がわかれば解ける問題にしています。",
       },
-      {
-        question: "Big-O記法とは何ですか？",
-        answer:
-          "アルゴリズムの計算量（処理時間やメモリ使用量）の増加速度を表す記法です。O(1)は定数時間、O(n)は線形時間、O(n²)は二乗時間を意味します。入力サイズが大きくなった時の性能の目安となります。",
-      },
-    ],
-    targetAudience: [
-      "CS基礎をしっかり固めたいエンジニア",
-      "技術面接の準備をしている方",
-      "自己流の開発から一歩進みたい方",
-      "アルゴリズムやデータ構造の理解を深めたい方",
     ],
     relatedCategories: [
       { slug: "javascript-basic", name: "JavaScript基礎" },
@@ -704,53 +552,40 @@ const categoryContentMap: Record<string, CategorySeoContent> = {
 
   "ts-general": {
     overview:
-      "TypeScriptはMicrosoftが開発したJavaScriptの上位互換言語で、静的型付けシステムを追加しています。型推論、ジェネリクス、ユニオン型、Utility Types（Partial、Pick、Omit等）、型ガードなど強力な型システムにより、大規模アプリケーションの開発生産性と保守性を大幅に向上させます。",
-    whyLearn:
-      "TypeScriptはモダンなフロントエンド・バックエンド開発で事実上の標準となりつつあります。React、Vue、Angular、Next.js、NestJSなど主要フレームワークがTypeScript対応を推奨しています。型安全性によりバグの早期発見が可能で、エディタの補完も強化されるため、開発体験（DX）が大幅に向上します。",
+      "TypeScriptの型の書き方と、コンパイル時に出るエラーを扱う問題集です。TS2322・TS2345・TS2339・TS2531・TS2769などのエラーが何を指摘しているかを問います。ユニオン型・ジェネリクス・Partial/Pick/Record・keyof・typeof・never、asによる型アサーションが実行時には何もしないこと、ZodのparseとsafeParseの違いやスキーマからの型の導出、TypeORMの使い方も含みます。",
     topics: [
       {
-        title: "型システムの基礎",
+        title: "コンパイルエラー",
         description:
-          "プリミティブ型、オブジェクト型、配列型、タプル型、ユニオン型、リテラル型、型エイリアスとインターフェースの使い分けを出題します。",
+          "TS2322（代入できない型）、TS2345（引数の型の不一致）、TS2339（存在しないプロパティ）、TS2531（nullの可能性）、TS2769（一致するオーバーロードがない）、process.envやモジュールが見つからないエラーを扱います。",
       },
       {
-        title: "ジェネリクス",
+        title: "型の書き方",
         description:
-          "ジェネリック関数、ジェネリッククラス、制約付きジェネリクス（extends）、条件型などの高度な型パターンを扱います。",
+          "型推論、interfaceとtypeの違い、ユニオン型、ジェネリクス、タプル、readonly、never、anyとunknownの違いを出題します。",
       },
       {
-        title: "Utility Types",
+        title: "型の操作",
         description:
-          "Partial、Required、Pick、Omit、Record、Exclude、Extract、ReturnType、Parameters などの組み込みユーティリティ型を問います。",
+          "Partial・Pick・Record、keyofとtypeof、asによる型アサーションとas unknown asの危険性、@ts-expect-errorの挙動を問います。",
       },
       {
-        title: "型ガードと型の絞り込み",
+        title: "ライブラリと実行環境",
         description:
-          "typeof、instanceof、in演算子、ユーザー定義型ガード、Discriminated Unionによる型の絞り込みパターンを出題します。",
+          "Zodのparse・safeParse・z.inferとz.lazy、TypeORMのマイグレーション、tsconfig.jsonのstrict、tscを経由せずに実行する方法を扱います。",
       },
     ],
     faqs: [
       {
-        question: "TypeScriptはJavaScriptの知識がなくても学べますか？",
+        question: "JavaScriptを知らなくても解けますか？",
         answer:
-          "TypeScriptはJavaScriptのスーパーセットであるため、JavaScriptの基礎知識が前提となります。まずJavaScriptの基本を理解してからTypeScriptに進むことをおすすめします。",
+          "JavaScriptの文法がわかっている前提で作っています。型が付いていない部分の動作は「JavaScript」の問題集で先に確かめておくと解きやすくなります。",
       },
       {
-        question: "型定義が面倒に感じますが、本当にメリットがありますか？",
+        question: "エラー番号を覚える必要はありますか？",
         answer:
-          "初期の学習コストはありますが、TypeScriptの型推論は非常に強力で、多くの場合は明示的な型定義なしでも型安全になります。プロジェクトが大規模になるほど、バグの予防、リファクタリングの安全性、コード補完の恩恵が大きくなります。",
+          "ありません。問題文にはエラーメッセージの文面も載せているので、番号ではなくメッセージの意味から原因を選べます。",
       },
-      {
-        question: "anyとunknownはどう使い分けますか？",
-        answer:
-          "anyはすべての型チェックを無効化するため、使用は極力避けるべきです。unknownは型安全な any で、使用前に型の絞り込み（型ガード）が必須です。外部データの受け取りにはunknownを使い、型ガードで安全に処理しましょう。",
-      },
-    ],
-    targetAudience: [
-      "JavaScriptからTypeScriptへの移行を考えている方",
-      "型システムの理解を深めたいフロントエンド開発者",
-      "大規模プロジェクトでの開発品質を向上させたい方",
-      "React + TypeScript での開発を学びたい方",
     ],
     relatedCategories: [
       { slug: "javascript-basic", name: "JavaScript基礎" },
@@ -758,55 +593,43 @@ const categoryContentMap: Record<string, CategorySeoContent> = {
       { slug: "nodejs-basic", name: "Node.js基礎" },
     ],
   },
+
   "docker": {
     overview:
-      "Dockerは、コンテナ型仮想化技術を提供するオープンソースプラットフォームです。アプリケーションとその依存関係をコンテナとしてパッケージ化し、どの環境でも同一の動作を保証します。Dockerfile によるイメージのビルド、Docker Compose による複数コンテナの管理、ボリュームやネットワークの制御など、モダンな開発・デプロイワークフローに不可欠な技術です。",
-    whyLearn:
-      "Dockerはローカル開発環境の統一、CI/CDパイプライン、本番デプロイなど、ソフトウェア開発のあらゆる段階で活用されています。「自分の環境では動くのに…」という問題を解消し、チーム開発の効率を大幅に向上させます。Kubernetes などのコンテナオーケストレーションの前提知識としても必須です。",
+      "DockerfileとDocker Composeを書いて動かすときの問題を扱う問題集です。COPYやRUNのキャッシュが効かない理由、マルチステージビルド、ENTRYPOINTとCMDの違い、EXPOSEを書いてもアクセスできない理由、depends_onを指定してもDB接続に失敗する理由などを問います。「Cannot connect to the Docker daemon」「exited with code 137」「no space left on device」などのエラーや、Windowsで使うWSL 2の設定とエラーも含みます。",
     topics: [
       {
-        title: "イメージとコンテナ",
+        title: "Dockerfileとビルド",
         description:
-          "Dockerイメージの仕組み、レイヤー構造、コンテナのライフサイクル（作成・起動・停止・削除）、docker run のオプションについて出題します。",
-      },
-      {
-        title: "Dockerfile",
-        description:
-          "FROM・COPY・RUN・CMD・ENTRYPOINTなどの命令、マルチステージビルド、レイヤーキャッシュの最適化、.dockerignore の活用を扱います。",
+          "レイヤーのキャッシュ、COPYの順番でnpm installを毎回やり直さない書き方、マルチステージビルド、.dockerignore、WORKDIR、rootユーザーで動かさない設定、ベースイメージの選び方を扱います。",
       },
       {
         title: "Docker Compose",
         description:
-          "docker-compose.yml の構成、サービス定義、依存関係（depends_on）、環境変数、ネットワーク設定など複数コンテナの管理を問います。",
+          "depends_onと起動順、サービス名による接続、環境変数の渡し方、profilesで補助サービスを必要なときだけ起動する方法、bind mountでnode_modulesが消える問題を出題します。",
       },
       {
-        title: "ボリュームとネットワーク",
+        title: "コンテナの操作とネットワーク",
         description:
-          "データの永続化（ボリュームマウント・バインドマウント）、コンテナ間通信、ブリッジネットワーク、ポートマッピングについて出題します。",
+          "ポートの公開、docker exec・logs・inspect、ユーザー定義ネットワーク、ボリュームによるデータの保持、イメージのpushを問います。",
+      },
+      {
+        title: "エラーとWSL 2",
+        description:
+          "デーモンに接続できない、ポートの重複、終了コード137、ディスク容量不足、ボリュームへの書き込み権限、WSL 2の.wslconfigとインストール時のエラーを扱います。",
       },
     ],
     faqs: [
       {
-        question: "DockerとVMはどう違いますか？",
+        question: "Kubernetesの問題はありますか？",
         answer:
-          "VMはハイパーバイザー上でゲストOSを丸ごと動かすのに対し、Dockerはホストカーネルを共有しプロセスレベルで隔離するため、起動が高速でリソース消費も少ないです。軽量かつポータブルな環境構築に適しています。",
+          "ありません。1台のマシンでDockerとDocker Composeを使う範囲に絞っています。",
       },
       {
-        question: "Docker Composeはどのような場合に使いますか？",
+        question: "docker-composeとdocker composeのどちらを前提にしていますか？",
         answer:
-          "Webアプリ＋データベース＋キャッシュなど、複数のコンテナを連携させる開発環境で活用します。docker-compose.yml に全サービスを定義し、docker compose up 一つで環境全体を起動できます。",
+          "現在のdocker compose（Compose V2）を前提にしています。2つのコマンドの違いを問う問題もあります。",
       },
-      {
-        question: "Dockerイメージを小さくするコツは？",
-        answer:
-          "Alpine Linux などの軽量ベースイメージを使う、マルチステージビルドでビルド成果物のみを最終イメージにコピーする、不要ファイルを .dockerignore で除外する、RUN命令をまとめてレイヤー数を減らすなどが効果的です。",
-      },
-    ],
-    targetAudience: [
-      "コンテナ技術をこれから学びたい方",
-      "開発環境の構築を効率化したいエンジニア",
-      "CI/CDやクラウドデプロイの基礎を固めたい方",
-      "Kubernetesの学習前にDocker基礎を押さえたい方",
     ],
     relatedCategories: [
       { slug: "nginx-basic", name: "Nginx基礎" },
@@ -817,53 +640,35 @@ const categoryContentMap: Record<string, CategorySeoContent> = {
 
   "linux": {
     overview:
-      "Linuxは、サーバー運用やクラウド環境で圧倒的なシェアを持つオープンソースのオペレーティングシステムです。コマンドライン操作（bash/zsh）、ファイルパーミッション管理、プロセス制御、ネットワーク設定、シェルスクリプトなど、インフラエンジニアやバックエンド開発者にとって不可欠な基礎知識を幅広くカバーしています。Dockerコンテナやクラウドインスタンスの多くがLinux上で動作しており、モダンな開発環境における必須スキルです。",
-    whyLearn:
-      "Web開発やインフラ運用の現場では、Linux上でのサーバー管理・デプロイ作業が日常的に行われます。コマンドラインの基本操作、ファイルパーミッション、プロセス管理、ネットワーク設定の知識は、DevOpsやSREはもちろん、アプリケーション開発者にとっても必須です。AWS EC2やDockerコンテナもLinuxベースで動作するため、Linuxの理解がクラウド活用の土台となります。",
+      "Webサーバーの操作でよく使うLinuxコマンドを扱う問題集です。chmod 755で設定されるパーミッション、grepとfind、psとkill、tar.gzの展開、dfとduの違い、crontabの書き方、シンボリックリンク、リダイレクトとパイプの違いを問います。相対パスでディレクトリやファイルを作る場面や、存在しないディレクトリにtouchしたときの動作のように、コマンドを打ったときの結果を予想する問題も含みます。",
     topics: [
       {
-        title: "コマンドライン操作",
+        title: "ファイルと権限",
         description:
-          "grep、find、tar、パイプ、リダイレクトなど、日常的に使用するLinuxコマンドの使い方とオプションについて出題します。",
+          "chmodの数値表記、シンボリックリンクの作成、touchとディレクトリの関係、相対パスでのファイルやディレクトリの作成を扱います。",
       },
       {
-        title: "パーミッションとユーザー管理",
+        title: "検索とテキスト処理",
         description:
-          "chmod、chown、ファイルパーミッションの数値表記、所有者・グループの概念、sudo・rootユーザーの適切な使い分けを扱います。",
+          "grepによる文字列の検索、findによるファイルの検索、ログからERRORを含む行だけを取り出す方法を出題します。",
       },
       {
-        title: "プロセス管理とサービス",
+        title: "プロセスとシステム",
         description:
-          "ps、kill、top、systemctl、cronによるプロセスの監視・制御・定期実行タスクの設定について問います。",
-      },
-      {
-        title: "シェルスクリプトとネットワーク",
-        description:
-          "シェルスクリプトの基本構文、SSH接続、シンボリックリンク、リダイレクトとパイプなど実務で頻出するトピックを出題します。",
+          "psとkill、dfとduの違い、crontabでの定期実行、sshでの接続、tarでの展開、>・>>・|の違いを問います。",
       },
     ],
     faqs: [
       {
-        question: "Linux初心者はどのディストリビューションから始めるべきですか？",
+        question: "サーバー構築の問題はありますか？",
         answer:
-          "UbuntuやLinux Mintが初心者に最も推奨されます。デスクトップ用途なら日本語環境が充実したUbuntu、サーバー用途ならUbuntu ServerやRocky Linux（CentOS後継）が人気です。WSL（Windows Subsystem for Linux）でWindows上からLinuxを試すこともできます。",
+          "ありません。コマンドの使い方に絞っています。Webサーバーの設定は「Nginx」、コンテナは「Docker」の問題集にあります。",
       },
       {
-        question: "Web開発者にLinuxの知識は必要ですか？",
+        question: "Windowsでも練習できますか？",
         answer:
-          "はい、必要です。本番サーバーの多くはLinuxで運用されており、デプロイ・ログ確認・トラブルシューティングなどでコマンドライン操作が求められます。DockerやCI/CD環境もLinuxベースで動作するため、基本的なLinuxコマンドの知識は開発者の必須スキルです。",
+          "WSL 2を入れれば、問題に出てくるコマンドをWindows上のLinux環境で試せます。WSLの設定とエラーは「Docker」の問題集で出題しています。",
       },
-      {
-        question: "このクイズはLinux未経験でも解けますか？",
-        answer:
-          "基礎的な問題から出題しているため、コマンドラインに触れたことがあれば挑戦できます。わからない問題があっても詳しい解説を読みながら学習できるので、実務で使うLinuxコマンドを効率的に身につけられます。",
-      },
-    ],
-    targetAudience: [
-      "サーバー管理やインフラ運用を学びたいエンジニア",
-      "Docker・クラウド環境でLinuxコマンドを使いこなしたい方",
-      "コマンドライン操作に不安がある開発者",
-      "DevOps・SREを目指す方",
     ],
     relatedCategories: [
       { slug: "docker", name: "Docker" },
@@ -874,53 +679,40 @@ const categoryContentMap: Record<string, CategorySeoContent> = {
 
   "nextjs": {
     overview:
-      "Next.jsは、Vercelが開発するReactベースのフルスタックフレームワークです。App Router、Server Components、Server Actions、自動コード分割、画像最適化など、プロダクションに必要な機能が標準で揃っています。SSR・SSG・ISRを柔軟に組み合わせることで、パフォーマンスとSEOに優れたWebアプリケーションを構築できます。",
-    whyLearn:
-      "Next.jsはReactエコシステムで最も採用されているフレームワークの一つで、企業の採用実績も急速に増えています。App RouterやServer Componentsなど最新のReactアーキテクチャを実践的に学べるほか、デプロイ・キャッシュ戦略・ミドルウェアなどフルスタック開発のスキルが身につきます。",
+      "Next.jsのApp Routerを前提にした問題集です。Server ComponentsとClient Componentsの分け方、fetchのキャッシュと再検証、Server Actions、Route Handlers、generateMetadata、loading.tsxやnot-found.tsxなどの特別なファイルを、「管理画面のサイドバーをページ移動しても保持したい」のような実装の要件から選ぶ形で問います。ハイドレーションエラーやVercelへのデプロイ後に環境変数が読めないといった、よく出るエラーの原因も出題します。",
     topics: [
       {
-        title: "App Router と Server Components",
+        title: "Server ComponentsとClient Components",
         description:
-          "App Routerのファイルベースルーティング、Server ComponentとClient Componentの使い分け、\"use client\"ディレクティブの適切な配置を出題します。",
+          "use clientが必要な場面、Server ComponentからClient Componentへイベント処理の関数を渡したときのエラー、Client Componentをasync関数にしたときのエラー、Server Componentでのcookies()を扱います。",
       },
       {
-        title: "データフェッチとキャッシュ",
+        title: "ルーティングと特別なファイル",
         description:
-          "fetch()のキャッシュ戦略、revalidateによるISR、generateStaticParamsでの静的生成、動的レンダリングとの使い分けを扱います。",
+          "動的ルートとgenerateStaticParams、ルートグループ、キャッチオールルート、layout.tsxとtemplate.tsx、loading.tsx・not-found.tsx、並列ルートを出題します。",
       },
       {
-        title: "Server Actions",
+        title: "データ取得とキャッシュ",
         description:
-          "\"use server\"ディレクティブによるServer Actionsの定義、フォーム処理、Client Componentへの関数の受け渡しパターンを問います。",
+          "fetchのキャッシュと再検証、リクエストごとに最新データを返す方法、特定のデータだけキャッシュを破棄する方法、Suspenseでの段階的な表示、同じfetchの重複排除を問います。",
       },
       {
-        title: "実践的なエラー解決",
+        title: "Server Actions・Route Handlers・デプロイ",
         description:
-          "Hydrationエラー、Module not found、Dynamic server usage、next/imageの設定エラーなど、開発現場で頻出するエラーの原因と対処法を出題します。",
+          "フォームの送信とリダイレクト、JSONを返すRoute Handler、Middlewareでのリダイレクト、Vercelでの環境変数、クライアントで環境変数がundefinedになる理由を扱います。",
       },
     ],
     faqs: [
       {
-        question: "Next.jsを学ぶ前にReactの知識は必要ですか？",
+        question: "Pages Routerの問題はありますか？",
         answer:
-          "はい、Next.jsはReactをベースにしたフレームワークのため、コンポーネント、Hooks、JSXなどReactの基本を理解していることが前提です。React の基礎を一通り学んでからNext.jsに進むとスムーズに習得できます。",
+          "ほとんどありません。App Routerを前提にしていますが、静的生成にgetStaticPropsを使う問題など、Pages Routerの書き方が出てくる問題も一部あります。",
       },
       {
-        question: "App RouterとPages Routerはどちらを学ぶべきですか？",
+        question: "Reactの知識はどこまで必要ですか？",
         answer:
-          "Next.js 13以降はApp Routerが推奨されており、新規プロジェクトではApp Routerの使用が標準です。Server ComponentsやServer Actionsなど最新機能はApp Router専用のため、これから学ぶ方はApp Routerを中心に学習しましょう。",
+          "コンポーネント・props・useStateがわかっていれば解き始められます。ハイドレーションやSuspenseの問題は、「React」の問題集で先に仕組みを確かめておくと理解しやすくなります。",
       },
-      {
-        question: "Next.jsのHydrationエラーはなぜ起きるのですか？",
-        answer:
-          "サーバーで生成したHTMLとクライアントで描画されるHTMLが一致しない場合に発生します。Date.now()やMath.random()の使用、typeof windowによる条件分岐、ブラウザ拡張機能によるDOM変更などが主な原因です。useEffectで動的コンテンツをマウント後に描画する方法で対処できます。",
-      },
-    ],
-    targetAudience: [
-      "Reactを習得済みでフレームワークに挑戦したい方",
-      "App RouterやServer Componentsを実践的に学びたい方",
-      "SSR/SSG/ISRの使い分けを理解したいエンジニア",
-      "Next.jsの頻出エラーの解決方法を身につけたい方",
     ],
     relatedCategories: [
       { slug: "react-basic", name: "React基礎" },

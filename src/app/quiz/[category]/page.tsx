@@ -13,8 +13,6 @@ import {
   ChevronRight,
   HelpCircle,
   Lightbulb,
-  Target,
-  Users,
 } from 'lucide-react';
 import { Metadata } from 'next';
 import Link from 'next/link';
@@ -356,30 +354,19 @@ export default async function CategoryQuizPage({
         </details>
       </section>
 
-      {/* カテゴリ概要（SEOコンテンツ） */}
+      {/* カテゴリ概要。問題文を読んで書いた、この問題集の中身の説明 */}
       {seoContent && (
         <section className={`${contentShell} mb-10`}>
           <Card className="border-primary/10 bg-gradient-to-br from-primary/[0.03] to-transparent">
-            <CardContent className="pt-6 space-y-4">
+            <CardContent className="pt-6">
               <div className="flex items-start gap-3">
                 <Lightbulb className="size-5 text-primary mt-0.5 shrink-0" />
                 <div>
                   <h2 className="text-lg font-bold text-foreground mb-2">
-                    {category.category_name}とは
+                    この問題集で出題する内容
                   </h2>
                   <p className="text-muted-foreground leading-relaxed text-sm">
                     {seoContent.overview}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <Target className="size-5 text-primary mt-0.5 shrink-0" />
-                <div>
-                  <h3 className="text-base font-bold text-foreground mb-1">
-                    なぜ{category.category_name}を学ぶべきか
-                  </h3>
-                  <p className="text-muted-foreground leading-relaxed text-sm">
-                    {seoContent.whyLearn}
                   </p>
                 </div>
               </div>
@@ -414,43 +401,6 @@ export default async function CategoryQuizPage({
               );
             })}
           </div>
-        </section>
-      )}
-
-      {/* 対象者 */}
-      {seoContent && (
-        <section className={`${contentShell} mb-10`}>
-          <SectionHeading
-            size="sm"
-            center={false}
-            className="mb-4"
-            icon={<Users className="size-5 text-primary" />}
-          >
-            こんな方におすすめ
-          </SectionHeading>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {seoContent.targetAudience.map((audience, i) => {
-              const dotColors = [
-                'bg-red-400',
-                'bg-blue-400',
-                'bg-amber-400',
-                'bg-green-400',
-                'bg-purple-400',
-                'bg-cyan-400',
-              ];
-              return (
-                <li
-                  key={audience}
-                  className="flex items-center gap-3 rounded-md bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm px-4 py-3 text-sm text-foreground"
-                >
-                  <span
-                    className={`size-2 rounded-full ${dotColors[i % dotColors.length]} shrink-0`}
-                  />
-                  {audience}
-                </li>
-              );
-            })}
-          </ul>
         </section>
       )}
 
