@@ -46,3 +46,4 @@ next-env.d.ts
 
 # 手元用のDBメモ（ER図など）
 /docs/db/
+/docs/private/

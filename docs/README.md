@@ -27,6 +27,7 @@
 | `db/auth-er.md`                            | ログイン関係のER図（ローカルDBの `SHOW CREATE TABLE` から作成） | 現行。`session` テーブルは作成済み。`docs/db/` は `.gitignore` 済みで手元にしかない |
 | `technical/known-issues.md`                | 技術的な積み残し（個別の不具合・タスク）                        | 現行。DB認証情報の直書きは完了済み。hydrationエラーとUI/UX指摘が未対応                    |
 | `technical/code-debt.md`                   | 横断的なコード負債と再発防止                                    | 現行。着手は「規約の明文化 → lint → 掃除」の順                                            |
+| `technical/agent-quiz-api.md`              | AIエージェントから本番にクイズを追加する仕組みの設計メモ         | 設計段階・未実装。Codexレビュー反映済み（2026-12-11）                                     |
 | `technical/express-to-nextjs-migration.md` | Express → Next.js API 移行メモ                                  | 移行完了済み（Express・mailserverは本番から削除）。経緯の記録として残す                   |
 
 ## 整理時に確認・修正した内容（2026-08-08）
