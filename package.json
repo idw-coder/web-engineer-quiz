@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "check:content": "node scripts/check-content.mjs",
+    "quiz:list": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/quiz-list.mjs",
     "test": "node --test scripts/tests/*.test.mjs"
   },
   "dependencies": {

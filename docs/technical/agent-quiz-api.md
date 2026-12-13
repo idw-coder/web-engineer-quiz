@@ -1,7 +1,7 @@
 # AIエージェントから本番にクイズを追加する仕組み（設計メモ）
 
-最終更新: 2026-12-12
-状態: 設計段階。未実装
+最終更新: 2026-12-13
+状態: 一覧取得（`GET /api/agent/quizzes` と `pnpm quiz:list`）を実装済み。本番では未有効（`QUIZ_AGENT_TOKEN_SHA256` 未設定）。作成・一括登録・一括非公開は未実装
 
 ローカルのMacで動かしているClaude CodeやCodexに「本番のAWSクイズを見て、重複しない問題を10問追加して」と頼むと、本番の一覧取得から作問・検証・登録まで進む仕組みを作りたい。このメモは、その設計方針と、Codexによるレビュー（2026-12-11）の結果をまとめたもの。
 
@@ -44,7 +44,7 @@ Bearerトークン方式にする。推測できない乱数の文字列を発�
 - 発行と `.env` の編集は、エージェントではなく自分で行う
 - infraリポジトリの `nextjs/.env.example` に `QUIZ_AGENT_TOKEN_SHA256=` を空の値で追記する
 
-**未決定**: キーチェーンに保存するコマンドの手順。コマンド引数に値を渡すと、実行中は `ps` で見え、シェル履歴にも残りうる。値を画面にもシェル履歴にも出さない手順を、実装時に決める。ハッシュ値は `qz_` を含むトークン全体から、末尾に改行を付けずに計算する。
+**決定済み（2026-12-13）**: キーチェーンへの保存は、値を引数に書かずに対話入力で行う。ハッシュ値は `qz_` を含むトークン全体から、末尾に改行を付けずに計算する。手順は「トークンの発行と設定」に書いた。
 
 ### トークンでできること・できないこと
 
@@ -53,6 +53,175 @@ Bearerトークン方式にする。推測できない乱数の文字列を発�
 - 許可する操作（一覧取得・新規作成）と、許可するカテゴリー
 - 入力の検証
 - 件数とリクエスト回数の上限
+
+## 実装済み: 一覧取得（2026-12-13）
+
+| ファイル | 役割 |
+|---|---|
+| `src/app/api/agent/quizzes/route.ts` | `GET /api/agent/quizzes` |
+| `src/lib/server/agentAuth.ts` | Bearer トークンの判定（純粋関数） |
+| `src/lib/server/agentRateLimit.ts` | 回数制限（純粋関数。時刻は引数で受け取る） |
+| `src/lib/server/agentQuizQuery.ts` | クエリの検証、カーソルの作成と解読（純粋関数） |
+| `src/lib/server/agentQuizzes.ts` | DBからの取得 |
+| `scripts/quiz-list.mjs` | `pnpm quiz:list` |
+| `scripts/tests/agentAuth.test.mjs` ほか3件 | `pnpm test` で動くテスト |
+
+### `GET /api/agent/quizzes`
+
+ヘッダーに `Authorization: Bearer <トークン>` を付ける。すべてのレスポンス（エラーを含む）に `Cache-Control: no-store` が付く。
+
+| パラメーター | 必須 | 内容 |
+|---|---|---|
+| `category` | 必須 | カテゴリーのslug。論理削除済みのカテゴリーは存在しない扱い |
+| `limit` | 任意 | 1〜100の整数。省略時は50。範囲外や `1.5`・`05`・`+5` のような値は丸めずに400 |
+| `cursor` | 任意 | 前のページの `next_cursor` をそのまま渡す |
+
+- 同じパラメーターを2回以上指定したら400
+- 並び順はクイズIDの昇順。カーソルには「最後に返したクイズID」と「カテゴリーID」が入っている。ページの取得中にクイズが追加・削除されても、取得済みのIDより後ろから続けるので、同じクイズが2回返ることはない
+- 別のカテゴリーで発行したカーソルを渡すと400
+- 論理削除済み（`quiz.deleted_at` が入っている）のクイズは返さない
+
+レスポンス（200）の形:
+
+```json
+{
+  "category": { "id": 3, "slug": "aws", "name": "AWS" },
+  "quizzes": [
+    {
+      "id": 101,
+      "slug": "aws-s3-storage-class",
+      "question": "問題文",
+      "question_format": "plain_text",
+      "choices": [
+        { "id": 501, "choice_text": "選択肢A", "is_correct": true, "display_order": 1 },
+        { "id": 502, "choice_text": "選択肢B", "is_correct": false, "display_order": 2 }
+      ],
+      "correct_choice_ids": [501],
+      "explanation": "{\"type\":\"doc\",\"content\":[...]}",
+      "explanation_format": "tiptap_json",
+      "tags": [{ "slug": "s3", "name": "S3" }],
+      "created_at": "2026-11-01T00:00:00.000Z",
+      "updated_at": "2026-11-02T00:00:00.000Z"
+    }
+  ],
+  "next_cursor": "eyJjIjozLCJhIjoxMDF9"
+}
+```
+
+- `next_cursor` は、続きがなければ `null`
+- `question` は画面でもそのまま文字列として表示しているので、`question_format` は常に `plain_text`
+- `explanation` はDBの保存形式のまま返す。`explanation_format` は次のいずれか
+  - `tiptap_json`: 管理画面のエディタが保存したtiptapのJSON文字列（`{"type":"doc",...}`）
+  - `plain_text`: リッチテキスト導入前に登録された解説（空文字列もこちら）
+  - `null`: 解説がない
+- `display_order` は未設定なら `null`。選択肢は `display_order`、`id` の順に並ぶ
+- `correct_choice_ids` は `is_correct` が `true` の選択肢のID。選択肢から計算しているだけで、別に保存している値ではない
+
+ステータスコード（上から順に判定する）:
+
+| コード | 条件 |
+|---|---|
+| 404 | `QUIZ_AGENT_TOKEN_SHA256` が未設定か、小文字16進64桁でない（APIが無効。存在を知らせないため401ではなく404） |
+| 401 | `Authorization` ヘッダーがない、`Bearer` 以外の方式、トークンが一致しない。`WWW-Authenticate: Bearer` を付ける |
+| 429 | 回数制限を超えた。`Retry-After`（秒）を付ける |
+| 400 | クエリが不正（上の表のとおり） |
+| 404 | カテゴリーが存在しない |
+| 500 | DBエラーなど |
+| 200 | 成功 |
+
+回数制限:
+
+- 直近60秒間に60リクエストまで。トークンは1つなので、実質すべてのリクエストで1つの枠を共有する
+- 数えるのは認証を通ったリクエストだけ。400や404になったリクエストも数える。429で拒否したリクエストは数えない
+- カウンタはプロセスのメモリ上にある。本番はコンテナ1つ・プロセス1つの前提で、コンテナを作り直すと0に戻る
+
+ログには、トークンと `Authorization` ヘッダーを出さない。DBエラーのときだけ、エラー内容を `console.error` に出す。
+
+### `pnpm quiz:list`
+
+```sh
+pnpm quiz:list --category aws                        # 標準出力に書く
+pnpm quiz:list --category aws --out /tmp/aws.json    # ファイルに書く
+```
+
+- トークンはキーチェーン（サービス名 `web-engineer-quiz-agent`、アカウント名 `quiz`）から読む。`security` コマンドをシェルを経由せずに実行する。読めなければ保存手順を表示して終了コード1
+- 接続先は環境変数 `QUIZ_AGENT_BASE_URL`。未設定なら `src/lib/site.ts` の `SITE_URL`（本番URL）。`https` 以外は `http://localhost` だけ許可する。パスやクエリを含むURLはエラーにする
+- 1ページ100件で、`next_cursor` が `null` になるまで取得する
+- 出力は `{ category, fetched_at, count, quizzes }` のJSON。`quizzes` の各要素はAPIのレスポンスと同じ形
+- 失敗したとき（HTTPエラー、通信エラー、JSONとして読めない、レスポンスの形が違う、途中のページの失敗、ページ間でのクイズの重複）は、何も書き出さずにエラー内容を標準エラーに出し、終了コード1で止める。429も待って再試行はせず、`Retry-After` の秒数を表示して止める
+- `--out` のファイルは、全ページの取得に成功した後にだけ書く。既存のファイルは上書きする
+- トークンは標準出力にも標準エラーにも出さない
+
+ローカルのdevサーバーで試すときは、`.env.local` に `QUIZ_AGENT_TOKEN_SHA256=` を設定し、`QUIZ_AGENT_BASE_URL=http://localhost:3000 pnpm quiz:list --category <slug>` で実行する。
+
+### 一覧取得で未実装のもの
+
+- 許可するカテゴリーの制限。今はトークンがあれば、論理削除されていないすべてのカテゴリーを取得できる
+- 監査ログ
+
+## トークンの発行と設定
+
+発行と `.env` の編集は、エージェントではなく自分で行う。トークンの値は画面にもシェル履歴にも出さない。コマンド引数に値を書くと、実行中は `ps` で見え、シェル履歴にも残るので、値は必ず対話入力かパイプで渡す。
+
+### 1. 発行してクリップボードに入れる（Mac）
+
+```sh
+printf 'qz_%s' "$(openssl rand -hex 32)" | pbcopy
+```
+
+- 画面には何も表示されない。シェル履歴に残るのはこのコマンドだけで、値は残らない
+- `printf` を使うのは、末尾に改行を付けないため
+
+### 2. キーチェーンに保存する
+
+```sh
+security add-generic-password -s web-engineer-quiz-agent -a quiz -w
+```
+
+- `-w` の後ろに値を書かない。パスワードの入力を求められるので、手順1の値を貼り付ける（入力した文字は表示されない）。確認のためもう一度求められたら、同じく貼り付ける
+- 入れ替えるときは `-U` を付けて既存の項目を上書きする（`security add-generic-password -U -s web-engineer-quiz-agent -a quiz -w`）
+
+保存できたら、クリップボードを空にする。クリップボードの履歴を残すアプリを使っている場合は、その履歴からも消す。
+
+```sh
+pbcopy < /dev/null
+```
+
+### 3. ハッシュ値を計算する
+
+```sh
+security find-generic-password -s web-engineer-quiz-agent -a quiz -w | tr -d '\n' | shasum -a 256 | cut -d ' ' -f 1
+```
+
+- `security ... -w` は値の後ろに改行を付けて出力するので、`tr -d '\n'` で取り除いてから計算する
+- 画面に出るのはハッシュ値（小文字16進64桁）だけで、トークンは出ない。64桁でなければ手順をやり直す
+
+### 4. 本番の `.env` に設定する
+
+Lightsail にSSHで入り、`/var/www/app/nextjs/.env` をエディタで開いて、次の1行を追記する（既にあれば書き換える）。
+
+```env
+QUIZ_AGENT_TOKEN_SHA256=手順3のハッシュ値
+```
+
+コンテナを作り直して反映する。短時間アプリが止まる。
+
+```sh
+cd /var/www/app
+docker compose -f docker-compose.prod.yml up -d --force-recreate nextjs
+```
+
+### 5. 動作を確認する
+
+手元のMacで実行し、件数が表示されることを確認する。
+
+```sh
+pnpm quiz:list --category aws --out /tmp/aws.json
+```
+
+### 失効させる
+
+`/var/www/app/nextjs/.env` の `QUIZ_AGENT_TOKEN_SHA256` を消し、手順4と同じコマンドでコンテナを作り直す。値を消すとAPIは404を返すようになる。新しいトークンに入れ替えるときは、手順1〜4をやり直す（手順2では `-U` を付ける）。
 
 ## レビューで決まった実装上の要件
 
@@ -101,8 +270,8 @@ Bearerトークン方式にする。推測できない乱数の文字列を発�
 
 ### 一覧API
 
-- `Cache-Control: no-store` を付ける
-- 取得に失敗したとき、コマンドは空の一覧として扱わずにエラーで止める
+- `Cache-Control: no-store` を付ける（実装済み）
+- 取得に失敗したとき、コマンドは空の一覧として扱わずにエラーで止める（実装済み）
 
 ### 監査ログ
 
