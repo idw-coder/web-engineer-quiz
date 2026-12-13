@@ -29,6 +29,41 @@ function calculateReadingTime(raw: string) {
   return Math.max(1, Math.ceil(charCount / CHARS_PER_MINUTE));
 }
 
+/**
+ * 本内検索用のプレーンテキスト。
+ *
+ * body はコンパイル済みの JS なので、そのまま検索すると jsx・children・className などが
+ * 全章に一致してしまう。raw から JSX タグや Markdown 記法を取り除き、画面に出る文字に近づける。
+ * コードブロックは読者が検索したい中身なので、フェンスだけ外して残す。
+ */
+function toSearchText(raw: string) {
+  const stripMarkup = (text: string) =>
+    text
+      .replace(/^(?:import|export)\s.*$/gm, '')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+      .replace(/<\/?[A-Za-z][^>]*>/g, ' ')
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/^#{1,6}[ \t]+/gm, '')
+      .replace(/\*\*|^>[ \t]?|\|/gm, ' ');
+  // インラインコードの `<div>` などは画面にそのまま出るので、タグ除去の対象にしない
+  const stripProse = (text: string) =>
+    text
+      .split(/(`[^`\n]+`)/)
+      .map((part, i) => (i % 2 === 1 ? part.slice(1, -1) : stripMarkup(part)))
+      .join('');
+  const fenceRe = /(^|\n)(```+|~~~+)[^\n]*\n([\s\S]*?)\n\2[ \t]*(?=\n|$)/g;
+  let result = '';
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = fenceRe.exec(raw)) !== null) {
+    result += stripProse(raw.slice(lastIndex, match.index)) + '\n' + match[3] + '\n';
+    lastIndex = match.index + match[0].length;
+  }
+  result += stripProse(raw.slice(lastIndex));
+  return result.replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n');
+}
+
 interface TocEntry {
   id: string;
   text: string;
@@ -147,6 +182,7 @@ const chapters = defineCollection({
         chapterSlug: parts[2],
         readingTime: calculateReadingTime(raw),
         toc: extractToc(raw),
+        searchText: toSearchText(raw),
         updated: getUpdatedAt(`${data.slug}.mdx`),
       };
     }),
@@ -175,9 +211,9 @@ export default defineConfig({
         rehypeAutolinkHeadings, // 見出しテキストをアンカーリンクでラップ
         {
           behavior: 'wrap',
+          // ariaLabel を付けると見出しの文字が読み上げられなくなるので付けない
           properties: {
             className: ['subheading-anchor'],
-            ariaLabel: 'Link to section',
           },
         },
       ],

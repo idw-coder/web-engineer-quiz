@@ -4,6 +4,7 @@ import {
   BookSidebarDesktop,
   BookSidebarMobile,
 } from "../_components/BookSidebar";
+import { BookSearchProvider } from "../_components/BookSearchContext";
 import { SearchHighlighter } from "../_components/SearchHighlighter";
 
 interface BookLayoutProps {
@@ -30,21 +31,23 @@ export default async function BookLayout({
   }));
 
   return (
-    <div className="max-w-6xl mx-auto px-4 md:px-6">
-      <div className="flex gap-8 py-6 md:py-10">
-        <BookSidebarDesktop
+    <BookSearchProvider bookSlug={book.bookSlug}>
+      <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="flex gap-8 py-6 md:py-10">
+          <BookSidebarDesktop
+            bookTitle={book.title}
+            bookSlug={book.bookSlug}
+            chapters={sidebarChapters}
+          />
+          <div className="min-w-0 flex-1">{children}</div>
+        </div>
+        <BookSidebarMobile
           bookTitle={book.title}
           bookSlug={book.bookSlug}
           chapters={sidebarChapters}
         />
-        <div className="min-w-0 flex-1">{children}</div>
+        <SearchHighlighter />
       </div>
-      <BookSidebarMobile
-        bookTitle={book.title}
-        bookSlug={book.bookSlug}
-        chapters={sidebarChapters}
-      />
-      <SearchHighlighter />
-    </div>
+    </BookSearchProvider>
   );
 }

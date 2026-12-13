@@ -23,10 +23,8 @@ export async function searchInBook(
     const titleMatch = chapter.title.toLowerCase().includes(q);
     const descMatch = chapter.description?.toLowerCase().includes(q);
 
-    let bodyMatch = false;
-    if (chapter.body) {
-      bodyMatch = chapter.body.toLowerCase().includes(q);
-    }
+    // body はコンパイル済み JS なので使わない（jsx・className などが全章に一致する）
+    const bodyMatch = chapter.searchText.toLowerCase().includes(q);
 
     if (titleMatch || descMatch || bodyMatch) {
       const snippet = titleMatch
