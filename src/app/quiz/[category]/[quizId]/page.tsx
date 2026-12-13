@@ -16,6 +16,7 @@ import { toPlainText } from '@/lib/quizContent';
 import { getBookForCategory, getChaptersByBook } from '@/lib/books';
 import { getCategorySeoContent } from '../categoryContent';
 import { resolveQuizOrigin } from '@/lib/quizOrigin';
+import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
 import QuizInteraction from './QuizInteraction';
 
@@ -206,7 +207,7 @@ export default async function QuizDetailPage({
       {quizJsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(quizJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(quizJsonLd) }}
         />
       )}
       <div className="mb-4 px-3 sm:mb-6 sm:px-0">

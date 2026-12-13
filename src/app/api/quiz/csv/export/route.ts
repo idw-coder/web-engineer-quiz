@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { AuthError, verifyAuth } from '@/lib/server/auth';
+import { AuthError, requireRole, verifyAuth } from '@/lib/server/auth';
 import { QuizCsvParamsError, exportQuizCsv } from '@/lib/server/quizCsv';
 
 export const runtime = 'nodejs';
@@ -8,7 +8,8 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   try {
-    await verifyAuth(request);
+    const user = await verifyAuth(request);
+    requireRole(user, 'editor');
 
     const url = new URL(request.url);
     const result = await exportQuizCsv(url.searchParams.get('category_id'));

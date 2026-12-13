@@ -8,6 +8,7 @@ import { getQuizCategories } from '@/lib/server/quizCategories';
 import { searchQuizzes as searchQuizzesFromServer } from '@/lib/server/quizSearch';
 import { getQuizTags } from '@/lib/server/quizTags';
 
+import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
 
 interface Category {
@@ -194,7 +195,7 @@ export default async function SearchPage({
         <script
           key={i}
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
       ))}
 

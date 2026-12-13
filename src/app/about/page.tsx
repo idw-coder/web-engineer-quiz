@@ -1,5 +1,6 @@
 import { SectionHeading } from '@/components/SectionHeading';
 import { getAllBooks, getChaptersByBook } from '@/lib/books';
+import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
 import {
   BookOpen,
@@ -186,7 +187,7 @@ export default function AboutPage() {
         <script
           key={ld['@type']}
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(ld) }}
         />
       ))}
 

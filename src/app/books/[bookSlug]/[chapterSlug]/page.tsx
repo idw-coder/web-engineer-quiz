@@ -18,6 +18,7 @@ import { HashAnchorScroller } from '../../_components/HashAnchorScroller';
 import { ChapterTocDesktop, ChapterTocMobile } from '../../_components/TableOfContents';
 import { getChapterLabel } from '@/lib/chapter-label';
 
+import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
 import {
   BOOKS_OG_IMAGE,
@@ -141,7 +142,7 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
       {!chapter.draft && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
       )}
       {/* パンくず */}

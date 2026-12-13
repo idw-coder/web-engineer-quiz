@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { AuthError, verifyAuth } from '@/lib/server/auth';
+import { AuthError, requireRole, verifyAuth } from '@/lib/server/auth';
 import {
   QuizCategoryNotFoundError,
   QuizDetailConflictError,
@@ -15,6 +15,8 @@ export const dynamic = 'force-dynamic';
 export async function POST(request: Request) {
   try {
     const user = await verifyAuth(request);
+    requireRole(user, 'editor');
+
     const result = await createQuiz(
       user.userId,
       await request.json(),

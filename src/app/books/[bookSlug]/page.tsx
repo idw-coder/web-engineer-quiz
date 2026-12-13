@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { SectionHeading } from '@/components/SectionHeading';
 import { getBookSeoContent, type BookSeoContent } from '../_constants/bookSeoContent';
 
+import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
 import {
   BOOKS_OG_IMAGE,
@@ -155,7 +156,7 @@ export default async function BookPage({ params }: BookPageProps) {
         <script
           key={i}
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
       ))}
 

@@ -16,6 +16,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
 import {
   BOOKS_OG_IMAGE,
@@ -176,7 +177,7 @@ export default function BooksPage() {
         <script
           key={i}
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(ld) }}
         />
       ))}
       {/* ヒーロー */}

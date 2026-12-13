@@ -23,6 +23,7 @@ import QuizListDisclosure from './QuizListDisclosure';
 import { getCategorySeoContent, type CategorySeoContent } from './categoryContent';
 import { getSectionTags } from './sectionTagMap';
 
+import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
 
 export interface Tag {
@@ -243,7 +244,7 @@ export default async function CategoryQuizPage({
         <script
           key={i}
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
       ))}
 

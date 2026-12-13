@@ -7,6 +7,7 @@ import { getAllBooks, getChaptersByBook, isNewBook } from '@/lib/books';
 import { getTodayInTokyo } from '@/lib/content-date';
 import { getQuizCategories } from '@/lib/server/quizCategories';
 import { getQuizCategoryQuizzes } from '@/lib/server/quizCategoryQuizzes';
+import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
 import {
   ArrowRight,
@@ -536,7 +537,7 @@ export default async function Home() {
         <script
           key={ld['@type']}
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(ld) }}
         />
       ))}
       {/* ヒーロー */}

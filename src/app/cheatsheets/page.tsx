@@ -5,6 +5,7 @@ import Link from 'next/link';
 
 import { getBookTheme } from '@/lib/book-theme';
 import { getBook, getChapter } from '@/lib/books';
+import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
 import { Box, Card, Chip, Typography } from '@mui/material';
 
@@ -183,7 +184,7 @@ export default function CheatsheetsPage() {
         <script
           key={index}
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(item) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(item) }}
         />
       ))}
 
