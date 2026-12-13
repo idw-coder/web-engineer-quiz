@@ -421,7 +421,16 @@ export default function PracticePanel({
           {!historyLoaded ? (
             '解答履歴を読み込み中…'
           ) : candidates.length === 0 ? (
-            '条件に合う問題がありません'
+            // 0件の理由が分かるよう、何を直せば出題できるかを出し分ける
+            quizzes.length === 0 ? (
+              'まだ問題がありません'
+            ) : statuses.length === 0 ? (
+              '出題対象を1つ以上選んでください'
+            ) : allowedBySection && allowedBySection.size === 0 ? (
+              '分野を1つ以上選んでください'
+            ) : (
+              '条件に合う問題がありません'
+            )
           ) : (
             <>
               <Play className="size-4" aria-hidden="true" />

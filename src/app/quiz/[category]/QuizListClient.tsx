@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import type { Quiz, Tag } from './page';
 import { buildSections, type QuizSection } from './quizSections';
 import type { SectionTagConfig } from './sectionTagMap';
@@ -78,7 +78,7 @@ function QuizCard({
         {index + 1}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-foreground text-[13px] leading-snug line-clamp-2 whitespace-pre-line sm:text-[12px]">
+        <p className="text-foreground text-[13px] leading-snug line-clamp-2 whitespace-pre-line">
           {quiz.question}
         </p>
         {visibleTags.length > 0 && (
@@ -102,7 +102,12 @@ function QuizCard({
         )}
       </div>
       <div className="mt-0.5 flex items-center gap-1.5 shrink-0">
-        {isBookmarked && <Bookmark className="size-3.5 text-amber-500 fill-amber-500" />}
+        {isBookmarked && (
+          <>
+            <Bookmark className="size-3.5 text-amber-500 fill-amber-500" aria-hidden="true" />
+            <span className="sr-only">ブックマーク済み</span>
+          </>
+        )}
         {isNew && (
           <Badge className="bg-red-500 hover:bg-red-500 text-white text-[10px] px-1.5 py-0 leading-4">
             NEW
@@ -110,9 +115,15 @@ function QuizCard({
         )}
         {latestAnswer ? (
           latestAnswer.isCorrect ? (
-            <CircleCheck className="size-4 text-green-500" />
+            <>
+              <CircleCheck className="size-4 text-green-500" aria-hidden="true" />
+              <span className="sr-only">前回正解</span>
+            </>
           ) : (
-            <CircleX className="size-4 text-red-500" />
+            <>
+              <CircleX className="size-4 text-red-500" aria-hidden="true" />
+              <span className="sr-only">前回不正解</span>
+            </>
           )
         ) : null}
         <ChevronRight className="size-4 text-muted-foreground" />
@@ -198,6 +209,9 @@ export default function QuizListClient({
   const { isBookmarked } = useQuizBookmarks();
 
   const [inputValue, setInputValue] = useState(currentQuery);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  // 自分で URL に書いた検索語。これと違う q が来たら、戻る・進むで URL が変わったと判断する
+  const lastPushedQueryRef = useRef(currentQuery);
 
   const selectedTagName = tags.find((tag) => tag.slug === currentTagSlug)?.name;
   const queueLabel = selectedTagName
@@ -240,8 +254,15 @@ export default function QuizListClient({
   const useSectionView =
     sections.length > 0 && !(sections.length === 1 && sections[0].slug === '_other');
 
-  const updateFilters = (q: string, tagSlug: string) => {
+  /**
+   * 絞り込み条件を URL に反映する。
+   *
+   * キーワード入力は途中経過ごとに呼ばれるので replace にする。push だと
+   * 「戻る」を押すたびに検索語が1文字ずつ戻り、前のページになかなか戻れない。
+   */
+  const updateFilters = (q: string, tagSlug: string, history: 'push' | 'replace' = 'push') => {
     const params = new URLSearchParams(searchParams.toString());
+    lastPushedQueryRef.current = q;
 
     if (q) params.set('q', q);
     else params.delete('q');
@@ -250,14 +271,23 @@ export default function QuizListClient({
     else params.delete('tagSlug');
 
     startTransition(() => {
-      router.push(`${pathname}?${params.toString()}`);
+      // 一覧の途中で絞り込んでも先頭に飛ばないよう、スクロール位置を残す
+      router[history](`${pathname}?${params.toString()}`, { scroll: false });
     });
   };
+
+  // 戻る・進むで q が変わったときは、検索欄の文字も URL に合わせる
+  useEffect(() => {
+    if (currentQuery !== lastPushedQueryRef.current) {
+      lastPushedQueryRef.current = currentQuery;
+      setInputValue(currentQuery);
+    }
+  }, [currentQuery]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       if (inputValue !== currentQuery) {
-        updateFilters(inputValue, currentTagSlug);
+        updateFilters(inputValue, currentTagSlug, 'replace');
       }
     }, 400);
     return () => clearTimeout(timer);
@@ -272,16 +302,28 @@ export default function QuizListClient({
     >
       {/* 検索・フィルターUI */}
       <div className="space-y-3 sm:space-y-4">
-        <div className="relative">
+        {/* Enter で即座に反映し、モバイルではキーボードを閉じて結果を見せる */}
+        <form
+          role="search"
+          className="relative"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (inputValue !== currentQuery) updateFilters(inputValue, currentTagSlug, 'replace');
+            searchInputRef.current?.blur();
+          }}
+        >
           <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground sm:left-3 sm:size-4" />
           <Input
+            ref={searchInputRef}
+            type="search"
+            enterKeyHint="search"
             aria-label="問題をキーワードで絞り込む"
             placeholder="問題を検索..."
             className="h-8 pl-9 sm:h-9 sm:pl-10"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
           />
-        </div>
+        </form>
 
         <div className="flex flex-wrap gap-1.5 sm:gap-2" role="group" aria-label="タグで絞り込む">
           <Badge asChild variant={!currentTagSlug ? 'default' : 'outline'}>
@@ -320,11 +362,13 @@ export default function QuizListClient({
             <span className="text-muted-foreground">解答済み</span>
             <span className="font-semibold">{stats.total}問</span>
             <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-400">
-              <CircleCheck className="size-3.5" />
+              <CircleCheck className="size-3.5" aria-hidden="true" />
+              <span className="sr-only">正解</span>
               {stats.correct}
             </span>
             <span className="inline-flex items-center gap-1 text-red-500 dark:text-red-400">
-              <CircleX className="size-3.5" />
+              <CircleX className="size-3.5" aria-hidden="true" />
+              <span className="sr-only">不正解</span>
               {stats.incorrect}
             </span>
           </div>
@@ -400,6 +444,8 @@ export default function QuizListClient({
                 onClick={() => {
                   setInputValue('');
                   updateFilters('', '');
+                  // 押したボタン自体が一覧に置き換わって消えるので、フォーカスを検索欄に戻す
+                  searchInputRef.current?.focus();
                 }}
               >
                 絞り込みを解除する

@@ -19,6 +19,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import PracticePanel from './PracticePanel';
 import QuizListClient from './QuizListClient';
+import QuizListDisclosure from './QuizListDisclosure';
 import { getCategorySeoContent, type CategorySeoContent } from './categoryContent';
 import { getSectionTags } from './sectionTagMap';
 
@@ -223,10 +224,11 @@ export default async function CategoryQuizPage({
     failed: quizzesFailed,
   };
 
-  // 取得に失敗したときに 0 と出すと「問題が無いカテゴリ」に見えてしまう
-  const quizCountLabel = quizzesFailed ? '—' : String(quizzes.length);
+  // 取得に失敗したときに 0 と出すと「問題が無いカテゴリ」に見えてしまう。
+  // 一覧で絞り込んでいてもカテゴリー全体の問題数を出す（絞り込み後の件数は一覧の「該当件数」に出る）
+  const quizCountLabel = practiceQuizzesFailed ? '—' : String(practiceQuizzes.length);
   const seoContent = getCategorySeoContent(categorySlug);
-  const jsonLdList = buildJsonLd(category, quizzes, categorySlug, seoContent);
+  const jsonLdList = buildJsonLd(category, practiceQuizzes, categorySlug, seoContent);
   const sectionTags = getSectionTags(categorySlug);
   const theme = getCategoryTheme(categorySlug);
   const relatedBook = getBookForCategory(categorySlug);
@@ -266,7 +268,7 @@ export default async function CategoryQuizPage({
               ホーム
             </Link>
           </li>
-          <li>
+          <li aria-hidden="true">
             <ChevronRight className="size-3.5" />
           </li>
           <li className="text-foreground font-medium">{category.category_name} 問題集</li>
@@ -327,8 +329,8 @@ export default async function CategoryQuizPage({
 
       {/* 問題一覧。閉じていてもHTMLに一覧とリンクが入るよう、JSで描画せず details で畳む */}
       <section id="quiz-list" className={`${contentShell} mb-10 scroll-mt-28`}>
-        <details
-          open={isFiltered}
+        <QuizListDisclosure
+          defaultOpen={isFiltered}
           className="group rounded-lg border border-cream-line bg-white [&_summary::-webkit-details-marker]:hidden"
         >
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-bold text-ink">
@@ -351,7 +353,7 @@ export default async function CategoryQuizPage({
               loadError={quizzesFailed}
             />
           </div>
-        </details>
+        </QuizListDisclosure>
       </section>
 
       {/* カテゴリ概要。問題文を読んで書いた、この問題集の中身の説明 */}
