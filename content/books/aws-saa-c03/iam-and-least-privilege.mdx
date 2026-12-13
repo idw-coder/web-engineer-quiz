@@ -1,7 +1,8 @@
 ---
-title: 'IAMと最小権限 — ユーザー・グループ・ロール・ポリシーを設計する'
-description: 'IAM、IAM Role、IAM Policy、MFA、root user、STS、最小権限、ロールベースアクセス制御をSAA-C03と実務の観点で整理します。'
+title: 'IAMと最小権限 — ユーザー・グループ・ロールで権限を設計する'
+description: 'IAMユーザー、グループ、ロール、MFA、root user、STS、最小権限、AWS責任共有モデルをSAA-C03と実務の観点で整理します。'
 order: 2
+chapterLabel: '第2章 前編'
 ---
 
 <Figure src="/images/deskwork_check_woman_color.png" alt="権限設定を確認する人のイラスト" maxWidth="320px" />
@@ -12,7 +13,7 @@ IAMユーザー、ロール、ポリシーが全部「権限」っぽく見え�
 
 AWSのセキュリティ設計は、ほぼ必ず **IAM**（Identity and Access Management）から始まります。誰が、どのAWSリソースに、どの操作をできるのかを決める仕組みです。
 
-SAA-C03の[試験ガイドのタスク1.1](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain1.html)では、IAMユーザー、グループ、ロール、ポリシーを含む認可モデル、最小権限、MFA、AWS責任共有モデルなどが対象です。この章では1つのAWSアカウント内で使うIAMの部品と判断基準を中心に扱い、IAM Identity Center、Organizations、SCP、クロスアカウントアクセスの詳細は[マルチアカウントとフェデレーション](/books/aws-saa-c03/multi-account-and-federation)で扱います。
+SAA-C03の[試験ガイドのタスク1.1](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain1.html)では、IAMユーザー、グループ、ロール、ポリシーを含む認可モデル、最小権限、MFA、AWS責任共有モデルなどが対象です。この章では1つのAWSアカウント内で使うIAMの部品と判断基準を中心に扱います。管理ポリシーとインラインポリシーの違い、ポリシー評価の順序、アクセス許可の境界は、次の[IAMポリシーの種類と評価](/books/aws-saa-c03/iam-policy-types-and-evaluation)で扱います。IAM Identity Center、Organizations、SCP、クロスアカウントアクセスの詳細は[マルチアカウントとフェデレーション](/books/aws-saa-c03/multi-account-and-federation)で扱います。
 
 ---
 
@@ -139,7 +140,7 @@ aws iam get-role --role-name my-lambda-role --query Role.AssumeRolePolicyDocumen
 aws iam list-attached-role-policies --role-name my-lambda-role
 ```
 
-ロールに直接埋め込んだインラインポリシーは、`aws iam list-role-policies` で別に一覧できます。
+ロールに直接埋め込んだインラインポリシーは、`aws iam list-role-policies` で別に一覧できます。管理ポリシーとインラインポリシーの違いは[IAMポリシーの種類と評価](/books/aws-saa-c03/iam-policy-types-and-evaluation#管理ポリシーとインラインポリシー)で扱います。
 
 AWS公式の[IAMロール](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles.html)は、ロールの信頼ポリシーを必須のリソースベースポリシー、ロールのアクセス許可ポリシーをアイデンティティベースポリシーと説明しています。
 
@@ -189,96 +190,6 @@ Lambda実行ロールやECSタスクロールは、ワークロードのコー�
 5. 未使用の権限と認証情報を定期的に見直す
 
 この流れは、AWS公式の[IAMセキュリティのベストプラクティス](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/best-practices.html)を実務向けの手順として並べたものです。
-
----
-
-## アイデンティティベースポリシーとリソースベースポリシー
-
-IAMのアクセス許可ポリシーは、「誰に付けるか」と「何に付けるか」で大きく2種類に分かれます。
-
-| 比較 | アイデンティティベースポリシー | リソースベースポリシー |
-|---|---|---|
-| アタッチ先 | IAMユーザー、IAMグループ、IAMロール | S3バケット、SQSキュー、KMSキーなど対応リソース |
-| 主な問い | このアイデンティティは何をできるか | このリソースへ誰が何をできるか |
-| `Principal` | 通常は書かない。アタッチ先が主体 | アクセスを許可・拒否する主体を書く |
-| 管理方法 | 管理ポリシーまたはインラインポリシー | リソースに埋め込むインラインポリシー |
-| 代表例 | EC2ロールにS3読み取りを許可 | S3バケットが別アカウントのロールを許可 |
-
-<MermaidDiagram
-  chart={`
-flowchart TB
-    I["IAMロール"] -->|"IDベース<br/>何をできるか"| B["S3バケット"]
-    P["バケットポリシー"] -->|"リソースベース<br/>誰を許すか"| B
-    B --> O["オブジェクト"]
-`}
-/>
-
-同じAWSアカウント内で、アイデンティティベースポリシーとリソースベースポリシーだけが関係する場合、どちらかが許可すればアクセスできます。ただし、どこかに明示的な `Deny` があれば `Allow` より優先されます。
-
-別のAWSアカウントへアクセスする場合は、原則としてリクエスト元のアイデンティティベースポリシーと、アクセス先のリソースベースポリシーの両方で許可が必要です。クロスアカウントIAMロールを使う場合は、アクセス先アカウントのロールを引き受け、そのロールのアクセス許可で操作します。
-
-この評価方法と例外の詳細は、AWS公式の[アイデンティティベースおよびリソースベースのポリシー](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/access_policies_identity-vs-resource.html)で確認できます。
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-EC2のロールとS3のバケットポリシーは、いつも両方にAllowを書かなければいけませんか？
-</SpeechBubble>
-
-同じアカウント内なら、常に両方へ同じ `Allow` を書く必要はありません。EC2ロールのアイデンティティベースポリシーで許可する設計が基本です。バケット側で複数アカウントからのアクセスを受け付ける場合や、特定の通信条件を強制する場合には、バケットポリシーも使います。これは上記の評価ルールをもとにした、筆者の整理です。
-
-### ポリシー評価の基本順序
-
-AWSはリクエストを受けると、そのプリンシパルに関係するポリシーを集めて評価します。試験問題では、次の順序で考えると整理できます。
-
-1. 明示的な `Deny` があれば拒否する
-2. 組織のSCP、アクセス許可の境界、セッションポリシーなどの上限を確認する
-3. アイデンティティベースポリシーやリソースベースポリシーに該当する `Allow` があるか確認する
-4. 必要な `Allow` がなければ、暗黙的な拒否として拒否する
-
-これはAWS公式のポリシー評価論理を、試験問題を読む順序として単純化した筆者の整理です。
-
-<Marker>明示的なDenyはAllowより優先され、Allowが見つからないリクエストも拒否されます。</Marker>
-
-実際の評価には、プリンシパルの種類や同一アカウントかクロスアカウントかによる違いがあります。詳細な判定が必要な場合は、AWS公式の[ポリシーの評価論理](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/reference_policies_evaluation-logic.html)で確認します。
-
----
-
-## アクセス許可の境界 — 委任できる権限の上限
-
-**アクセス許可の境界**（Permissions Boundary）は、IAMユーザーまたはIAMロールへ設定する権限の上限です。AWS管理ポリシーまたはカスタマー管理ポリシーを境界として使います。
-
-<MermaidDiagram
-  chart={`
-flowchart TB
-    ID["IDベースポリシー<br/>S3・EC2を許可"] --> E["有効なアクセス許可"]
-    PB["アクセス許可の境界<br/>S3だけ許可"] --> E
-    E --> R["共通部分のS3だけ"]
-    D["明示的なDeny"] -->|"常に優先"| X["拒否"]
-`}
-/>
-
-重要なのは、<Marker>アクセス許可の境界だけでは権限を付与しない</Marker>ことです。アイデンティティベースポリシーと境界の両方が許可する共通部分が、そのIAMユーザーまたはIAMロールの有効なアクセス許可になります。
-
-たとえば、開発者にアプリケーション用ロールの作成を委任しつつ、作成するロールをS3とCloudWatchの範囲に制限したいとします。管理者は次のように設計できます。
-
-1. 開発者に、指定した境界を必ず付ける条件でIAMロールの作成を許可する
-2. 境界では、作成されるロールが利用できるAWSサービスの上限を定める
-3. 開発者は、境界を越えない範囲で各ロールのアクセス許可ポリシーを作る
-
-| 制御 | 適用範囲 | 権限を付与するか | 主な用途 |
-|---|---|---|---|
-| アイデンティティベースポリシー | ユーザー、グループ、ロール | 付与する | 日常の操作権限を定義する |
-| アクセス許可の境界 | ユーザー、ロール | 付与しない | アカウント内で権限管理を安全に委任する |
-| SCP | Organizationsの組織、OU、アカウント | 付与しない | 複数アカウントへ共通のガードレールを置く |
-| セッションポリシー | 一時認証情報のセッション | 付与しない | そのセッションだけ権限をさらに絞る |
-
-境界の詳しい評価とリソースベースポリシーが関係する例外は、AWS公式の[IAMエンティティのアクセス許可境界](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/access_policies_boundaries.html)で確認できます。SCPとの使い分けは[マルチアカウントとフェデレーション](/books/aws-saa-c03/multi-account-and-federation)で扱います。
-
-<Callout type="warning">
-### 境界にAdministratorAccessを設定しても権限は増えない
-
-境界は上限なので、広い境界を設定してもアイデンティティベースポリシーに `Allow` がなければ操作できません。反対に、アイデンティティベースポリシーが `AdministratorAccess` でも、境界がS3だけを許可していれば、境界の範囲外の操作はできません。
-
-</Callout>
 
 ---
 
@@ -358,9 +269,6 @@ AWS公式の[IAMの一時的な認証情報](https://docs.aws.amazon.com/ja_jp/I
 | EC2やLambdaからAWSサービスへアクセスする | ワークロード用IAMロール | アクセスキーをコードやEC2へ保存する |
 | 社員が複数のAWSアカウントへアクセスする | IAM Identity Centerと一時認証情報 | アカウントごとにIAMユーザーを量産する |
 | 外部のIDプロバイダーで認証済みの利用者にAWSアクセスを与える | SAMLまたはOIDCフェデレーションとIAMロール | 長期アクセスキーを配布する |
-| 別アカウントからS3バケットへ直接アクセスさせる | 呼び出し元の許可とS3バケットポリシー | 片方のアカウントだけで許可する |
-| 開発者にIAMロール作成を委任しつつ権限の上限を決める | アクセス許可の境界 | 境界だけで操作権限を付与しようとする |
-| 複数アカウントで禁止操作を一律に制限する | AWS OrganizationsのSCP | 各アカウントへ境界を手作業で設定する |
 | パスワード漏えい時の不正サインインを抑える | MFA | パスワードだけを長くする |
 | 実際の利用履歴から権限を絞る | CloudTrailとIAM Access Analyzer | `Action: "*"` を放置する |
 
@@ -383,21 +291,12 @@ AWS公式の[IAMの一時的な認証情報](https://docs.aws.amazon.com/ja_jp/I
 
 `s3:GetObject` だけに絞っても、`Resource: "*"` なら読み取り対象が広すぎる場合があります。対象バケットやプレフィックスをARNで指定し、必要なら `Condition` も使います。
 
-### 明示的なDenyを見落とす
-
-アイデンティティベースポリシーに `Allow` があっても、SCP、リソースベースポリシー、アクセス許可の境界などに該当する明示的な `Deny` があれば拒否されます。問題文に「明示的に拒否」「SCPで禁止」とあれば、Allowを増やすだけでは解決しません。
-
-### アクセス許可の境界を権限付与ポリシーとして使う
-
-境界は上限を設定するだけです。実際の操作には、アイデンティティベースポリシーなどによる `Allow` も必要です。
-
 ---
 
 ## 参考リンク
 
 - [SAA-C03 試験ガイド — タスク1.1](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain1.html)
 - [IAMでのセキュリティのベストプラクティス](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/best-practices.html)
-- [IAMポリシーの評価論理](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/reference_policies_evaluation-logic.html)
 - [AWS責任共有モデル](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/aws-risk-and-compliance/shared-responsibility-model.html)
 
 ---
@@ -410,12 +309,10 @@ IAMはAWS設計の土台です。
 - 人のアクセスはIAM Identity Centerやフェデレーションを検討する
 - AWSサービス間のアクセスはIAMロールを使う
 - ポリシーは最小権限で設計する
-- アイデンティティベースポリシーは主体に、リソースベースポリシーは対応リソースにアタッチする
-- アクセス許可の境界は権限を付与せず、IAMユーザーまたはIAMロールの権限の上限を定める
 - AWSはクラウド基盤を保護し、利用者はIAMポリシーやデータなど利用方法に応じた範囲を保護する
 - 長期アクセスキーより一時認証情報を優先する
 
-複数アカウント、IAM Identity Center、Organizations、SCPを使った組織単位のアクセス管理は、[マルチアカウントとフェデレーション](/books/aws-saa-c03/multi-account-and-federation)で扱います。
+次の[IAMポリシーの種類と評価](/books/aws-saa-c03/iam-policy-types-and-evaluation)では、AWS管理ポリシー・カスタマー管理ポリシー・インラインポリシーの使い分けと、複数のポリシーが関係するときの評価の順序を扱います。
 
 <QuizLink
   href="/quiz/aws-basic"

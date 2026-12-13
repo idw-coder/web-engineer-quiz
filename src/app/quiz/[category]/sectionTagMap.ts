@@ -63,7 +63,12 @@ const sectionTagMap: Record<string, SectionTagConfig[]> = {
         {
           bookSlug: 'aws-saa-c03',
           chapterSlug: 'iam-and-least-privilege',
-          title: 'IAMと最小権限 — ユーザー・グループ・ロール・ポリシー',
+          title: 'IAMと最小権限 — ユーザー・グループ・ロール',
+        },
+        {
+          bookSlug: 'aws-saa-c03',
+          chapterSlug: 'iam-policy-types-and-evaluation',
+          title: 'IAMポリシーの種類と評価 — 管理ポリシー・インラインポリシー・境界',
         },
       ],
     },
@@ -242,7 +247,12 @@ const sectionTagMap: Record<string, SectionTagConfig[]> = {
         {
           bookSlug: 'aws-saa-c03',
           chapterSlug: 'iam-and-least-privilege',
-          title: 'IAMと最小権限 — ユーザー・グループ・ロール・ポリシー',
+          title: 'IAMと最小権限 — ユーザー・グループ・ロール',
+        },
+        {
+          bookSlug: 'aws-saa-c03',
+          chapterSlug: 'iam-policy-types-and-evaluation',
+          title: 'IAMポリシーの種類と評価 — 管理ポリシー・インラインポリシー・境界',
         },
         {
           bookSlug: 'aws-saa-c03',

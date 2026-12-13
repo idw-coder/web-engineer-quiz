@@ -12,7 +12,7 @@ AWSアカウントは1つだけでも使えるのに、なぜわざわざ複数�
 
 実務のAWS環境では、1つのAWSアカウントにすべてを詰め込むのではなく、用途ごとにアカウントを分離できます。開発、本番、監査、ログ保管、セキュリティ管理を分離することで、権限と影響範囲を制御しやすくなります。AWS Organizationsも、複数アカウントの作成と一元管理を主要機能として説明しています（[AWS Organizationsとは](https://docs.aws.amazon.com/ja_jp/organizations/latest/userguide/orgs_introduction.html)）。
 
-SAA-C03の[試験ガイドのタスク1.1](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain1.html)では、複数アカウントのアクセス制御、フェデレーション、IAM Identity Center、STS、ロールスイッチング、SCP、Control Towerなどが対象です。IAMユーザー、IAMロール、ポリシー評価、アクセス許可の境界の基本は、[IAMと最小権限](/books/aws-saa-c03/iam-and-least-privilege)で扱います。
+SAA-C03の[試験ガイドのタスク1.1](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain1.html)では、複数アカウントのアクセス制御、フェデレーション、IAM Identity Center、STS、ロールスイッチング、SCP、Control Towerなどが対象です。IAMユーザーとIAMロールの基本は[IAMと最小権限](/books/aws-saa-c03/iam-and-least-privilege)、ポリシー評価とアクセス許可の境界は[IAMポリシーの種類と評価](/books/aws-saa-c03/iam-policy-types-and-evaluation)で扱います。
 
 ---
 
@@ -72,7 +72,7 @@ Organizationsの機能と用語は、AWS公式の[AWS Organizationsとは](https
 <Callout type="note">
 ### SCPは許可を追加しない
 
-SCPは「このアカウントで最大どこまで許すか」を決めるガードレールです。SCPで許可しても、IAMポリシーで許可されていなければ操作はできません。SCPとIAMの両方で許可されて初めて実行できます。IAMポリシーとの評価関係は、[IAMと最小権限](/books/aws-saa-c03/iam-and-least-privilege)の「ポリシー評価の基本順序」も参照してください。
+SCPは「このアカウントで最大どこまで許すか」を決めるガードレールです。SCPで許可しても、IAMポリシーで許可されていなければ操作はできません。SCPとIAMの両方で許可されて初めて実行できます。IAMポリシーとの評価関係は、[IAMポリシーの種類と評価](/books/aws-saa-c03/iam-policy-types-and-evaluation#ポリシー評価の基本順序)も参照してください。
 
 </Callout>
 
