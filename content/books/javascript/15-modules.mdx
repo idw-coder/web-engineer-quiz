@@ -287,7 +287,7 @@ import { addTax } from './math.js';
 - `import()`（動的import）は**モジュールオブジェクトのPromise**を返す。初期表示に不要なコードの遅延読み込み（コード分割）に使う
 - ESMの静的な性質がTree Shakingを可能にする。バンドルサイズが気になるなら名前付き・個別インポートを意識する
 
-ここまでで、JavaScriptの言語としての主要な仕組み——関数、オブジェクト、`this`、クロージャ、非同期処理、モジュール——が一通り揃いました。次の章では、その力を使ってブラウザの画面を動かす**DOM操作**に進みます。「JavaScriptでHTMLを書き換える」という、フロントエンドの原点です。
+モジュールを使っても、`setTimeout` や `console` を持つグローバルオブジェクトはなくなりません。`window`・`global`・`globalThis` の違いや、どの変数がグローバルオブジェクトに入るかは[グローバルオブジェクトとglobalThis](/books/javascript/global-object)で扱います。JavaScriptでブラウザの画面を書き換える方法は[DOM操作の基本](/books/javascript/16-dom-manipulation)で扱います。
 
 ## 参考リンク
 

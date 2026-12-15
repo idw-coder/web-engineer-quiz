@@ -1,0 +1,206 @@
+---
+title: 'グローバルオブジェクトとglobalThis — window・global・selfの違い'
+description: 'setTimeoutやconsoleを持つグローバルオブジェクトの正体と、ブラウザのwindow・Node.jsのglobal・Web Workerのselfを共通の名前で参照するglobalThisを整理します。varとlet/const、ESモジュールでの違いや、Node.jsで出る「window is not defined」の原因も扱います。'
+order: 15.5
+chapterLabel: 'globalThis'
+---
+
+[モジュールシステム](/books/javascript/15-modules)を使うと、ファイルごとの変数はモジュールスコープに閉じ込められ、他のファイルと名前が衝突しなくなります。それでも `setTimeout` や `console` は、どのファイルからも `import` なしで呼び出せます。これらを持っているのが**グローバルオブジェクト**です。
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+  ブラウザで動いていたコードをNode.jsで実行したら `ReferenceError: window is not defined` と出ました。`alert()` と `window.alert()` が同じように動くのも、よく分かっていません。
+</SpeechBubble>
+
+この章では、グローバルオブジェクトが何を持っているか、実行環境ごとに名前が違う理由と `globalThis` の使い方、どの変数がグローバルオブジェクトのプロパティになるかを扱います。
+
+## setTimeoutやconsoleはグローバルオブジェクトのプロパティ
+
+JavaScriptの実行環境は、起動した時点で1つのオブジェクトを用意し、組み込みの関数やオブジェクトをそのプロパティとして載せています。これがグローバルオブジェクトです。
+
+グローバルスコープで名前だけを書いて呼び出した `setTimeout` は、グローバルオブジェクトの `setTimeout` プロパティを参照しています。
+
+```js
+console.log(globalThis.setTimeout === setTimeout); // true
+console.log(globalThis.console === console); // true
+console.log(globalThis.Math === Math); // true
+```
+
+ブラウザで `alert()` と `window.alert()` が同じように動くのも同じ理由です。`window` がブラウザのページでのグローバルオブジェクトなので、`alert` は `window.alert` を指しています。
+
+グローバルオブジェクトが持つ値は2種類あります。
+
+| 種類 | 例 | 定義している仕様 |
+| ---- | -- | ---------------- |
+| JavaScript標準の組み込み | `Math`、`JSON`、`Array`、`Promise`、`parseInt` | ECMAScript |
+| 実行環境が追加するAPI | ブラウザの `document`、`fetch`、`localStorage`／Node.jsの `process`、`Buffer` | 各実行環境（Web標準やNode.js） |
+
+`Math` や `JSON` はどの環境にもありますが、`document` はブラウザにしかなく、`process` はNode.jsにしかありません。
+
+<Figure src="/images/search_woman_color.png" alt="グローバルオブジェクトのプロパティを調べるイメージ" maxWidth="120px" />
+
+## 実行環境ごとに名前が違う — window・self・global
+
+グローバルオブジェクトそのものを参照する名前は、実行環境によって異なります。
+
+| 実行環境 | 従来から使われる名前 | `globalThis`との関係 |
+| -------- | -------------------- | -------------------- |
+| ブラウザのページ | `window` | 通常は `globalThis === window` |
+| Web Worker | `self` | `globalThis === self` |
+| Node.js | `global` | `globalThis === global` |
+
+ブラウザのページには `window` がありますが、Web Workerには `window` がなく、Node.jsには `window` も `self` もありません。冒頭の `ReferenceError: window is not defined` は、Node.jsにない `window` を参照したために起きたエラーです。
+
+`globalThis` は、この名前の違いをなくすためにES2020で追加された標準の名前です。どの実行環境でも、その環境のグローバルオブジェクトを参照します。
+
+```js
+// ブラウザでもWeb WorkerでもNode.jsでも同じように動く
+globalThis.setTimeout(() => {
+  console.log('1秒後');
+}, 1000);
+```
+
+<Marker>ブラウザとNode.jsの両方で動かすコードでは、`window` や `global` ではなく `globalThis` を使う</Marker>と、実行環境ごとに分岐を書かずに済みます。
+
+## windowとglobalThisの違い
+
+ブラウザのページでは `globalThis === window` が `true` になりますが、2つは定められている仕様が違います。
+
+| 名前 | 定義している仕様 | 役割 |
+| ---- | ---------------- | ---- |
+| `globalThis` | ECMAScript | 現在のグローバルオブジェクトを参照する |
+| `window` | HTML Standard | ブラウザのウィンドウを表し、`location`・`history`・`innerWidth` などウィンドウを操作する機能を持つ |
+
+`globalThis` は `window` の別名としてブラウザ用に作られたものではありません。ブラウザのページではたまたま同じオブジェクトを指している、という関係です。
+
+そのため、書き分けは次のようになります。
+
+- `window.innerWidth` や `window.location` のように、**ブラウザのウィンドウを操作する**コードでは `window` と書く。このコードはもともとブラウザでしか動かないので、`window` と書いたほうが意図が伝わる
+- 実行環境を問わず**グローバルオブジェクトに値を置く・読む**コードでは `globalThis` と書く
+
+<Callout type="note" title="ブラウザでの厳密な仕組み">
+  ブラウザで `window` や `globalThis` が返すのは、厳密には `Window` オブジェクトそのものではなく、それを包む `WindowProxy` です。iframe内のページが別のページへ移動して中の `Window` オブジェクトが入れ替わっても、外側のコードが同じ参照を使い続けられるようにするための仕組みで、通常のアプリ開発で意識する必要はありません。
+</Callout>
+
+## グローバルオブジェクトのプロパティになる変数・ならない変数
+
+トップレベル（関数やブロックの外）で宣言した変数がすべてグローバルオブジェクトのプロパティになるわけではありません。「グローバルスコープにある変数」と「グローバルオブジェクトのプロパティ」は別のものです。
+
+ブラウザで通常の `<script>` として読み込んだコードでは、トップレベルの `var` と関数宣言はプロパティになりますが、`let` / `const` / `class` はなりません。
+
+```html
+<script>
+  var oldStyle = 'varで宣言';
+  const modern = 'constで宣言';
+  function hello() {}
+
+  console.log(globalThis.oldStyle); // "varで宣言"
+  console.log(globalThis.modern); // undefined
+  console.log(typeof globalThis.hello); // "function"
+
+  // modern自体はグローバルスコープにあるので、別の<script>からも名前で参照できる
+</script>
+```
+
+ESモジュールでは、トップレベルの宣言は**モジュールスコープ**に入ります。`var` で宣言しても、グローバルオブジェクトのプロパティにはなりません。
+
+```html
+<script type="module">
+  var moduleValue = 'モジュール内だけ';
+  console.log(globalThis.moduleValue); // undefined
+</script>
+```
+
+Node.jsのCommonJS（`require` を使うファイル）でも、ファイルごとにスコープが分かれているため、トップレベルの `var` は `global` のプロパティになりません。
+
+| 書き方 | 通常の `<script>` | ESモジュール | Node.js（CommonJS） |
+| ------ | ----------------- | ------------ | ------------------- |
+| トップレベルの `var` | なる | ならない | ならない |
+| トップレベルの関数宣言 | なる | ならない | ならない |
+| トップレベルの `let` / `const` / `class` | ならない | ならない | ならない |
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+  通常の `<script>` で `var` を使うと、グローバルオブジェクトに勝手に名前が増えるんですね。
+</SpeechBubble>
+
+<SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
+  そう。`window.name` や `window.status` のように、`window` には最初から多くのプロパティがあるから、`var name = ...` と書くとそれを上書きしてしまう。`var` を使わない理由の1つだよ。
+</SpeechBubble>
+
+## グローバルに値を置くときは globalThis に明示的に書く
+
+複数のファイルやライブラリで1つの値を共有するために、どうしてもグローバルに値を置く場面があります。そのときは `var` に頼らず、`globalThis` のプロパティとして明示的に書きます。
+
+```js
+globalThis.appConfig = { apiBaseUrl: 'https://api.example.com' };
+
+// 別のファイルから
+console.log(globalThis.appConfig.apiBaseUrl);
+```
+
+`globalThis.` と書いておけば、グローバルに置いていることがコードを読めば分かり、検索でも見つけられます。
+
+ただし、グローバルオブジェクトは同じページで動くすべてのコード（自分のコード、ライブラリ、広告やアクセス解析のスクリプト）が共有しています。名前が重なると互いの値を上書きし、どこで変更されたのかを追うのも難しくなります。<Marker>通常のデータはモジュール内の `const` / `let` で持ち、必要な箇所へ `export` / `import` で渡す</Marker>のが基本です。
+
+## globalThisまわりで起きやすいエラー
+
+### Node.jsやSSRで `window is not defined`
+
+ブラウザ用に書いたコードを、Node.jsやNext.jsのサーバーサイドレンダリング（SSR）で実行すると起きます。サーバー側には `window` がないためです。
+
+```js
+// ❌ サーバー側で実行されると ReferenceError
+const width = window.innerWidth;
+```
+
+ブラウザでだけ実行したい処理は、`window` が存在するかを確かめてから実行します。宣言されていない名前でも、`typeof` ならエラーにならず `'undefined'` を返します。
+
+```js
+if (typeof window !== 'undefined') {
+  // ブラウザでだけ実行される
+  const width = window.innerWidth;
+}
+```
+
+ここで `window` を `globalThis` に置き換えても解決しません。`globalThis` はNode.jsでも存在するので、`globalThis.innerWidth` は `undefined` になるだけです。ウィンドウの機能が必要なら、ブラウザで実行されているかを確かめる必要があります。
+
+### `const` で宣言した値が `globalThis` から読めない
+
+通常の `<script>` でトップレベルに `const` で宣言した値は、名前では参照できても `globalThis.名前` では `undefined` になります。前の節の表のとおり、`let` / `const` はグローバルオブジェクトのプロパティにならないためです。グローバルオブジェクト経由で読みたい値は、`globalThis.名前 = 値` で代入します。
+
+### 宣言を忘れた代入がグローバルに入る
+
+`let` / `const` を付け忘れて代入すると、strictモードでない通常の `<script>` では、グローバルオブジェクトに新しいプロパティが作られます。エラーにならないので、気づかないうちに別のコードの値を上書きすることがあります。
+
+```js
+function countUp() {
+  count = 1; // let を付け忘れた
+}
+
+countUp();
+console.log(globalThis.count); // 1（グローバルオブジェクトに入った）
+```
+
+ESモジュールのコードは自動的にstrictモードになり、この代入は `ReferenceError: count is not defined` になります。`<script type="module">` や `import` / `export` を使うファイルでは、このミスはエラーとして見つかります。
+
+## この章のまとめ
+
+- `setTimeout`・`console`・`Math` などは、グローバルオブジェクトのプロパティとして提供されている
+- グローバルオブジェクトの名前は、ブラウザのページでは `window`、Web Workerでは `self`、Node.jsでは `global`。<Marker>`globalThis` はどの実行環境でもグローバルオブジェクトを参照する</Marker>
+- `window` はブラウザのウィンドウを操作するためのオブジェクトで、`globalThis` とは定めている仕様が違う。ウィンドウの操作には `window`、環境を問わない参照には `globalThis` を使う
+- 通常の `<script>` では、トップレベルの `var` と関数宣言だけがグローバルオブジェクトのプロパティになる。ESモジュールとCommonJSではどれもならない
+- グローバルに値を置くなら `globalThis.名前 = 値` と明示する。通常のデータはモジュールで管理する
+- Node.jsやSSRで `window` を使う処理は、`typeof window !== 'undefined'` で確かめてから実行する
+
+ブラウザでの `window` の中心的な機能である画面の書き換えは、[DOM操作の基本](/books/javascript/16-dom-manipulation)で扱います。
+
+## 参考リンク
+
+- [MDN — globalThis](https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/globalThis)
+- [MDN — グローバルオブジェクト（用語集）](https://developer.mozilla.org/ja/docs/Glossary/Global_object)
+- [MDN — Window](https://developer.mozilla.org/ja/docs/Web/API/Window)
+
+<QuizLink
+  href="/quiz/javascript-basic"
+  title="JavaScriptクイズに挑戦する"
+  description="この章で学んだJavaScriptの知識を、4択クイズでアウトプットして定着させよう"
+/>

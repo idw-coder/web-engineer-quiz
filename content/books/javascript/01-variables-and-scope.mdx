@@ -1,6 +1,6 @@
 ---
 title: '変数宣言とスコープ — var・let・constの違いと使い分け'
-description: 'var・let・constの挙動の違い、ブロック・関数・グローバルスコープ、globalThis、巻き上げ（hoisting）の仕組みを、実務での使い分けとともに整理します。'
+description: 'var・let・constの挙動の違い、ブロック・関数・グローバルスコープ、巻き上げ（hoisting）の仕組みを、実務での使い分けとともに整理します。'
 order: 1
 ---
 
@@ -146,63 +146,25 @@ function example() {
 
 <a id="globalthis"></a>
 
-## グローバルスコープとglobalThis
+## グローバルスコープとグローバルオブジェクト
 
-どの関数やブロックにも属さず、プログラム全体から参照できる範囲を**グローバルスコープ**と呼びます。そして、実行環境がグローバルに提供する値や機能をまとめたオブジェクトが**グローバルオブジェクト**です。
+どの関数やブロックにも属さず、プログラム全体から参照できる範囲を**グローバルスコープ**と呼びます。また、`setTimeout` や `console` のように、実行環境が最初から用意している値はまとめて1つのオブジェクトのプロパティになっています。これが**グローバルオブジェクト**で、ブラウザでは `window` という名前で参照できます。
 
-ただし、そのオブジェクトを指す名前は実行環境によって異なります。
-
-| 実行環境 | 従来から使われる名前 | `globalThis`との関係 |
-| -------- | -------------------- | -------------------- |
-| ブラウザのページ | `window` | 通常は `globalThis === window` |
-| Web Worker | `self` | `globalThis === self` |
-| Node.js | `global` | `globalThis === global` |
-
-この名前の違いを吸収するために用意された標準的な参照方法が **`globalThis`** です。ブラウザでもWeb WorkerでもNode.jsでも同じ名前を使えるため、実行環境に依存しないコードでは `window` や `global` ではなく `globalThis` を使います。
-
-```js
-// どの実行環境でも、現在のグローバルオブジェクトを参照できる
-console.log(globalThis);
-```
-
-<Callout type="note" title="windowとglobalThisは役割が違う">
-  `window` はブラウザのページを表すWeb APIで、ウィンドウの操作に使う機能も持っています。一方、
-  `globalThis`
-  は現在のグローバルオブジェクトへアクセスするためにJavaScript標準で定められた名前です。ブラウザのページでは同じ対象を参照しますが、
-  `globalThis` が `window` の別名としてブラウザ専用に作られたわけではありません。
-</Callout>
-
-### トップレベルの変数がすべてglobalThisに入るわけではない
-
-「グローバルスコープにある変数」と「グローバルオブジェクトのプロパティ」は、完全には同じものではありません。ブラウザで通常の `<script>` として読み込んだコードでは、トップレベルの `var` は `globalThis` のプロパティになりますが、`let` / `const` はなりません。
+ブラウザで通常の `<script>` として読み込んだコードでは、トップレベルの `var` はグローバルオブジェクトのプロパティになりますが、`let` / `const` はなりません。
 
 ```html
 <script>
   var oldStyle = 'varで宣言';
   const modern = 'constで宣言';
 
-  console.log(globalThis.oldStyle); // "varで宣言"
-  console.log(globalThis.modern); // undefined
+  console.log(window.oldStyle); // "varで宣言"
+  console.log(window.modern); // undefined
 </script>
 ```
 
-さらに、`<script type="module">` や `import` / `export` を使うESモジュールには**モジュールスコープ**があります。トップレベルで宣言しても、`var` を含めて `globalThis` のプロパティにはなりません。
+`window` には最初から多くのプロパティがあるため、トップレベルの `var` は既存のプロパティや他のスクリプトの変数と名前が重なり、値を上書きすることがあります。`var` を避ける理由の1つです。
 
-```html
-<script type="module">
-  var moduleValue = 'モジュール内だけ';
-  console.log(globalThis.moduleValue); // undefined
-</script>
-```
-
-<Marker>グローバルに値を置く必要がある場合だけ `globalThis.appName = '...'` のように明示し、通常のデータはモジュール内の `const` / `let` で管理する</Marker>のが安全です。グローバルオブジェクトを共有の保管場所として多用すると、別のコードと名前が衝突し、どこから変更されたのか追いにくくなります。
-
-<Callout type="note" title="ブラウザでの厳密な仕組み">
-  ブラウザの `window` と `globalThis`
-  が参照する値は、厳密には実体の `Window` オブジェクトを包む `WindowProxy`
-  です。通常のアプリ開発では `globalThis === window` と理解して問題ありませんが、
-  `window` と `globalThis` は同じ目的の言葉ではない、と区別しておきましょう。
-</Callout>
+環境ごとのグローバルオブジェクトの名前（`window`・`global`・`self`）と、それらを共通の名前で参照する `globalThis` については、[グローバルオブジェクトとglobalThis](/books/javascript/global-object)で扱います。
 
 ## 巻き上げ（ホイスティング）
 
@@ -259,7 +221,6 @@ flowchart TB
 | ブロックスコープなのは？         | `let` / `const`                                  |
 | 関数スコープなのは？             | `var`                                            |
 | 環境を問わずグローバルオブジェクトを参照したい | `globalThis`                         |
-| `window` と `globalThis` は同じ？ | ブラウザのページでは通常同じ対象。役割は異なる   |
 | 宣言前に使うと？                 | `var`→`undefined` / `let`・`const`→エラー（TDZ） |
 
 ## よくあるハマりどころ
@@ -344,8 +305,7 @@ Sources タブでコードの行番号をクリックすると**ブレークポ�
 - <Marker>宣言は **`const` を基本**にし、再代入が必要なときだけ `let`。`var` は使わない</Marker>
 - `const` が禁止するのは**再代入**だけ。配列・オブジェクトの**中身は変更できる**
 - `let` / `const` は**ブロックスコープ**（`{ }` の中だけ）、`var` は**関数スコープ**で範囲が広い
-- 実行環境を問わずグローバルオブジェクトを参照するときは `globalThis` を使う。`window` はブラウザ固有
-- トップレベルの `let` / `const` やESモジュールの変数は、`globalThis` のプロパティにはならない
+- 通常の `<script>` では、トップレベルの `var` はグローバルオブジェクトのプロパティになる。`let` / `const` はならない
 - 巻き上げにより、`var` は宣言前でも `undefined`、`let` / `const` は宣言前に使うとエラー（TDZ）
 - 「エラーになってくれる」のはバグの早期発見につながる利点
 
@@ -355,7 +315,6 @@ Sources タブでコードの行番号をクリックすると**ブレークポ�
 
 - [MDN — const](https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Statements/const)
 - [MDN — let](https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Statements/let)
-- [MDN — globalThis](https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/globalThis)
 - [MDN — 巻き上げ](https://developer.mozilla.org/ja/docs/Glossary/Hoisting)
 
 <QuizLink
