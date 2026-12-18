@@ -138,8 +138,8 @@ const sectionTagMap: Record<string, SectionTagConfig[]> = {
       bookLinks: [
         {
           bookSlug: 'aws-saa-c03',
-          chapterSlug: 'storage-selection',
-          title: 'ストレージ選択 — S3・EBS・EFS・FSxを使い分ける',
+          chapterSlug: 'ebs-volumes',
+          title: 'EBSとは？ボリュームタイプとスナップショットの選び方',
         },
       ],
     },
@@ -149,8 +149,8 @@ const sectionTagMap: Record<string, SectionTagConfig[]> = {
       bookLinks: [
         {
           bookSlug: 'aws-saa-c03',
-          chapterSlug: 'storage-selection',
-          title: 'ストレージ選択 — S3・EBS・EFS・FSxを使い分ける',
+          chapterSlug: 'efs-and-fsx',
+          title: 'EFSとFSxの違い — 共有ファイルストレージの選び方',
         },
       ],
     },
@@ -295,6 +295,16 @@ const sectionTagMap: Record<string, SectionTagConfig[]> = {
           bookSlug: 'aws-saa-c03',
           chapterSlug: 'storage-selection',
           title: 'ストレージ選択 — S3・EBS・EFS・FSxを使い分ける',
+        },
+        {
+          bookSlug: 'aws-saa-c03',
+          chapterSlug: 'ebs-volumes',
+          title: 'EBSとは？ボリュームタイプとスナップショットの選び方',
+        },
+        {
+          bookSlug: 'aws-saa-c03',
+          chapterSlug: 'efs-and-fsx',
+          title: 'EFSとFSxの違い — 共有ファイルストレージの選び方',
         },
         {
           bookSlug: 'aws-saa-c03',

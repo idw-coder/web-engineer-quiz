@@ -177,7 +177,7 @@ EBSスナップショットは増分バックアップです。個々のスナ�
 
 AWS Compute OptimizerのEBS推奨事項は、ボリュームの設定とメトリクスからタイプ、サイズ、IOPS、スループットの候補を提示します。推奨事項の条件はAWS公式の[EBSボリュームの推奨事項](https://docs.aws.amazon.com/ja_jp/compute-optimizer/latest/ug/view-ebs-recommendations.html)で確認します。
 
-EBSタイプとEFS・FSxの性能要件は[ストレージ選択](/books/aws-saa-c03/storage-selection)で扱います。
+EBSタイプの性能要件は[EBSとは？ボリュームタイプとスナップショットの選び方](/books/aws-saa-c03/ebs-volumes)、EFS・FSxの性能要件は[EFSとFSx](/books/aws-saa-c03/efs-and-fsx)で扱います。
 
 ---
 
@@ -224,7 +224,7 @@ AWS Backupのバックアッププランでは、取得頻度、バックアッ�
 | Snow Family | 回線では期間内に転送できない大容量データ | デバイス、ジョブ、配送、オンサイト日数、AWSへの取り込み |
 | 通常のネットワーク転送 | データ量が小さく専用サービスが不要 | 回線帯域、データ転送、ツール運用、再開・検証方法 |
 
-転送可能時間は、概算データ量を実効帯域で割り、再送と業務トラフィックの余裕を加えて見積もります。DataSyncは増分転送と検証を含むオンライン移行、Snow Familyはネットワークだけでは現実的でない場合の物理移行として比較します。
+転送可能時間は、概算データ量を実効帯域で割り、再送と業務トラフィックの余裕を加えて見積もります。DataSyncは増分転送と検証を含むオンライン移行、Snow Familyはネットワークだけでは現実的でない場合の物理移行として比較します。Snowball Edgeは新規の利用者に提供されていません。各サービスの仕組みと提供状況は[移行と転送](/books/aws-saa-c03/migration-and-transfer)で扱います。
 
 機能はAWS公式の[AWS DataSyncとは](https://docs.aws.amazon.com/ja_jp/datasync/latest/userguide/what-is-datasync.html)、最新の費用項目は[AWS DataSyncの料金](https://aws.amazon.com/jp/datasync/pricing/)と[AWS Snowballの料金](https://aws.amazon.com/jp/snowball/pricing/)で確認します。
 

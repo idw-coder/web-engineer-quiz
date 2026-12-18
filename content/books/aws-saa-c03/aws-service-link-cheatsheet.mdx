@@ -91,12 +91,13 @@ ECR、ECS、Fargateの違いを確認したいときや、CloudWatchとEventBrid
 | AWSサービス・機能 | 主な役割 | 解説見出し |
 |---|---|---|
 | Amazon Simple Storage Service（S3） | 高耐久なオブジェクトストレージ | [Amazon S3とは](/books/aws-saa-c03/storage-selection#amazon-s3とは) |
-| Amazon Elastic Block Store（EBS） | EC2で使う永続ブロックストレージ | [EBS、EFS、FSx](/books/aws-saa-c03/storage-selection#ebsefsfsx) |
-| Amazon Elastic File System（EFS） | 複数のLinux環境で共有できるファイルストレージ | [EBS、EFS、FSx](/books/aws-saa-c03/storage-selection#ebsefsfsx) |
-| Amazon FSx | Windows、Lustre、ONTAP、OpenZFS向けファイルストレージ | [EBS、EFS、FSx](/books/aws-saa-c03/storage-selection#ebsefsfsx) |
-| AWS Storage Gateway | オンプレミスからAWSストレージを利用 | [オンプレミス連携](/books/aws-saa-c03/storage-selection#オンプレミス連携) |
-| AWS DataSync | オンプレミス・AWS・他クラウド間でデータをオンライン転送 | [オンプレミス連携](/books/aws-saa-c03/storage-selection#オンプレミス連携) |
-| AWS Snow Family | ネットワーク転送が難しい大容量データを物理デバイスで移動 | [オンプレミス連携](/books/aws-saa-c03/storage-selection#オンプレミス連携) |
+| Amazon Elastic Block Store（EBS） | EC2で使う永続ブロックストレージ | [EBSはAZの中でEC2にアタッチするディスク](/books/aws-saa-c03/ebs-volumes#ebsはazの中でec2にアタッチするディスク) |
+| Amazon Elastic File System（EFS） | 複数のLinux環境で共有できるファイルストレージ | [Amazon EFS — Linux向けのマネージドNFS](/books/aws-saa-c03/efs-and-fsx#amazon-efs--linux向けのマネージドnfs) |
+| Amazon FSx | Windows、Lustre、ONTAP、OpenZFS向けファイルストレージ | [Amazon FSx — 特定のファイルシステムをマネージドで使う](/books/aws-saa-c03/efs-and-fsx#amazon-fsx--特定のファイルシステムをマネージドで使う) |
+| AWS Storage Gateway | オンプレミスからAWSストレージを利用 | [ゲートウェイは3種類](/books/aws-saa-c03/storage-gateway#ゲートウェイは3種類) |
+| AWS DataSync | オンプレミス・AWS・他クラウド間でデータをオンライン転送 | [AWS DataSync — ファイルをオンラインで転送する](/books/aws-saa-c03/migration-and-transfer#aws-datasync--ファイルをオンラインで転送する) |
+| AWS Snow Family | ネットワーク転送が難しい大容量データを物理デバイスで移動（新規の利用者には提供終了） | [Snow Family — 物理デバイスでデータを運ぶ](/books/aws-saa-c03/migration-and-transfer#snow-family--物理デバイスでデータを運ぶ) |
+| AWS Transform MGN | サーバーをブロック単位で継続複製し、EC2へ移行 | [AWS Transform MGN — サーバーをそのままAWSへ移す](/books/aws-saa-c03/migration-and-transfer#aws-transform-mgn--サーバーをそのままawsへ移す) |
 | AWS Backup | 複数サービスのバックアップ計画と保持を一元管理 | [AWS Backupで複数サービスを一元管理する](/books/aws-saa-c03/data-security#aws-backupで複数サービスを一元管理する) |
 | AWS Elastic Disaster Recovery | サーバーを継続複製し、AWS上で復旧 | [AWS Elastic Disaster Recoveryでサーバーを復旧する](/books/aws-saa-c03/disaster-recovery#aws-elastic-disaster-recoveryでサーバーを復旧する) |
 
@@ -115,7 +116,7 @@ ECR、ECS、Fargateの違いを確認したいときや、CloudWatchとEventBrid
 | Amazon DocumentDB | MongoDB互換APIを持つドキュメントDB | [代表サービスの使い分け](/books/aws-saa-c03/database-selection#代表サービスの使い分け) |
 | Amazon Neptune | グラフデータベース | [代表サービスの使い分け](/books/aws-saa-c03/database-selection#代表サービスの使い分け) |
 | Amazon Redshift | データウェアハウス | [キャッシュと分析](/books/aws-saa-c03/database-selection#キャッシュと分析) |
-| AWS Database Migration Service（DMS） | データベースの全ロードと継続レプリケーション | [AWS DMSでデータベースを移行する](/books/aws-saa-c03/database-selection#aws-dmsでデータベースを移行する) |
+| AWS Database Migration Service（DMS） | データベースの全ロードと継続レプリケーション | [AWS DMS — データベースを止める時間を抑えて移す](/books/aws-saa-c03/migration-and-transfer#aws-dms--データベースを止める時間を抑えて移す) |
 
 ---
 
@@ -155,7 +156,7 @@ ECR、ECS、Fargateの違いを確認したいときや、CloudWatchとEventBrid
 | Amazon EMR | Spark・Hadoopなどの分散処理基盤を提供 | [Amazon EMRで分散処理する](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-emrで分散処理する) |
 | Amazon QuickSight | データをダッシュボードで可視化 | [QuickSightで可視化する](/books/aws-saa-c03/data-ingestion-and-analytics#quicksightで可視化する) |
 | Amazon OpenSearch Service | 検索、ログ分析、可視化を提供 | [Amazon OpenSearch Service](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-opensearch-service) |
-| AWS Transfer Family | SFTP・FTPS・FTP・AS2でAWSストレージへファイル転送 | [DataSyncとTransfer Familyでファイルを取り込む](/books/aws-saa-c03/data-ingestion-and-analytics#datasyncとtransfer-familyでファイルを取り込む) |
+| AWS Transfer Family | SFTP・FTPS・FTP・AS2でAWSストレージへファイル転送 | [AWS Transfer Family — SFTPなどの受け口をAWSに用意する](/books/aws-saa-c03/migration-and-transfer#aws-transfer-family--sftpなどの受け口をawsに用意する) |
 
 ---
 

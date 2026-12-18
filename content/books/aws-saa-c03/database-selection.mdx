@@ -167,41 +167,11 @@ Redshiftはデータウェアハウスへ継続的にロードした大規模デ
 
 ## AWS DMSでデータベースを移行する
 
-**AWS Database Migration Service**（AWS DMS）は、ソースデータベースからターゲットデータベースへデータを移行するサービスです。移行中もソースを稼働させ、初回の全データロードと、その後の変更データキャプチャを組み合わせて停止時間を短くできます。
+**AWS Database Migration Service**（AWS DMS）は、移行元のデータベースから移行先のデータベースへデータを移すサービスです。最初に全データを移し（全ロード）、その後の変更を継続的に反映する（変更データキャプチャ、CDC）ことで、移行元を動かしたまま停止時間を短くできます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    SOURCE["Source Database"] -->|"Full Load"| DMS["AWS DMS<br/>Replication Instance / Serverless"]
-    SOURCE -->|"Change Data Capture"| DMS
-    DMS --> TARGET["Target Database"]
-    SCHEMA["DMS Schema Conversion"] --> TARGET
-    DMS --> MONITOR["CloudWatch / Validation"]
-`}
-/>
+<Marker>OracleからAurora PostgreSQLのような異種エンジンの移行では、データを移すだけでなく、スキーマとSQLの変換、アプリケーションの互換性の確認が必要です。</Marker>
 
-| 移行方式 | 主な作業 |
-|---|---|
-| 同種エンジン | 接続先、テーブル選択、全ロード、変更データ、切り替えを設計する |
-| 異種エンジン | データ移行に加えて、スキーマ、SQL、ストアドプロシージャ、アプリケーション互換性を変換・検証する |
-
-AWS DMSの基本構成はAWS公式の[AWS Database Migration Serviceとは](https://docs.aws.amazon.com/ja_jp/dms/latest/userguide/Welcome.html)、全ロードと変更データキャプチャを含むタスクは[移行タスクの作成](https://docs.aws.amazon.com/ja_jp/dms/latest/userguide/CHAP_Tasks.Creating.html)で確認できます。異種エンジン間の変換は[DMS Schema Conversion](https://docs.aws.amazon.com/ja_jp/dms/latest/userguide/CHAP_SchemaConversion.html)で評価します。
-
-### 停止時間を抑える移行手順
-
-1. ソースとターゲットの互換性、拡張機能、文字コード、データ型を確認する
-2. 異種エンジンならスキーマを変換し、変換できないSQLを修正する
-3. 全ロードを実行しながら変更データキャプチャを開始する
-4. 検証で件数、エラー、レプリケーション遅延を確認する
-5. 切り替え時に書き込みを制御し、未反映の変更がないことを確認する
-6. アプリケーションの接続先をターゲットへ変更し、ロールバック条件を監視する
-
-<Callout type="warning">
-### AWS DMSはアプリケーション互換性を自動保証しない
-
-異種エンジンでは、データを転送できてもSQL方言、関数、トランザクション、照合順序が異なる場合があります。性能試験とアプリケーション試験を実施してから切り替えます。
-
-</Callout>
+移行の手順、DMS Schema Conversion、ファイルやサーバーを移すほかのサービスとの使い分けは、[移行と転送](/books/aws-saa-c03/migration-and-transfer)で扱います。
 
 ---
 
@@ -294,7 +264,7 @@ DB選択では、データモデルとアクセスパターンを先に見ます
 - 接続急増にはRDS Proxy、マルチリージョンにはAurora Global DatabaseやDynamoDB Global Tablesを検討する
 - 停止時間を抑えたデータベース移行にはAWS DMSを検討する
 
-CloudFront、Route 53、Global Accelerator、VPC Endpointなどの選択は、[ネットワークパフォーマンス](/books/aws-saa-c03/network-performance)で扱います。
+データベース、ファイル、サーバーをオンプレミスからAWSへ移す方法は、[移行と転送](/books/aws-saa-c03/migration-and-transfer)で扱います。
 
 <QuizLink
   href="/quiz/aws-basic"

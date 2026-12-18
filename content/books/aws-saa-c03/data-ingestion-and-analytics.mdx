@@ -170,7 +170,7 @@ flowchart TB
 
 Lake FormationだけでS3の保護が完了するとは限りません。登録するS3ロケーション、IAMロール、データカタログ権限、暗号化、監査を合わせて設計します。役割はAWS公式の[AWS Lake Formationとは](https://docs.aws.amazon.com/ja_jp/lake-formation/latest/dg/what-is-lake-formation.html)で確認できます。
 
-S3データレイク、DataSync、FSx for Lustreのストレージ側の使い分けは[ストレージ選択](/books/aws-saa-c03/storage-selection)で扱います。
+S3データレイクの設計は[ストレージ選択](/books/aws-saa-c03/storage-selection)、FSx for Lustreは[EFSとFSx](/books/aws-saa-c03/efs-and-fsx)で扱います。
 
 ### Amazon EMRで分散処理する
 
@@ -188,11 +188,9 @@ AthenaとRedshiftの選択は[データベース選択](/books/aws-saa-c03/datab
 
 ### DataSyncとTransfer Familyでファイルを取り込む
 
-AWS DataSyncは、オンプレミス、他クラウド、AWSストレージサービスの間でデータをオンライン転送します。大量ファイルの移行、定期転送、検証をAWS側で管理したい場合に使います。
+オンプレミスや他のクラウドにあるファイルを分析基盤のS3へ取り込むときは、AWS DataSyncで定期的に転送します。取引先がSFTPなどで送ってくるファイルは、AWS Transfer Familyで受け取ってS3に保存します。
 
-AWS Transfer Familyは、既存のSFTP、FTPS、FTP、AS2クライアントからS3やEFSへファイルを転送するマネージドサービスです。取引先が既存プロトコルを変更できない場合や、管理されたファイル転送の入口が必要な場合に使います。
-
-対応する転送元・転送先はAWS公式の[AWS DataSyncとは](https://docs.aws.amazon.com/ja_jp/datasync/latest/userguide/what-is-datasync.html)、プロトコルと保存先は[AWS Transfer Familyとは](https://docs.aws.amazon.com/ja_jp/transfer/latest/userguide/what-is-aws-transfer-family.html)で確認できます。
+DataSyncのエージェントや転送タスクの設定、Transfer Familyのプロトコルと認証は、[移行と転送](/books/aws-saa-c03/migration-and-transfer)で扱います。
 
 ---
 

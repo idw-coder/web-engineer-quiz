@@ -1,0 +1,243 @@
+---
+title: 'EFSとFSxの違いは？共有ファイルストレージの選び方 — NFS・SMB・Lustre・ONTAP'
+description: 'Amazon EFSとAmazon FSx（Windows File Server、Lustre、NetApp ONTAP、OpenZFS）の違いを、接続プロトコル、OS、性能、可用性の観点で整理し、SAA-C03で問われる選び方をまとめます。'
+order: 11.2
+chapterLabel: '第11章 EFS・FSx編'
+---
+
+<Figure src="/images/creative_color.png" alt="チームで同じファイルを扱う場面のイラスト" maxWidth="320px" />
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+Webサーバーを2台に増やしたら、アップロードされた画像が片方のサーバーにしかありませんでした。両方から同じファイルを見るにはどうすればいいですか？
+</SpeechBubble>
+
+[EBSとは？ボリュームタイプとスナップショットの選び方](/books/aws-saa-c03/ebs-volumes)で扱ったEBSは、1台のEC2にアタッチするディスクです。複数のサーバーから同じファイルを読み書きしたいときは、ネットワーク経由でマウントするファイルストレージを使います。
+
+この章では、AWSのマネージドなファイルストレージであるAmazon EFSとAmazon FSxを扱います。
+
+- EFSの仕組み（マウントターゲット、ファイルシステムのタイプ、ストレージクラス、スループットモード）
+- FSxの4種類と、それぞれを選ぶ要件
+- 問題文のどの言葉からEFSとFSxを見分けるか
+
+---
+
+## EFSとFSxの違いは接続方式と互換性
+
+<Marker>LinuxからNFSで共有するならEFS、WindowsのSMBや特定のファイルシステムとの互換性が必要ならFSxを選びます。</Marker>
+
+| サービス | 接続プロトコル | 主なクライアント | 選ぶ理由 |
+|---|---|---|---|
+| Amazon EFS | NFS（v4.0、v4.1） | Linux | 容量を管理せずに使える共有ファイルシステム |
+| FSx for Windows File Server | SMB | Windows | Windowsのファイル共有とActive Directory連携 |
+| FSx for Lustre | Lustre | Linux | HPCや機械学習向けの高スループットな並列ファイルシステム |
+| FSx for NetApp ONTAP | NFS、SMB、iSCSIなど | Linux、Windows、macOS | NetApp ONTAPの機能、複数プロトコルでの同時アクセス |
+| FSx for OpenZFS | NFS | Linux、macOS、Windows | ZFSのスナップショットやクローン、低レイテンシーなNFS |
+
+<MermaidDiagram
+  chart={`
+flowchart TB
+    APP_A["Linux App<br/>AZ-a"] -->|"NFS"| EFS["Amazon EFS"]
+    APP_C["Linux App<br/>AZ-c"] -->|"NFS"| EFS
+    WIN["Windows Servers"] -->|"SMB"| FSX_WIN["FSx for Windows"]
+    FSX_WIN --- AD["Active Directory"]
+    HPC["HPC / ML Workers"] --> LUSTRE["FSx for Lustre"]
+    LUSTRE --- S3["Amazon S3"]
+`}
+/>
+
+---
+
+## Amazon EFS — Linux向けのマネージドNFS
+
+Amazon EFS（Elastic File System）は、NFSでマウントするLinux向けの共有ファイルシステムです。ファイルを追加・削除すると容量が自動で増減するため、事前に容量を決める必要はありません。EC2のほか、ECS、EKS、Fargate、Lambdaからもマウントできます。
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+WindowsのEC2からEFSは使えないんですか？
+</SpeechBubble>
+
+<SpeechBubble character="/images/fork_suit_man_color.png" name="先生" side="right">
+EFSはWindowsのEC2をサポートしていません。WindowsからSMBで共有したいなら、FSx for Windows File Serverを選びます。試験で「Windows」と出てきたら、EFSは選択肢から外して大丈夫です。
+</SpeechBubble>
+
+### マウントターゲットとセキュリティグループ
+
+EC2からEFSに接続するには、VPCのサブネットに**マウントターゲット**を作ります。マウントターゲットは、EFSにアクセスするためのネットワークの入口です。各AZにマウントターゲットを1つずつ作ると、各AZのEC2は自分のAZのマウントターゲットを通してEFSに接続します。
+
+マウントターゲットにはセキュリティグループを付け、EC2からのNFSのポート（TCP 2049）を許可します。アクセス制御には、セキュリティグループのほか、IAMポリシー、POSIXのファイル権限、特定のディレクトリとユーザーを強制するアクセスポイントを組み合わせられます。
+
+### ファイルシステムのタイプ — リージョナルと1ゾーン
+
+| タイプ | データの保存先 | 向く用途 |
+|---|---|---|
+| リージョナル（推奨） | 同じリージョンの複数のAZに冗長化して保存 | 本番環境。1つのAZが使えなくてもデータにアクセスできる |
+| 1ゾーン（One Zone） | 1つのAZにだけ保存 | 開発環境、別の場所に複製があるデータ。費用を抑えたい場合 |
+
+1ゾーンでは、そのAZが失われるとデータを失う可能性があります。<Marker>本番環境で複数AZから共有するなら、リージョナルを選びます。</Marker>
+
+### ストレージクラスとライフサイクル管理
+
+EFSには3つのストレージクラスがあり、ライフサイクル管理でファイルを自動で移動できます。
+
+| ストレージクラス | 向くデータ |
+|---|---|
+| EFS Standard | 頻繁にアクセスするデータ |
+| EFS Infrequent Access（IA） | 四半期に数回程度しかアクセスしないデータ |
+| EFS Archive | 年に数回以下しかアクセスしないデータ |
+
+ライフサイクル管理は、Standardで最後にアクセスされてからの日数でファイルをIAやArchiveへ移します。IAに移したファイルに再びアクセスがあったとき、Standardへ戻すかどうかも設定できます。動作はAWS公式の[ストレージライフサイクルの管理](https://docs.aws.amazon.com/ja_jp/efs/latest/ug/lifecycle-management-efs.html)で確認できます。
+
+### パフォーマンスモードとスループットモード
+
+| 設定 | 選択肢 | 選び方 |
+|---|---|---|
+| パフォーマンスモード | 汎用（General Purpose）、最大I/O（Max I/O） | AWSは常に汎用を推奨している。最大I/Oは1回の操作あたりのレイテンシーが汎用より高い |
+| スループットモード | Elastic、プロビジョンド、バースト | 通常はElastic。必要なスループットが一定で予測できるならプロビジョンドを検討する |
+
+Elasticスループットは、ワークロードに合わせてスループットを自動で増減させます。AWSは多くのワークロードで汎用モードとElasticスループットの組み合わせを推奨しています。各モードの上限はAWS公式の[Amazon EFSのパフォーマンス仕様](https://docs.aws.amazon.com/ja_jp/efs/latest/ug/performance.html)で確認できます。
+
+### 別リージョンへの複製
+
+EFSレプリケーションを使うと、ファイルシステムを同じリージョンまたは別のリージョンへ自動で複製できます。リージョン障害に備えるDR構成で使います。DR全体の設計は[災害対策と復旧設計](/books/aws-saa-c03/disaster-recovery)で扱います。
+
+EFSの全体像はAWS公式の[Amazon EFSとは](https://docs.aws.amazon.com/ja_jp/efs/latest/ug/whatisefs.html)で確認できます。
+
+---
+
+## Amazon FSx — 特定のファイルシステムをマネージドで使う
+
+<Figure src="/images/plan_selection_man_color.png" alt="複数の選択肢から選ぶ人のイラスト" maxWidth="300px" />
+
+Amazon FSxは、広く使われているファイルシステムをAWSがマネージドで提供するサービスです。オンプレミスで使っているファイルサーバーと同じ機能や互換性が必要な場合に選びます。FSxは4種類あり、それぞれ別のサービスとして考えます。
+
+### FSx for Windows File Server
+
+Windows Serverで構築したファイルサーバーと同じように、SMBで共有フォルダーを提供します。Active Directoryに参加させ、ADのユーザーとグループでNTFSのアクセス権を管理できます。ADは、AWS Managed Microsoft ADとオンプレミスなどの自己管理のADのどちらにも参加できます。
+
+| 機能 | 内容 |
+|---|---|
+| デプロイの種類 | シングルAZとマルチAZ。マルチAZでは別のAZにスタンバイのファイルサーバーを置き、障害時に自動で切り替わる |
+| DFS名前空間 | 複数のファイルシステムを1つの共有パスにまとめる |
+| シャドウコピー | ユーザーが以前のバージョンのファイルを自分で復元できる |
+| データ重複除去 | 重複したデータを1つにまとめて容量を節約する |
+
+<Marker>「Windows」「SMB」「Active Directory」「NTFSのアクセス権」が問題文にあれば、FSx for Windows File Serverを選びます。</Marker>
+
+### FSx for Lustre
+
+Lustreは、HPC（高性能計算）向けの並列ファイルシステムです。多数のサーバーから同時に読み書きしても、高いスループットと低いレイテンシーを保ちます。機械学習の学習、動画のレンダリング、ゲノム解析、金融のシミュレーションなどで使います。
+
+S3バケットをデータリポジトリとして関連付けると、S3のオブジェクトをファイルとして読み込み、処理結果をS3へ書き戻せます。
+
+| デプロイの種類 | 特徴 | 向く用途 |
+|---|---|---|
+| スクラッチ | データを複製しない。ファイルサーバーが故障するとデータを失う | 短期間の処理。元データがS3にあり、失っても作り直せる |
+| 永続（Persistent） | データを複製し、故障したファイルサーバーを自動で交換する | 長期間使う作業領域、失いたくないデータ |
+
+<Marker>「HPC」「機械学習」「S3のデータを高速に処理」が問題文にあれば、FSx for Lustreを選びます。</Marker>
+
+### FSx for NetApp ONTAP
+
+NetAppのストレージOSであるONTAPをマネージドで提供します。同じデータにNFSとSMBの両方でアクセスでき、iSCSIでブロックストレージとしても使えます。スナップショット、クローン、SnapMirrorによる複製、重複除去と圧縮などのONTAPの機能を使えます。
+
+オンプレミスでNetAppを使っていて、運用手順や複製の仕組みをそのまま移したい場合や、LinuxとWindowsの両方から同じデータにアクセスしたい場合に選びます。
+
+### FSx for OpenZFS
+
+OpenZFSのファイルシステムをNFSで提供します。ZFSのスナップショットやクローン、低レイテンシーのNFSアクセスが必要な場合に選びます。オンプレミスのZFSやLinuxのNFSサーバーからの移行先として使います。
+
+各サービスの仕様はAWS公式の[FSx for Windows File Server](https://docs.aws.amazon.com/ja_jp/fsx/latest/WindowsGuide/what-is.html)、[FSx for Lustre](https://docs.aws.amazon.com/ja_jp/fsx/latest/LustreGuide/what-is.html)、[FSx for NetApp ONTAP](https://docs.aws.amazon.com/ja_jp/fsx/latest/ONTAPGuide/what-is-fsx-ontap.html)、[FSx for OpenZFS](https://docs.aws.amazon.com/ja_jp/fsx/latest/OpenZFSGuide/what-is-fsx.html)で確認できます。
+
+---
+
+## 実務での構成例 — 複数AZのWebサーバーでアップロードファイルを共有する
+
+冒頭の質問にあった、Webサーバーを複数台にしたときのファイル共有を考えます。
+
+<MermaidDiagram
+  chart={`
+flowchart TB
+    USERS["Users"] --> ALB["Application Load Balancer"]
+    ALB --> EC2_A["EC2<br/>AZ-a"]
+    ALB --> EC2_C["EC2<br/>AZ-c"]
+    EC2_A --> MT_A["Mount Target<br/>AZ-a"]
+    EC2_C --> MT_C["Mount Target<br/>AZ-c"]
+    MT_A --> EFS["EFS Regional<br/>/uploads"]
+    MT_C --> EFS
+`}
+/>
+
+1. EFSをリージョナルで作り、EC2を置く各AZにマウントターゲットを作る
+2. マウントターゲットのセキュリティグループで、EC2のセキュリティグループからのTCP 2049だけを許可する
+3. 起動テンプレートのユーザーデータでEFSをマウントし、Auto Scalingで増えたEC2も同じディレクトリを使う
+4. しばらくアクセスされないファイルは、ライフサイクル管理でIAへ移す
+5. AWS Backupでバックアップを取り、保持期間を決める
+
+<Callout type="note">
+### 画像の配信だけならS3も候補になる
+
+アップロードされた画像をユーザーへ配信するだけで、サーバー側でファイルとして編集しないなら、S3に保存してCloudFrontから配信する構成も選べます。アプリケーションがファイルパスで読み書きする必要があるかどうかで、EFSとS3を選び分けます。S3の設計は[ストレージ選択](/books/aws-saa-c03/storage-selection)で扱います。
+
+</Callout>
+
+---
+
+## 試験問題での判断パターン
+
+| 問題文の要件 | 第一候補 | 判断理由 |
+|---|---|---|
+| 複数AZのLinux EC2から同じファイルをNFSで共有したい | EFS（リージョナル） | 複数AZに冗長化されたマネージドNFS |
+| Lambdaやコンテナから永続的なファイルを共有したい | EFS | Lambda、ECS、EKS、Fargateからマウントできる |
+| 共有ファイルの容量を事前に決めたくない | EFS | ファイルの増減に合わせて容量が変わる |
+| アクセス頻度の低いファイルの保存費用を下げたい | EFSのライフサイクル管理（IA、Archive） | 最後のアクセスからの日数で移動できる |
+| WindowsのSMB共有とActive Directory連携が必要 | FSx for Windows File Server | Windowsネイティブのファイル共有を使える |
+| Windowsのファイル共有でAZ障害に備えたい | FSx for Windows File ServerのマルチAZ | スタンバイへ自動で切り替わる |
+| S3のデータをHPCや機械学習で高速に処理したい | FSx for Lustre | 並列ファイルシステムとS3連携を使える |
+| 短期間の処理で、費用を抑えて高スループットが欲しい | FSx for Lustreのスクラッチ | データを複製しない分、費用が低い |
+| オンプレミスのNetAppをそのまま移したい、NFSとSMBの両方で同じデータを使いたい | FSx for NetApp ONTAP | ONTAPの機能と複数プロトコルを使える |
+| ZFSのスナップショットやクローンが必要 | FSx for OpenZFS | OpenZFS互換のファイルシステム |
+
+この表は、要件から第一候補を絞るための筆者の整理です。実際にはクライアントのOS、プロトコル、必要な性能、可用性、費用を確認します。
+
+---
+
+## EFSとFSxで起きやすい選択の誤り
+
+### WindowsサーバーのためにEFSを選ぶ
+
+EFSはWindowsのEC2をサポートしていません。Windowsのファイル共有にはFSx for Windows File Serverを選びます。
+
+### 本番の共有データに1ゾーンのEFSやFSx for Lustreのスクラッチを使う
+
+1ゾーンのEFSはAZが失われるとデータを失う可能性があり、FSx for Lustreのスクラッチはデータを複製しません。どちらも、失っても作り直せるデータに限って使います。
+
+### POSIXのファイル操作が必要なアプリケーションにS3を使う
+
+S3はファイルシステムではなく、オブジェクトをキーで操作します。ファイルのロックや一部分の書き換えが必要なアプリケーションでは、EFSや要件に合うFSxを選びます。
+
+---
+
+## 参考リンク
+
+- [Amazon EFSとは](https://docs.aws.amazon.com/ja_jp/efs/latest/ug/whatisefs.html)
+- [Amazon EFSのパフォーマンス仕様](https://docs.aws.amazon.com/ja_jp/efs/latest/ug/performance.html)
+- [FSx for Windows File Serverとは](https://docs.aws.amazon.com/ja_jp/fsx/latest/WindowsGuide/what-is.html)
+- [FSx for Lustreとは](https://docs.aws.amazon.com/ja_jp/fsx/latest/LustreGuide/what-is.html)
+
+---
+
+## まとめ
+
+- <Marker>LinuxからNFSで共有するならEFS、WindowsのSMBとActive Directory連携ならFSx for Windows File Server</Marker>
+- EFSは各AZにマウントターゲットを作り、セキュリティグループでTCP 2049を許可する
+- 本番環境のEFSはリージョナルを選び、1ゾーンは失っても作り直せるデータに使う
+- EFSはライフサイクル管理でStandard、IA、Archiveの間を移動できる
+- HPCや機械学習でS3のデータを高速に処理するならFSx for Lustre
+- NetAppの機能や複数プロトコルが必要ならFSx for NetApp ONTAP、ZFSの機能が必要ならFSx for OpenZFS
+
+オンプレミスのサーバーからAWSのストレージを使う方法は、[Storage Gateway](/books/aws-saa-c03/storage-gateway)で扱います。
+
+<QuizLink
+  href="/quiz/aws-basic"
+  title="AWSクイズに挑戦する"
+  description="この章で学んだAWSの知識を、4択クイズでアウトプットして定着させよう"
+/>

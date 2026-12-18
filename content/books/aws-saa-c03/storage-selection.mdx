@@ -1,6 +1,6 @@
 ---
 title: 'ストレージ選択 — S3・EBS・EFS・FSxを使い分ける'
-description: 'Amazon S3、EBS、EFS、FSx、S3 Storage Class、S3 Lifecycle、Storage Gatewayを高パフォーマンスと実務観点で整理します。'
+description: 'Amazon S3の基本用語、バケットポリシー、ストレージクラスとS3 Lifecycleを中心に、オブジェクト・ブロック・ファイルストレージの違いと、EBS・EFS・FSx・Storage Gatewayの役割を整理します。'
 order: 11
 ---
 
@@ -145,109 +145,19 @@ S3 Replicationは別バケットへオブジェクトを複製し、S3 Object Lo
 
 ---
 
-## EBS、EFS、FSx
+## EBS・EFS・FSx・Storage Gatewayの役割
 
-| サービス | 特徴 |
-|---|---|
-| EBS | EC2にアタッチするブロックストレージ。gp3、io2などを選ぶ |
-| EFS | Linux向け共有ファイルストレージ。複数AZからアクセス可能 |
-| FSx for Windows File Server | Windowsファイル共有 |
-| FSx for Lustre | HPCや機械学習など高性能ファイルシステム |
-| FSx for NetApp ONTAP | ONTAP互換機能が必要な場合 |
-| FSx for OpenZFS | ZFS互換の機能と低レイテンシーなNFS共有が必要な場合 |
+S3以外のストレージは、それぞれ別の章で詳しく扱います。ここでは各サービスの役割と、詳しく扱う章を示します。
 
-複数EC2から同じファイルを共有したい要件では、EBSではなくEFSやFSxが候補になります。
-
-### EBSのボリュームタイプを選ぶ
-
-Amazon EBSは、EC2インスタンスへブロックデバイスとしてアタッチするストレージです。ボリュームはAvailability Zone（AZ）単位で作成し、同じAZのEC2から利用します。別AZへ移す場合はスナップショットなどから新しいボリュームを作成します。
-
-| ボリュームタイプ | 媒体 | 向くワークロード |
+| サービス | 一言でいうと | 詳しく扱う章 |
 |---|---|---|
-| gp3 | SSD | 起動ボリューム、仮想デスクトップ、開発、一般的なアプリケーション |
-| io2 Block Express | SSD | 一貫した高IOPSと低レイテンシーを求める重要なデータベース |
-| st1 | HDD | 大きな連続I/Oを行うログ処理、ETL（抽出・変換・ロード）、ビッグデータ |
-| sc1 | HDD | アクセス頻度が低く、大きな連続I/Oを行うデータ |
+| Amazon EBS | 1つのAZの中でEC2にアタッチするディスク | [EBSとは？ボリュームタイプとスナップショットの選び方](/books/aws-saa-c03/ebs-volumes) |
+| Amazon EFS | LinuxからNFSでマウントする共有ファイルシステム | [EFSとFSx](/books/aws-saa-c03/efs-and-fsx) |
+| Amazon FSx | Windows（SMB）、Lustre、NetApp ONTAP、OpenZFSのマネージドなファイルシステム | [EFSとFSx](/books/aws-saa-c03/efs-and-fsx) |
+| AWS Storage Gateway | オンプレミスのアプリケーションにNFS・SMB・iSCSIの接続口を提供し、AWSに保存する | [Storage Gateway](/books/aws-saa-c03/storage-gateway) |
+| AWS DataSync、Snow Familyなど | オンプレミスからAWSへデータを移す | [移行と転送](/books/aws-saa-c03/migration-and-transfer) |
 
-gp3では容量とは別にIOPSとスループットを調整できます。小さなランダムI/Oが多いデータベースはSSD、大きな連続読み書きが中心ならスループット最適化HDDを検討します。起動ボリュームにはSSDタイプを使います。
-
-EBSボリュームのAZ特性はAWS公式の[EBSボリューム](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-volumes.html)、各タイプの性能特性と利用条件は[EBSボリュームタイプ](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-volume-types.html)で確認できます。
-
-<Callout type="warning">
-### EBSのサイズだけ増やしても要件を満たすとは限らない
-
-アプリケーションが必要とするIOPS、スループット、レイテンシー、I/Oサイズ、キュー長を測ります。EC2インスタンスタイプ側のEBS帯域幅も上限になるため、ボリュームとインスタンスの両方を確認します。
-
-</Callout>
-
-### EFSとFSxを使い分ける
-
-Amazon EFSはNFS（Network File System）でアクセスするLinux向けの共有ファイルシステムです。リージョナルファイルシステムでは複数AZにマウントターゲットを作成し、複数のEC2、ECS、Lambdaなどから共有できます。
-
-Amazon FSxは、特定のファイルシステムやワークロードとの互換性が必要な場合に選びます。
-
-| 要件 | 第一候補 | 判断理由 |
-|---|---|---|
-| Linuxサーバー間でNFSファイルを共有したい | EFS | 複数AZから利用できるマネージドNFS |
-| WindowsのSMB共有、Active Directory連携が必要 | FSx for Windows File Server | Windowsネイティブのファイル共有機能を使える |
-| HPC（高性能計算）、機械学習、メディア処理で高スループットが必要 | FSx for Lustre | 並列ファイルシステムとS3連携を使える |
-| ONTAPのSMB（Server Message Block）・NFS・iSCSI（IPネットワーク上のブロックストレージ接続）、スナップショットなどが必要 | FSx for NetApp ONTAP | ONTAP互換の管理機能を使える |
-| ZFSのスナップショット、クローン、NFSが必要 | FSx for OpenZFS | OpenZFS互換のファイルシステムを使える |
-
-EFSでは、汎用と最大I/Oのパフォーマンスモード、Elastic・Provisioned・Burstingのスループットモードをワークロードに合わせて選びます。利用可能なモードと制約はAWS公式の[EFSのパフォーマンス](https://docs.aws.amazon.com/ja_jp/efs/latest/ug/performance.html)で確認します。
-
-各サービスの役割はAWS公式の[Amazon EFSとは](https://docs.aws.amazon.com/ja_jp/efs/latest/ug/whatisefs.html)、[FSx for Windows File Server](https://docs.aws.amazon.com/ja_jp/fsx/latest/WindowsGuide/what-is.html)、[FSx for Lustre](https://docs.aws.amazon.com/ja_jp/fsx/latest/LustreGuide/what-is.html)、[FSx for NetApp ONTAP](https://docs.aws.amazon.com/ja_jp/fsx/latest/ONTAPGuide/what-is-fsx-ontap.html)、[FSx for OpenZFS](https://docs.aws.amazon.com/ja_jp/fsx/latest/OpenZFSGuide/what-is-fsx.html)で確認できます。
-
-<MermaidDiagram
-  chart={`
-flowchart TB
-    APP_A["Linux Application<br/>AZ-a"] --> EFS["Amazon EFS<br/>Regional NFS"]
-    APP_C["Linux Application<br/>AZ-c"] --> EFS
-    WINDOWS["Windows Servers"] --> FSX_WIN["FSx for Windows<br/>SMB"]
-    HPC["HPC / ML Workers"] --> FSX_LUSTRE["FSx for Lustre"]
-    FSX_LUSTRE --> S3["Amazon S3"]
-`}
-/>
-
----
-
-## オンプレミス連携
-
-オンプレミスからAWSストレージを使う要件では、**AWS Storage Gateway**や**AWS DataSync**を検討します。
-
-| 要件 | 選択肢 |
-|---|---|
-| オンプレミスからS3をファイル共有のように使いたい | File Gateway |
-| オンプレミスデータをAWSへ高速移行したい | DataSync |
-| 大量データを物理的に移行したい | Snow Family |
-
-Storage Gatewayは、オンプレミスのアプリケーションへ既存のファイル、ブロック、テープインターフェイスを提供し、AWSストレージと統合します。
-
-| Gateway | 提供するインターフェイス | 主な保存先・用途 |
-|---|---|---|
-| Amazon S3 File Gateway | NFS、SMB | ファイルをS3オブジェクトとして保存する |
-| Volume Gateway | iSCSIブロック | オンプレミスアプリケーションのボリュームとクラウドバックアップ |
-| Tape Gateway | 仮想テープライブラリ | 既存バックアップソフトウェアのテープをAWSへ置き換える |
-
-S3 File Gatewayのファイルとオブジェクトの対応はAWS公式の[Amazon S3 File Gatewayとは](https://docs.aws.amazon.com/ja_jp/filegateway/latest/files3/what-is-file-s3.html)、Volume GatewayとTape Gatewayの役割は[Volume Gateway](https://docs.aws.amazon.com/ja_jp/storagegateway/latest/vgw/WhatIsStorageGateway.html)と[Tape Gateway](https://docs.aws.amazon.com/ja_jp/storagegateway/latest/tgw/WhatIsStorageGateway.html)で確認できます。
-
-DataSyncは、オンプレミスのストレージ、AWSストレージサービス、他クラウドとの間でデータをオンライン転送するサービスです。移行だけでなく、定期転送やレプリケーションにも使えます。転送元・転送先、ネットワーク帯域、フィルター、スケジュール、検証、メタデータの扱いを決めます。対応するロケーションはAWS公式の[AWS DataSyncとは](https://docs.aws.amazon.com/ja_jp/datasync/latest/userguide/what-is-datasync.html)で確認できます。
-
-Snow Familyはネットワーク転送に時間がかかる大容量データを物理デバイスで移動する場合の候補です。利用できるデバイスとリージョンはAWS公式の[AWS Snowball Edgeとは](https://docs.aws.amazon.com/ja_jp/snowball/latest/developer-guide/whatissnowball.html)で確認します。
-
-<MermaidDiagram
-  chart={`
-flowchart TB
-    ONPREM["On-Premises Storage"] -->|"NFS / SMB / iSCSI"| GATEWAY["Storage Gateway"]
-    GATEWAY --> S3["Amazon S3"]
-    GATEWAY --> BACKUP["Snapshots / Virtual Tapes"]
-    ONPREM -->|"Online Transfer"| DATASYNC["AWS DataSync"]
-    DATASYNC --> EFS["EFS / FSx / S3"]
-    DEVICE["Snow Family Device"] -->|"Offline Transfer"| S3
-`}
-/>
-
-<Marker>継続的に既存アプリケーションへストレージインターフェイスを提供するならStorage Gateway、データをオンラインで転送するならDataSync、回線では現実的でない大容量移行ならSnow Familyを検討します。</Marker>
+<Marker>複数のEC2から同じファイルを共有したい要件では、EBSではなくEFSやFSxが候補になります。</Marker>オンプレミスのアプリケーションが使い続けるストレージならStorage Gateway、データを移して終わりにするならDataSyncなどの移行サービスを選びます。
 
 ---
 
@@ -288,46 +198,34 @@ flowchart TB
 | 問題文の要件 | 第一候補 | 判断理由 |
 |---|---|---|
 | 画像、ログ、バックアップをAPIで保存したい | S3 | オブジェクトとして保存できる |
-| EC2の起動ディスクやデータベース用ブロックストレージ | EBS | EC2へブロックデバイスとしてアタッチできる |
-| 一般的なSSDワークロードでIOPSとスループットを調整したい | gp3 | 容量と性能を別に調整できる |
-| 一貫した高IOPSと低レイテンシーが必要な重要DB | io2 Block Express | プロビジョンドIOPS SSDを使える |
-| Linuxの複数EC2から同じファイルをNFS共有したい | EFS | 複数AZで共有できるマネージドNFS |
+| 静的ファイルを高い耐久性で保存し、CloudFrontから配信したい | S3 | 容量を事前に決めずに保存でき、CloudFrontのオリジンにできる |
+| 別アカウントにだけバケットの読み取りを許可したい | バケットポリシー | Principalに別アカウントを指定できる |
+| HTTPSでのアクセスだけを許可したい | バケットポリシーの `aws:SecureTransport` 条件 | HTTPのリクエストを拒否できる |
+| EC2の起動ディスクやデータベース用のディスク | EBS | EC2へブロックデバイスとしてアタッチできる |
+| Linuxの複数EC2から同じファイルをNFSで共有したい | EFS | 複数AZで共有できるマネージドNFS |
 | WindowsのSMB共有とActive Directory連携が必要 | FSx for Windows File Server | Windowsネイティブのファイル共有を使える |
-| S3データをHPCで高スループット処理したい | FSx for Lustre | 並列ファイルシステムとS3連携を使える |
-| オンプレミスアプリケーションからS3をNFS・SMBで使いたい | S3 File Gateway | ファイルインターフェイスをS3へ接続できる |
-| オンプレミスの大量ファイルをオンライン転送したい | DataSync | 転送、スケジュール、検証を管理できる |
-| ネットワーク転送が現実的でない大容量データを移行したい | Snow Family | 物理デバイスで移動できる |
+| オンプレミスのアプリケーションからS3をNFS・SMBで使いたい | S3 File Gateway | ファイル共有を提供し、S3のオブジェクトとして保存する |
+| オンプレミスの大量ファイルをAWSへ移行したい | DataSync | 転送、スケジュール、検証を管理できる |
+
+EBSのボリュームタイプ、EFSとFSxの細かな使い分け、Storage Gatewayの種類ごとの判断パターンは、それぞれの章の表で扱います。
 
 この表は、要件から第一候補を絞るための筆者の整理です。実際にはアクセス頻度、共有範囲、性能、可用性、保持、転送時間、料金を確認します。
 
 ---
 
-## よくあるハマりどころ
+## S3をファイルシステムと同じように扱わない
 
-### S3を通常のファイルシステムと同じように扱う
+S3はオブジェクトをキーで操作します。ファイルの一部分だけを書き換える操作や、ファイルのロックはできません。POSIX（Unix系OSの標準的なファイル操作仕様）に沿う更新やロックが必要なら、[EFSや要件に合うFSx](/books/aws-saa-c03/efs-and-fsx)を選びます。
 
-S3はオブジェクトをキーで操作します。POSIX（Unix系OSの標準的なファイル操作仕様）に沿う更新やロックが必要なら、EFSや要件に合うFSxを検討します。
-
-### 複数AZのEC2から1つのEBSを共有する
-
-EBSはAZ単位のブロックストレージです。複数AZのサーバーで同じファイルを共有するならEFSなどを検討します。EBS Multi-Attachには対応ボリューム、同一AZ、ファイルシステムなどの条件があります。
-
-### HDDを小さなランダムI/Oへ使う
-
-st1とsc1は大きな連続I/O向けです。起動ボリュームや小さなランダムI/OにはSSDタイプを選びます。
-
-### DataSyncを常設ファイル共有として使う
-
-DataSyncはデータ転送を実行するサービスです。オンプレミスのアプリケーションへ継続的にNFS、SMB、iSCSIを提供する要件ではStorage Gatewayを検討します。
+S3をファイルシステムのようにマウントするツールもありますが、使える操作には制限があります。アプリケーションがファイルパスで読み書きすることを前提にしているなら、S3ではなくファイルストレージを選びます。
 
 ---
 
 ## 参考リンク
 
 - [SAA-C03試験ガイド — タスク3.1](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain3.html)
-- [EBSボリュームタイプ](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-volume-types.html)
-- [Amazon EFSとは](https://docs.aws.amazon.com/ja_jp/efs/latest/ug/whatisefs.html)
-- [AWS DataSyncとは](https://docs.aws.amazon.com/ja_jp/datasync/latest/userguide/what-is-datasync.html)
+- [Amazon S3 ユーザーガイド](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/Welcome.html)
+- [オブジェクトのライフサイクル管理](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/object-lifecycle-mgmt.html)
 
 ---
 
@@ -336,13 +234,13 @@ DataSyncはデータ転送を実行するサービスです。オンプレミス
 ストレージ選択では、データの形とアクセスパターンを見ます。
 
 - <Marker>画像・ログ・バックアップなどのオブジェクトデータはS3を選ぶ</Marker>
-- EC2のディスクならEBS
-- 複数サーバー共有ならEFSやFSx
-- アーカイブはS3 Glacier系
-- オンプレ連携はStorage GatewayやDataSync
-- IOPS、スループット、レイテンシーを測り、EBSタイプとファイルシステムを選ぶ
+- S3はファイルシステムではなく、オブジェクトをキーで操作する
+- アクセス制御はバケットポリシーで行い、ACLは無効にする
+- 低頻度アクセスやアーカイブのデータは、S3 Lifecycleでストレージクラスを移す
+- EC2のディスクならEBS、複数サーバーでの共有ならEFSやFSx
+- オンプレミスから使い続けるならStorage Gateway、データを移すならDataSyncなどの移行サービス
 
-EC2、Lambda、ECS、Fargateなどの実行基盤は、[コンピューティング選択](/books/aws-saa-c03/compute-selection)で扱います。
+EBSのボリュームタイプとスナップショットは、[EBSとは？ボリュームタイプとスナップショットの選び方](/books/aws-saa-c03/ebs-volumes)で扱います。
 
 <QuizLink
   href="/quiz/aws-basic"

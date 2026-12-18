@@ -1,0 +1,242 @@
+---
+title: 'EBSとは？ボリュームタイプ（gp3・io2・st1・sc1）とスナップショットの選び方'
+description: 'Amazon EBSのボリュームタイプの選び方、AZとの関係、スナップショット、暗号化、Multi-Attach、インスタンスストアとの違いを、SAA-C03の判断パターンと実務の観点で整理します。'
+order: 11.1
+chapterLabel: '第11章 EBS編'
+---
+
+<Figure src="/images/harry_man_color.png" alt="サーバーのディスクを選ぶ人のイラスト" maxWidth="320px" />
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+EC2を作るとディスクも一緒に作られますよね。あれがEBSですか？種類がいくつもあって、どれを選べばいいのかわかりません。
+</SpeechBubble>
+
+[ストレージ選択](/books/aws-saa-c03/storage-selection)では、S3・EBS・EFS・FSxをオブジェクト、ブロック、ファイルの違いで分けました。この章では、そのうちブロックストレージのAmazon EBSを扱います。
+
+- ボリュームタイプ（gp3、io2、st1、sc1）を、I/Oの大きさと必要な性能から選ぶ
+- ボリュームがAZ単位で作られることと、別AZへ移す方法
+- スナップショットでバックアップし、別AZや別リージョンで復元する
+- 暗号化、Multi-Attach、インスタンスストアとの違い
+
+---
+
+## EBSはAZの中でEC2にアタッチするディスク
+
+Amazon EBS（Elastic Block Store）は、EC2インスタンスにブロックデバイスとしてアタッチするストレージです。OSからは1台のディスクとして見え、その上にext4やXFS、NTFSなどのファイルシステムを作って使います。
+
+<Marker>EBSボリュームは1つのAZの中に作られ、同じAZのEC2にだけアタッチできます。</Marker>
+
+ボリュームのデータは同じAZの中で複製されるため、1台の物理ディスクが故障してもデータは失われにくい設計です。ただし、AZ全体の障害には備えられません。別のAZへ移したいときや、AZ障害に備えるときは、スナップショットから別AZに新しいボリュームを作ります。
+
+<MermaidDiagram
+  chart={`
+flowchart LR
+    subgraph AZA["AZ-a"]
+        EC2A["EC2"] --> VOL["EBS Volume"]
+    end
+    VOL -->|"Snapshot"| SNAP["EBS Snapshot<br/>Regional"]
+    SNAP -->|"Create Volume"| VOLC["EBS Volume"]
+    subgraph AZC["AZ-c"]
+        EC2C["EC2"] --> VOLC
+    end
+`}
+/>
+
+EC2を停止してもEBSのデータは残ります。インスタンスを終了したときに削除されるかどうかは、ボリュームごとの「終了時に削除」（`DeleteOnTermination`）の設定で決まります。起動時に作られるルートボリュームは、既定で削除される設定です。
+
+AZとボリュームの関係はAWS公式の[EBSボリューム](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-volumes.html)で確認できます。
+
+---
+
+## ボリュームタイプは4種類から選ぶ
+
+試験と実務でよく使うのは、SSDの2種類とHDDの2種類です。
+
+| ボリュームタイプ | 媒体 | 性能の考え方 | 向くワークロード |
+|---|---|---|---|
+| gp3（汎用SSD） | SSD | 容量とは別にIOPSとスループットを指定する | 起動ボリューム、Webアプリケーション、開発環境、中小規模のDB |
+| io2（プロビジョンドIOPS SSD） | SSD | 必要なIOPSを指定し、一貫した低レイテンシーを得る | 重要な本番DB、レイテンシーに敏感なトランザクション処理 |
+| st1（スループット最適化HDD） | HDD | 大きな連続I/Oのスループットを重視する | ログ処理、ETL、データウェアハウス、ビッグデータ |
+| sc1（Cold HDD） | HDD | 単価を最も低くし、性能は低い | アクセス頻度の低い大容量データ |
+
+<SpeechBubble character="/images/fork_suit_man_color.png" name="先生" side="right">
+迷ったらまずgp3です。gp3で足りないほど高いIOPSや一貫したレイテンシーが必要ならio2、大きなファイルを順番に読むだけならst1、と考えてください。
+</SpeechBubble>
+
+### gp3は容量と性能を別に決める
+
+gp3は、容量にかかわらず3,000 IOPSと125 MiB/sのベースライン性能を持ちます。それ以上が必要な場合は、容量を増やさずにIOPSとスループットだけを追加で指定できます。
+
+旧世代のgp2は容量に比例してIOPSが決まるため、IOPSを上げるために必要以上の容量を確保することがありました。gp3へ移行すると、この余分な容量が不要になります。費用面の比較は[ストレージのコスト最適化](/books/aws-saa-c03/cost-optimized-storage)で扱います。
+
+### io2は高いIOPSを一貫して出す
+
+io2は、指定したIOPSを一貫して提供するボリュームです。Nitroベースのインスタンスと組み合わせると、1ボリュームあたり最大256,000 IOPSまで指定できます。gp3の上限（80,000 IOPS、2,000 MiB/s）を超える性能や、遅延のばらつきを抑えたい重要なDBで選びます。
+
+### HDDの2種類は起動ボリュームに使えない
+
+st1とsc1は、1回のI/Oが大きく、データを順番に読み書きする処理に向きます。小さなランダムI/Oでは性能が出ません。<Marker>st1とsc1は起動ボリュームに使えないため、OSのディスクにはgp3などのSSDを選びます。</Marker>
+
+各タイプの上限値は変更されることがあります。最新の値はAWS公式の[EBSボリュームタイプ](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-volume-types.html)で確認してください。
+
+---
+
+## 性能はボリュームとインスタンスの両方で決まる
+
+<Figure src="/images/question_woman_04_color.png" alt="性能が出ない理由を考える人のイラスト" maxWidth="300px" />
+
+io2で高いIOPSを指定しても、その性能が出るとは限りません。EC2インスタンスタイプごとに、EBSとの間で使える帯域幅とIOPSの上限があるためです。
+
+<Callout type="warning">
+### ボリュームのサイズやIOPSだけ増やしても速くならないことがある
+
+アプリケーションが必要とするIOPS、スループット、レイテンシー、I/Oサイズ、キュー長を測ってから設定します。インスタンス側のEBS帯域幅が上限に達している場合は、ボリュームではなくインスタンスタイプを見直します。EBS最適化インスタンスの上限はAWS公式の[Amazon EBS最適化インスタンスタイプ](https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/ebs-optimized.html)で確認できます。
+
+</Callout>
+
+### 使用中のボリュームを変更する
+
+Elastic Volumesの機能で、EC2にアタッチしたまま、ボリュームのサイズ、タイプ、IOPS、スループットを変更できます。gp2からgp3への変更も、停止せずに行えます。
+
+変更するときは次の点に注意します。
+
+- サイズを増やしたあと、OS側でパーティションとファイルシステムを拡張しないと、増えた容量を使えない
+- サイズは増やせるが、減らすことはできない
+- 1つのボリュームを続けて変更できる回数と間隔には制限がある
+
+手順と制限はAWS公式の[Amazon EBS Elastic Volumes](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-modify-volume.html)で確認できます。
+
+---
+
+## スナップショットでバックアップし、別の場所で復元する
+
+EBSスナップショットは、ボリュームのある時点のデータをAWSが管理するS3に保存する機能です。スナップショットはリージョン単位のリソースで、同じリージョンのどのAZでも、そこから新しいボリュームを作れます。
+
+<Marker>2回目以降のスナップショットは、前回から変更されたブロックだけを保存する増分バックアップです。</Marker>
+
+| やりたいこと | 方法 |
+|---|---|
+| 別のAZへボリュームを移す | スナップショットを作り、移動先のAZでボリュームを作成する |
+| 別のリージョンへ移す、DR（災害対策）に備える | スナップショットを別リージョンへコピーする |
+| 別のアカウントへ渡す | スナップショットを共有する。暗号化している場合はKMSキーも共有する |
+| 定期的に取得して古いものを削除する | Amazon Data Lifecycle ManagerまたはAWS Backupでスケジュールと保持期間を決める |
+| 復元直後から本来の性能を出したい | 高速スナップショット復元（Fast Snapshot Restore）を有効にする |
+
+スナップショットから作ったボリュームは、データのブロックに初めてアクセスしたときにS3から読み込むため、最初のI/Oだけ遅くなります。高速スナップショット復元は、スナップショットとAZの組み合わせごとに有効にし、作成時点で全ブロックの読み込みが済んだボリュームを作ります。有効にしている間は費用がかかります。
+
+スナップショットの動作はAWS公式の[Amazon EBSスナップショット](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-snapshots.html)と[高速スナップショット復元](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-fast-snapshot-restore.html)で確認できます。バックアップ全体の設計は[データ保護](/books/aws-saa-c03/data-security)と[災害対策と復旧設計](/books/aws-saa-c03/disaster-recovery)で扱います。
+
+---
+
+## 暗号化はKMSキーで行う
+
+EBSボリュームはAWS KMSのキーで暗号化できます。暗号化したボリュームでは、保存データ、ボリュームとインスタンス間で転送されるデータ、そこから作るスナップショットのすべてが暗号化されます。
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+暗号化していないボリュームを、あとから暗号化することはできますか？
+</SpeechBubble>
+
+既存の暗号化されていないボリュームを、その場で暗号化に切り替えることはできません。次の手順で暗号化したボリュームを作り直します。
+
+1. 暗号化されていないボリュームのスナップショットを作る
+2. スナップショットをコピーするときに暗号化を指定する
+3. 暗号化されたスナップショットから新しいボリュームを作り、EC2にアタッチし直す
+
+リージョン単位で「EBSのデフォルト暗号化」を有効にすると、その後に作るボリュームは自動で暗号化されます。仕様はAWS公式の[Amazon EBS暗号化](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-encryption.html)で確認できます。
+
+---
+
+## 複数のEC2で1つのボリュームを使うMulti-Attach
+
+<Figure src="/images/meeting_color.png" alt="複数人で同じものを使う場面のイラスト" maxWidth="300px" />
+
+EBSは通常、1つのボリュームを1台のEC2にだけアタッチします。Multi-Attachを有効にすると、1つのボリュームを複数のEC2に同時にアタッチできますが、条件が厳しく、共有ファイルの置き場所としては使いません。
+
+| 条件 | 内容 |
+|---|---|
+| 対応するボリュームタイプ | プロビジョンドIOPS SSD（io1、io2）のみ。gp3は使えない |
+| AZ | アタッチするEC2はすべて同じAZにある |
+| 台数 | 1ボリュームあたり最大16台のNitroベースのインスタンス |
+| ファイルシステム | ext4やXFSなどの通常のファイルシステムは同時書き込みに対応していない。クラスター対応のファイルシステムが必要 |
+| 起動ボリューム | 使えない |
+
+<Marker>複数のサーバーで同じファイルを共有したいなら、EBSのMulti-AttachではなくEFSやFSxを選びます。</Marker>EFSとFSxの使い分けは[EFSとFSx](/books/aws-saa-c03/efs-and-fsx)で扱います。Multi-Attachの条件はAWS公式の[Amazon EBS Multi-Attach](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-volumes-multi.html)で確認できます。
+
+---
+
+## インスタンスストアとの違い
+
+EC2のインスタンスタイプによっては、ホストの物理サーバーに直接つながったディスク（インスタンスストア）を使えます。EBSよりレイテンシーが低い一方で、データの残り方が異なります。
+
+| 項目 | EBS | インスタンスストア |
+|---|---|---|
+| EC2を停止・終了したとき | データは残る（終了時の削除設定による） | データは消える |
+| EC2を再起動したとき | 残る | 残る |
+| 基盤のハードウェアが故障したとき | 同じAZ内の複製で保護される | データは消える |
+| スナップショット | 作れる | 作れない |
+| 向く用途 | OS、DB、残す必要のあるデータ | キャッシュ、バッファー、一時ファイル、他のサーバーに複製済みのデータ |
+
+<Marker>インスタンスストアは、消えても困らないデータの置き場所として使います。</Marker>データの残り方はAWS公式の[Amazon EC2インスタンスストア](https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/InstanceStorage.html)で確認できます。
+
+---
+
+## 試験問題での判断パターン
+
+| 問題文の要件 | 第一候補 | 判断理由 |
+|---|---|---|
+| 一般的なワークロードで、容量を増やさずにIOPSを上げたい | gp3 | IOPSとスループットを容量と別に指定できる |
+| 重要なDBで、一貫した高IOPSと低レイテンシーが必要 | io2 | 指定したIOPSを一貫して提供する |
+| 大きなログを順番に読み込む処理を、低い単価で行いたい | st1 | 連続I/Oのスループットに最適化されたHDD |
+| ほとんど読まない大容量データを、最も安いEBSに置きたい | sc1 | EBSの中で最も単価が低い |
+| EBSボリュームを別のAZのEC2で使いたい | スナップショットから別AZでボリュームを作成 | ボリュームはAZ単位で、スナップショットはリージョン単位 |
+| 別リージョンでEBSのデータを復元できるようにしたい | スナップショットのリージョン間コピー | スナップショットを別リージョンへコピーできる |
+| 既存の暗号化されていないボリュームを暗号化したい | スナップショットを暗号化してコピーし、新しいボリュームを作る | 既存ボリュームをその場で暗号化できない |
+| 復元したボリュームで、最初のアクセスから性能を出したい | 高速スナップショット復元 | 初回アクセス時の読み込み遅延がなくなる |
+| 一時的なキャッシュに最も低いレイテンシーのディスクを使いたい | インスタンスストア | ホストに直接つながったディスクを使える |
+
+この表は、要件から第一候補を絞るための筆者の整理です。実際にはI/Oパターン、必要なIOPSとスループット、インスタンスタイプの上限、復旧時間を確認します。
+
+---
+
+## EBSで起きやすい設計の誤り
+
+### gp2のままIOPSのために容量を増やす
+
+gp2は容量に比例してIOPSが決まります。容量は足りているのにIOPSが足りない場合は、容量を増やすのではなく、gp3へ変更してIOPSを指定します。
+
+### 別AZのEC2にそのままアタッチしようとする
+
+EBSボリュームは作成したAZの外では使えません。Auto Scalingで複数AZにEC2を置く構成では、各インスタンスが自分のAZのボリュームを持ち、共有したいデータはEFSやS3に置きます。
+
+### インスタンスストアに残すべきデータを置く
+
+インスタンスストアのデータは、EC2を停止したときやホストが故障したときに消えます。DBのデータファイルやアップロードされたファイルなど、残す必要のあるデータはEBSやS3に置きます。
+
+---
+
+## 参考リンク
+
+- [EBSボリュームタイプ](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-volume-types.html)
+- [Amazon EBSスナップショット](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-snapshots.html)
+- [Amazon EBS暗号化](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-encryption.html)
+- [Amazon EBS Multi-Attach](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-volumes-multi.html)
+
+---
+
+## まとめ
+
+- <Marker>EBSはAZの中でEC2にアタッチするブロックストレージで、別AZへはスナップショットを経由して移す</Marker>
+- 一般的な用途はgp3、一貫した高IOPSが必要な重要DBはio2、大きな連続I/OはHDDのst1を選ぶ
+- st1とsc1は起動ボリュームに使えない
+- 性能はボリュームの設定とインスタンスタイプのEBS帯域幅の両方で決まる
+- スナップショットは増分で保存され、別AZでの復元やリージョン間コピーに使う
+- 暗号化されていないボリュームは、スナップショットを暗号化してコピーし、作り直す
+- 複数サーバーでのファイル共有はMulti-AttachではなくEFSやFSxを使う
+
+複数のサーバーから同じファイルを読み書きするためのストレージは、[EFSとFSx](/books/aws-saa-c03/efs-and-fsx)で扱います。
+
+<QuizLink
+  href="/quiz/aws-basic"
+  title="AWSクイズに挑戦する"
+  description="この章で学んだAWSの知識を、4択クイズでアウトプットして定着させよう"
+/>

@@ -1,0 +1,281 @@
+---
+title: 'AWSへの移行と転送 — DataSync・Transfer Family・MGN・DMS・Snowballの使い分け'
+description: 'オンプレミスからAWSへの移行とデータ転送で使うAWS DataSync、AWS Transfer Family、AWS Transform MGN、AWS DMS、Snow Familyの違いを、移す対象と期間から選ぶ方法としてSAA-C03の観点で整理します。'
+order: 13.5
+chapterLabel: '第13章 移行と転送編'
+---
+
+<Figure src="/images/walking_woman_color.png" alt="引っ越しの準備をする人のイラスト" maxWidth="320px" />
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+社内のサーバーをAWSへ移すことになりました。ファイル、データベース、サーバーそのもの……と移すものがいろいろあって、どのサービスを使えばいいのかわかりません。
+</SpeechBubble>
+
+AWSには移行と転送のためのサービスが複数あります。どれを選ぶかは、**何を移すか**と、**一度だけ移すのか、転送を続けるのか**で決まります。
+
+<Marker>ファイルはDataSync、サーバーはAWS Transform MGN、データベースはAWS DMS、取引先とのファイルのやり取りはTransfer Familyを選びます。</Marker>
+
+| 移すもの | 第一候補 | 動き方 |
+|---|---|---|
+| ファイル（NFS、SMB、HDFS、オブジェクトストレージ） | AWS DataSync | 転送元と転送先を指定し、転送タスクを実行する |
+| SFTP、FTPS、FTP、AS2で送られてくるファイル | AWS Transfer Family | AWS側にファイル転送サーバーのエンドポイントを用意する |
+| サーバー（OS、アプリケーション、データをまとめて） | AWS Transform MGN | ディスクをブロック単位で継続的に複製し、AWS上で起動する |
+| データベース | AWS DMS | 全データを移したあと、変更を継続的に反映する |
+| 回線では期限内に送れない大容量データ | Snow Family（新規の利用者には提供終了） | 物理デバイスにデータを入れて輸送する |
+
+この章では、これらのサービスを順に扱います。オンプレミスのアプリケーションがAWSのストレージを使い続ける場合は、移行ではなく[Storage Gateway](/books/aws-saa-c03/storage-gateway)を選びます。
+
+---
+
+## AWS DataSync — ファイルをオンラインで転送する
+
+AWS DataSyncは、オンプレミスのストレージ、他のクラウド、AWSのストレージサービスの間で、ファイルやオブジェクトをネットワーク経由で転送するサービスです。転送先にはS3、EFS、FSxを指定できます。
+
+<MermaidDiagram
+  chart={`
+flowchart LR
+    subgraph ONPREM["On-Premises"]
+        NAS["NFS / SMB Storage"] --> AGENT["DataSync Agent"]
+    end
+    AGENT -->|"TLS"| DS["AWS DataSync"]
+    DS --> S3["Amazon S3"]
+    DS --> EFS["Amazon EFS"]
+    DS --> FSX["Amazon FSx"]
+`}
+/>
+
+オンプレミスのストレージとの間で転送するときは、オンプレミスに**DataSyncエージェント**（仮想マシン）を置きます。エージェントが転送元のストレージを読み、AWSへTLSで暗号化して送ります。S3からS3など、AWSのストレージサービスの間で転送する場合は、多くの組み合わせでエージェントが不要です。
+
+| 機能 | 内容 |
+|---|---|
+| 増分転送 | 前回から変更されたファイルだけを送る |
+| データの検証 | 転送元と転送先のデータが一致するかを確認する |
+| スケジュール | 1時間ごと、毎日などの間隔で転送タスクを繰り返す |
+| フィルター | 転送するファイルや除外するファイルをパターンで指定する |
+| 帯域幅の制限 | 業務の通信を圧迫しないよう、転送に使う帯域幅を制限する |
+| メタデータ | ファイルの所有者、アクセス権、タイムスタンプを転送先へ引き継ぐ |
+
+<Marker>DataSyncは、移行のための一度きりの転送にも、オンプレミスで作られるデータを毎日AWSへ送る定期的な転送にも使えます。</Marker>
+
+エージェントが必要な組み合わせはAWS公式の[DataSyncエージェントは必要ですか](https://docs.aws.amazon.com/ja_jp/datasync/latest/userguide/do-i-need-datasync-agent.html)、対応する転送元と転送先は[AWS DataSyncとは](https://docs.aws.amazon.com/ja_jp/datasync/latest/userguide/what-is-datasync.html)で確認できます。
+
+---
+
+## AWS Transfer Family — SFTPなどの受け口をAWSに用意する
+
+<Figure src="/images/phone_check.png" alt="取引先とのやり取りを確認する人のイラスト" maxWidth="280px" />
+
+AWS Transfer Familyは、SFTP、FTPS、FTP、AS2のファイル転送サーバーをマネージドで提供するサービスです。受け取ったファイルはS3またはEFSに保存されます。
+
+取引先が毎日SFTPでファイルを送ってくる、といった場合に使います。<Marker>取引先は今までと同じSFTPクライアントと手順のまま、AWSへファイルを送れます。</Marker>自社でSFTPサーバーを構築し、OSの更新や冗長化を管理する必要がなくなります。
+
+| 項目 | 内容 |
+|---|---|
+| 対応プロトコル | SFTP、FTPS、FTP、AS2。ブラウザーからの転送にも対応する |
+| 保存先 | S3、EFS |
+| ユーザーの認証 | サービスで管理するユーザー、Active Directory、Lambdaなどを使ったカスタムの認証 |
+| エンドポイント | インターネットに公開するか、VPCの中だけで使うかを選ぶ。FTPはVPCの中でだけ使える |
+
+<SpeechBubble character="/images/fork_suit_man_color.png" name="先生" side="right">
+DataSyncとTransfer Familyはどちらもファイルを送りますが、転送を始めるのが誰かが違います。DataSyncは自社がAWSから転送タスクを実行し、Transfer Familyは取引先などの外部がSFTPで送ってきます。
+</SpeechBubble>
+
+仕様はAWS公式の[AWS Transfer Familyとは](https://docs.aws.amazon.com/ja_jp/transfer/latest/userguide/what-is-aws-transfer-family.html)で確認できます。
+
+---
+
+## AWS Transform MGN — サーバーをそのままAWSへ移す
+
+AWS Transform MGN（MGN）は、オンプレミスの物理サーバー、仮想マシン、他のクラウドのサーバーを、そのままAWSのEC2へ移すサービスです。以前は「AWS Application Migration Service」という名前でした。試験の問題文でもこの名前やMGNで出てきます。
+
+OS、アプリケーション、設定、データをディスクごと複製するため、アプリケーションを作り直さずに移せます。このような移行を**リホスト**（lift and shift）と呼びます。
+
+<MermaidDiagram
+  chart={`
+flowchart LR
+    SRC["Source Server<br/>+ Replication Agent"] -->|"Block-level Replication"| REP["Replication Server<br/>Staging Subnet"]
+    REP --> TEST["Test Instance"]
+    REP --> CUT["Cutover Instance"]
+`}
+/>
+
+移行は次の順に進みます。
+
+1. 移行元のサーバーにレプリケーションエージェントをインストールする
+2. エージェントがディスク全体をブロック単位で読み込み、その後の書き込みを継続的にAWSへ複製する。AWS側では、ステージング用のサブネットに置いた複製用のEC2がデータを受け取る
+3. テスト用のインスタンスを起動し、AWS上でアプリケーションが動くことを確認する
+4. 切り替え（カットオーバー）用のインスタンスを起動し、利用者の接続先を切り替える
+5. カットオーバーを確定すると、複製が止まり、複製用のリソースが削除される
+
+<Marker>移行中も複製が続くため、切り替えのときに止める時間を数分程度に抑えられます。</Marker>
+
+<Callout type="note">
+### エージェントを使わない複製は2027年12月15日にサポート終了
+
+MGNには、VMware vCenterの仮想マシンをエージェントなしで複製する方法もありますが、2027年12月15日にサポートが終了します。動作と最新の状況はAWS公式の[AWS Transform MGNとは](https://docs.aws.amazon.com/ja_jp/mgn/latest/ug/what-is-mgn.html)で確認できます。
+
+</Callout>
+
+---
+
+## AWS DMS — データベースを止める時間を抑えて移す
+
+**AWS Database Migration Service**（AWS DMS）は、移行元のデータベースから移行先のデータベースへデータを移すサービスです。移行中も移行元のデータベースを動かしたまま、最初に全データを移し（全ロード）、その後の変更を継続的に反映する（変更データキャプチャ、CDC）ことで、止める時間を短くできます。
+
+<MermaidDiagram
+  chart={`
+flowchart TB
+    SOURCE["Source Database"] -->|"Full Load"| DMS["AWS DMS<br/>Replication Instance / Serverless"]
+    SOURCE -->|"Change Data Capture"| DMS
+    DMS --> TARGET["Target Database"]
+    SCHEMA["DMS Schema Conversion"] --> TARGET
+    DMS --> MONITOR["CloudWatch / Validation"]
+`}
+/>
+
+| 移行の種類 | 例 | 主な作業 |
+|---|---|---|
+| 同種エンジン | オンプレミスのMySQLからRDS for MySQLへ | 接続先、対象のテーブル、全ロード、CDC、切り替えを設計する |
+| 異種エンジン | OracleからAurora PostgreSQLへ | データの移行に加えて、スキーマ、SQL、ストアドプロシージャ、アプリケーションの互換性を変換・検証する |
+
+異種エンジンの移行では、DMS Schema Conversionまたは AWS Schema Conversion Tool（AWS SCT）でテーブル定義やストアドプロシージャを移行先のエンジン向けに変換します。自動で変換できない部分は、人が書き直します。
+
+### 止める時間を抑える移行手順
+
+1. 移行元と移行先の互換性、拡張機能、文字コード、データ型を確認する
+2. 異種エンジンならスキーマを変換し、変換できないSQLを修正する
+3. 全ロードを実行しながら、CDCを開始する
+4. 件数、エラー、複製の遅延を確認する
+5. 切り替えのときに書き込みを止め、反映されていない変更がないことを確認する
+6. アプリケーションの接続先を移行先に変え、元に戻す条件を決めて監視する
+
+<Callout type="warning">
+### AWS DMSはアプリケーションの互換性まで保証しない
+
+異種エンジンでは、データを移せても、SQLの書き方、関数、トランザクション、照合順序が異なる場合があります。性能試験とアプリケーションの試験をしてから切り替えます。
+
+</Callout>
+
+AWS DMSの構成はAWS公式の[AWS Database Migration Serviceとは](https://docs.aws.amazon.com/ja_jp/dms/latest/userguide/Welcome.html)、全ロードとCDCを含むタスクは[移行タスクの作成](https://docs.aws.amazon.com/ja_jp/dms/latest/userguide/CHAP_Tasks.Creating.html)、異種エンジン間の変換は[DMS Schema Conversion](https://docs.aws.amazon.com/ja_jp/dms/latest/userguide/CHAP_SchemaConversion.html)で確認できます。移行先のデータベースの選び方は[データベース選択](/books/aws-saa-c03/database-selection)、移行の費用は[データベースのコスト最適化](/books/aws-saa-c03/cost-optimized-database)で扱います。
+
+---
+
+## Snow Family — 物理デバイスでデータを運ぶ
+
+<Figure src="/images/running_man_color-1.png" alt="荷物を運ぶ人のイラスト" maxWidth="300px" />
+
+AWS Snow Familyは、AWSから届く物理デバイス（Snowball Edge）にデータをコピーし、AWSへ送り返してS3に取り込むサービスです。回線が細い、データが大きすぎるなどの理由で、ネットワーク経由では期限内に送れない場合に使います。
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+回線で送るか、デバイスで運ぶかは、どうやって判断するんですか？
+</SpeechBubble>
+
+まず、回線で送るとどのくらいかかるかを計算します。たとえば、100 TBのデータを実効1 Gbpsの回線で送ると、次のようになります。
+
+```text
+100 TB = 100 × 8 × 1,000 Gb = 800,000 Gb
+800,000 Gb ÷ 1 Gbps = 800,000 秒 ≈ 9.3 日
+```
+
+実際には、業務の通信と回線を分け合ったり、再送が起きたりするため、さらに時間がかかります。<Marker>計算した日数が移行の期限に間に合わない場合に、物理デバイスで運ぶ方法を検討します。</Marker>
+
+<Callout type="warning">
+### Snowball Edgeは新規の利用者に提供されていない
+
+AWSは、Snowball Edgeを新規の利用者に提供していません。すでに利用している利用者は使い続けられます。新規の利用者には、オンラインの転送にはDataSync、物理的な転送には、自社のストレージデバイスを持ち込んでAWSへアップロードできるAWS Data Transfer Terminalが案内されています。
+
+SAA-C03の問題文では、今もSnow Familyが「回線では間に合わない大容量データの移行」の正解として出てくることがあります。試験ではその判断パターンを押さえ、実務では最新の提供状況を確認してください。状況はAWS公式の[AWS Snowball Edgeの提供状況の変更](https://docs.aws.amazon.com/ja_jp/snowball/latest/developer-guide/snowball-edge-availability-change.html)で確認できます。
+
+</Callout>
+
+DataSyncとSnow Familyの費用の比べ方は、[ストレージのコスト最適化](/books/aws-saa-c03/cost-optimized-storage)で扱います。
+
+---
+
+## 実務での構成例 — 社内システムをまとめてAWSへ移す
+
+ファイルサーバー、業務アプリケーションのサーバー、データベースを持つ社内システムを、AWSへ移す例です。移すものごとにサービスを選びます。
+
+<MermaidDiagram
+  chart={`
+flowchart LR
+    subgraph ONPREM["On-Premises"]
+        FS["File Server"]
+        APPSV["App Server"]
+        DB["Oracle DB"]
+    end
+    FS -->|"DataSync"| FSX["FSx for Windows"]
+    APPSV -->|"Transform MGN"| EC2["EC2"]
+    DB -->|"DMS + Schema Conversion"| AURORA["Aurora PostgreSQL"]
+    PARTNER["Partner"] -->|"SFTP"| TF["Transfer Family"]
+    TF --> S3["Amazon S3"]
+`}
+/>
+
+1. ファイルサーバーのデータは、DataSyncで移行の数週間前から毎日転送し、切り替え日は最後の差分だけを送る
+2. 業務アプリケーションのサーバーは、MGNで複製を続け、テスト用のインスタンスで動作を確認してからカットオーバーする
+3. データベースは、DMS Schema Conversionでスキーマを変換し、DMSの全ロードとCDCで移す
+4. 取引先から届くファイルの受け口は、Transfer FamilyのSFTPエンドポイントへ移し、保存先をS3にする
+5. オンプレミスとAWSの間は、転送量と期間に合わせてSite-to-Site VPNまたはDirect Connectで接続する
+
+---
+
+## 試験問題での判断パターン
+
+| 問題文の要件 | 第一候補 | 判断理由 |
+|---|---|---|
+| オンプレミスのNFS・SMBの大量ファイルを、S3・EFS・FSxへ移行したい | DataSync | 転送、検証、スケジュールを管理できる |
+| オンプレミスで毎日作られるファイルを、定期的にS3へ送りたい | DataSync | 転送タスクをスケジュールで繰り返せる |
+| 取引先が使っているSFTPのまま、ファイルをS3で受け取りたい | Transfer Family | マネージドのSFTPエンドポイントを用意できる |
+| 多数のサーバーを、アプリケーションを変えずに最小限の停止時間でEC2へ移したい | AWS Transform MGN | ブロック単位で継続的に複製し、短い時間で切り替えられる |
+| データベースを動かしたまま、停止時間を抑えて移行したい | AWS DMS（全ロード + CDC） | 既存のデータと移行中の変更を移せる |
+| OracleからAurora PostgreSQLへ、スキーマごと移したい | DMS Schema ConversionまたはAWS SCT + AWS DMS | スキーマの変換とデータの移行を分けて行う |
+| 数百TBのデータがあり、回線では期限内に送れない | Snow Family | 物理デバイスで運べる（新規の利用者には提供終了） |
+| オンプレミスのアプリケーションを動かしたまま、保存先をS3にしたい | Storage Gateway | 移行ではなく、ストレージを使い続けるためのサービス |
+
+この表は、要件から第一候補を絞るための筆者の整理です。実際にはデータ量、回線の帯域、許容できる停止時間、移行の期限、移行後の構成を確認します。
+
+---
+
+## 移行サービスで起きやすい選択の誤り
+
+### サーバーの移行にDataSyncを使う
+
+DataSyncが転送するのはファイルとオブジェクトです。OSやアプリケーションの設定を含むサーバーを丸ごと移すなら、MGNを選びます。
+
+### データベースのファイルをDataSyncでコピーする
+
+動いているデータベースのデータファイルをファイルとしてコピーしても、整合性のとれた状態で移せません。データベースの移行にはAWS DMSや、データベースエンジンのバックアップと復元の機能を使います。
+
+### 回線の転送時間を見積もらずにSnow Familyを選ぶ
+
+データが大きくても、回線の帯域が十分にあれば、DataSyncのほうが早く終わることがあります。物理デバイスは、配送とAWSでの取り込みにも日数がかかります。まず回線での転送時間を計算してから比べます。
+
+---
+
+## 参考リンク
+
+- [AWS DataSyncとは](https://docs.aws.amazon.com/ja_jp/datasync/latest/userguide/what-is-datasync.html)
+- [AWS Transfer Familyとは](https://docs.aws.amazon.com/ja_jp/transfer/latest/userguide/what-is-aws-transfer-family.html)
+- [AWS Transform MGNとは](https://docs.aws.amazon.com/ja_jp/mgn/latest/ug/what-is-mgn.html)
+- [AWS Database Migration Serviceとは](https://docs.aws.amazon.com/ja_jp/dms/latest/userguide/Welcome.html)
+
+---
+
+## まとめ
+
+- <Marker>ファイルはDataSync、サーバーはAWS Transform MGN、データベースはAWS DMS、SFTPなどでの受け取りはTransfer Family</Marker>
+- DataSyncは、オンプレミスとの転送ではエージェントを置き、増分転送、検証、スケジュールを管理する
+- Transfer Familyは、取引先などが既存のSFTPクライアントのままAWSへファイルを送れるようにする
+- MGNは、ディスクをブロック単位で継続的に複製し、短い停止時間でEC2へ切り替える
+- AWS DMSは、全ロードとCDCで停止時間を抑えてデータベースを移す。異種エンジンではスキーマの変換も必要
+- 回線では期限内に送れないデータはSnow Familyで運ぶ。ただしSnowball Edgeは新規の利用者に提供されていない
+- アプリケーションがオンプレミスでAWSのストレージを使い続けるなら、移行ではなくStorage Gateway
+
+CloudFront、Route 53、Global Accelerator、VPC Endpointなどの選択は、[ネットワーク性能](/books/aws-saa-c03/network-performance)で扱います。
+
+<QuizLink
+  href="/quiz/aws-basic"
+  title="AWSクイズに挑戦する"
+  description="この章で学んだAWSの知識を、4択クイズでアウトプットして定着させよう"
+/>

@@ -1,0 +1,201 @@
+---
+title: 'Storage Gatewayとは？File・Volume・Tapeの違いとオンプレミスからの使い方'
+description: 'AWS Storage GatewayのS3 File Gateway、Volume Gateway（キャッシュ型・保管型）、Tape Gatewayの違いと、オンプレミスのサーバーからAWSのストレージを使う構成を、DataSyncとの使い分けを含めてSAA-C03の観点で整理します。'
+order: 11.3
+chapterLabel: '第11章 Storage Gateway編'
+---
+
+<Figure src="/images/calling_suit_man_color.png" alt="オンプレミスとクラウドをつなぐ相談をする人のイラスト" maxWidth="320px" />
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+社内のファイルサーバーの容量が足りなくなってきました。全部AWSへ移すのはまだ無理なんですが、社内のサーバーはそのままで、保存先だけAWSにできませんか？
+</SpeechBubble>
+
+AWS Storage Gatewayは、オンプレミスのサーバーやアプリケーションに、ファイル共有、ディスク、テープの接続口を提供し、データをAWSのストレージに保存するサービスです。オンプレミスのアプリケーションは今までと同じNFS、SMB、iSCSIで接続するため、アプリケーションを変更せずに保存先をAWSに移せます。
+
+この章では次の内容を扱います。
+
+- Storage Gatewayを置く場所と、ローカルキャッシュの役割
+- S3 File Gateway、Volume Gateway、Tape Gatewayの違い
+- データを移すためのDataSyncとの使い分け
+
+S3・EBS・EFS・FSxの選び方は[ストレージ選択](/books/aws-saa-c03/storage-selection)、[EBSとは？ボリュームタイプとスナップショットの選び方](/books/aws-saa-c03/ebs-volumes)、[EFSとFSx](/books/aws-saa-c03/efs-and-fsx)で扱います。
+
+---
+
+## Storage Gatewayは今のシステムの一部として動き続ける
+
+<Marker>Storage Gatewayは、オンプレミスのアプリケーションがAWSのストレージを使い続けるためのサービスです。データを一度移して終わるサービスではありません。</Marker>
+
+ゲートウェイは、オンプレミスに置く仮想マシンとして動きます。アプリケーションはゲートウェイにNFS、SMB、iSCSIで接続し、ゲートウェイがデータをAWSへ送ります。よく使うデータはゲートウェイのローカルキャッシュに残るため、毎回AWSまで読みに行かずに済み、低いレイテンシーで読み込めます。
+
+<MermaidDiagram
+  chart={`
+flowchart LR
+    subgraph ONPREM["On-Premises"]
+        APP["Servers / Apps"] -->|"NFS / SMB / iSCSI"| GW["Storage Gateway<br/>VM + Local Cache"]
+    end
+    GW -->|"Internet / VPN / Direct Connect"| SGW["Storage Gateway Service"]
+    SGW --> S3["Amazon S3"]
+    SGW --> GLACIER["S3 Glacier"]
+    SGW --> SNAP["EBS Snapshots"]
+`}
+/>
+
+| 置く場所 | 内容 |
+|---|---|
+| オンプレミスの仮想化基盤 | VMware ESXi、Microsoft Hyper-V、KVM、Nutanix AHVの上で仮想マシンとして動かす |
+| Amazon EC2 | AWS上のアプリケーションへの提供や、DR（災害対策）の復元先として使う |
+
+ゲートウェイとAWSの間は、インターネット、Site-to-Site VPN、Direct Connectのいずれかで接続します。回線の選び方は[ネットワーク性能](/books/aws-saa-c03/network-performance)で扱います。
+
+置く場所の詳細はAWS公式の[Tape Gatewayとは](https://docs.aws.amazon.com/ja_jp/storagegateway/latest/tgw/WhatIsStorageGateway.html)などの各ゲートウェイのページで確認できます。
+
+---
+
+## ゲートウェイは3種類
+
+| ゲートウェイ | アプリケーションからの見え方 | 接続プロトコル | AWS側の保存先 |
+|---|---|---|---|
+| Amazon S3 File Gateway | ファイル共有 | NFS、SMB | S3（1ファイルが1オブジェクト） |
+| Volume Gateway | ディスク（ブロックデバイス） | iSCSI | S3。バックアップはEBSスナップショット |
+| Tape Gateway | テープライブラリ | iSCSI（仮想テープライブラリ） | S3、S3 Glacier Flexible Retrieval、S3 Glacier Deep Archive |
+
+<SpeechBubble character="/images/fork_suit_man_color.png" name="先生" side="right">
+問題文で、アプリケーションが何で接続しているかを探してください。「NFS」「SMB」「ファイル共有」ならFile Gateway、「iSCSI」「ブロックストレージ」ならVolume Gateway、「テープ」「バックアップソフトウェア」ならTape Gatewayです。
+</SpeechBubble>
+
+---
+
+## Amazon S3 File Gateway — ファイルをS3のオブジェクトとして保存する
+
+S3 File Gatewayは、オンプレミスのサーバーにNFSまたはSMBのファイル共有を提供し、書き込まれたファイルをS3のオブジェクトとして保存します。1つのファイルが1つのオブジェクトになり、ファイルのパスがオブジェクトキーになります。
+
+<Marker>S3に保存されたファイルは普通のS3オブジェクトなので、AWS上のLambdaやAthenaなどから直接処理でき、S3 Lifecycleでストレージクラスも変更できます。</Marker>
+
+| 機能 | 内容 |
+|---|---|
+| ローカルキャッシュ | 最近使ったファイルをゲートウェイに残し、低いレイテンシーで読み込める |
+| アクセス制御 | SMBではActive Directoryのユーザーで認証できる。NFSでは接続を許可するクライアントを指定する |
+| S3側で直接変更したオブジェクト | ゲートウェイのキャッシュに反映するには、キャッシュの更新（RefreshCache）を実行する |
+
+社内のファイルサーバーの保存先をS3にしたい、オンプレミスで作ったデータをAWSの分析基盤へ渡したい、といった場合に選びます。動作はAWS公式の[Amazon S3 File Gatewayとは](https://docs.aws.amazon.com/ja_jp/filegateway/latest/files3/what-is-file-s3.html)で確認できます。
+
+<Callout type="note">
+### FSx File Gatewayは新規の利用者に提供されていない
+
+以前は、FSx for Windows File Serverへのアクセスをオンプレミスでキャッシュする「Amazon FSx File Gateway」もありました。現在は新規の利用者には提供されておらず、既存の利用者だけが使い続けられます。状況はAWS公式の[Amazon FSx File Gatewayとは](https://docs.aws.amazon.com/ja_jp/filegateway/latest/filefsxw/what-is-file-fsxw.html)で確認できます。
+
+</Callout>
+
+---
+
+## Volume Gateway — iSCSIのディスクとして使う
+
+<Figure src="/images/deskwork_check_woman_color.png" alt="ディスクの設定を確認する人のイラスト" maxWidth="300px" />
+
+Volume Gatewayは、オンプレミスのサーバーにiSCSIのディスク（ボリューム）を提供します。サーバーからは普通のディスクとして見え、データはAWSに保存されます。ボリュームのある時点の状態はEBSスナップショットとして保存でき、そこからEBSボリュームを作ってEC2で使うこともできます。
+
+Volume Gatewayには、データの主な置き場所が異なる2つの方式があります。
+
+| 方式 | データ全体の置き場所 | オンプレミスに残すもの | 向く場面 |
+|---|---|---|---|
+| キャッシュ型ボリューム | S3 | よくアクセスするデータのキャッシュ | オンプレミスのディスク容量を増やさずに、ボリュームを大きくしたい |
+| 保管型ボリューム | オンプレミス | データ全体 | すべてのデータを低いレイテンシーで読みたい。AWSにはバックアップを非同期で送る |
+
+<Marker>キャッシュ型はデータの本体がAWSにあり、保管型はデータの本体がオンプレミスにあります。</Marker>保管型では、オンプレミスのデータの時点ごとのスナップショットをAWSへ非同期で送り、障害時にはオンプレミスやEC2へ復元します。
+
+仕様はAWS公式の[Volume Gatewayとは](https://docs.aws.amazon.com/ja_jp/storagegateway/latest/vgw/WhatIsStorageGateway.html)で確認できます。
+
+---
+
+## Tape Gateway — 物理テープを仮想テープに置き換える
+
+Tape Gatewayは、既存のバックアップソフトウェアに対して仮想テープライブラリ（VTL）として見えます。バックアップソフトウェアの設定をほとんど変えずに、物理テープへの書き込みを仮想テープへの書き込みに置き換えられます。
+
+仮想テープはS3に保存され、長期間保管するテープはS3 Glacier Flexible RetrievalまたはS3 Glacier Deep Archiveへアーカイブします。
+
+<Marker>物理テープの購入、保管、輸送、交換の手間をなくし、既存のバックアップソフトウェアを使い続けたい場合はTape Gatewayを選びます。</Marker>
+
+アーカイブしたテープを使うには、取り出し（復元）が必要で、完了までに時間がかかります。保存先ごとの取り出し時間はAWS公式の[Tape Gatewayとは](https://docs.aws.amazon.com/ja_jp/storagegateway/latest/tgw/WhatIsStorageGateway.html)で確認できます。
+
+---
+
+## DataSyncとの使い分け — 使い続けるか、移すか
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+DataSyncもオンプレミスからS3へデータを送るサービスですよね。Storage Gatewayとどう違うんですか？
+</SpeechBubble>
+
+<SpeechBubble character="/images/fork_suit_man_color.png" name="先生" side="right">
+どちらもオンプレミスとAWSの間でデータを扱いますが、目的が違います。Storage Gatewayはアプリケーションが毎日使うストレージの接続口で、DataSyncはデータを転送する作業を実行するサービスです。
+</SpeechBubble>
+
+| 観点 | Storage Gateway | AWS DataSync |
+|---|---|---|
+| 目的 | オンプレミスのアプリケーションがAWSのストレージを使い続ける | データをAWSへ移行する、または定期的に転送する |
+| アプリケーションからの見え方 | NFS、SMB、iSCSIのストレージ | 見えない。転送元と転送先のストレージを指定して、転送タスクを実行する |
+| 動く期間 | 常に動き続ける | 移行や転送のときに実行する |
+| 問題文によく出る言葉 | 「既存のアプリケーションを変更せずに」「ローカルキャッシュ」「低レイテンシーでアクセス」 | 「移行」「大量のファイルを転送」「スケジュール」「データの検証」 |
+
+<Marker>アプリケーションがこれからもオンプレミスで動き、保存先だけをAWSにするならStorage Gateway。データをAWSへ移して、使う場所もAWSにするならDataSyncです。</Marker>
+
+DataSyncのほか、Transfer Family、AWS Transform MGN、AWS DMSなどの移行と転送のサービスは、[移行と転送](/books/aws-saa-c03/migration-and-transfer)で扱います。
+
+---
+
+## 試験問題での判断パターン
+
+| 問題文の要件 | 第一候補 | 判断理由 |
+|---|---|---|
+| オンプレミスのアプリケーションからNFSやSMBでS3にファイルを保存したい | S3 File Gateway | ファイル共有を提供し、S3のオブジェクトとして保存する |
+| オンプレミスで作ったファイルを、AWSの分析サービスでそのまま処理したい | S3 File Gateway | 保存されたファイルが普通のS3オブジェクトになる |
+| オンプレミスのiSCSIストレージの容量を、ローカルのディスクを増やさずに拡張したい | Volume Gatewayのキャッシュ型 | データ全体をS3に置き、よく使うデータだけを手元に残す |
+| データ全体を低いレイテンシーで使い、AWSにバックアップしたい | Volume Gatewayの保管型 | データ全体をオンプレミスに置き、スナップショットをAWSへ送る |
+| 物理テープのバックアップをやめ、既存のバックアップソフトウェアは使い続けたい | Tape Gateway | 仮想テープライブラリとして見える |
+| 長期間保管するバックアップテープの費用を最も安くしたい | Tape GatewayからS3 Glacier Deep Archiveへアーカイブ | Glacierのストレージクラスに仮想テープを保管できる |
+| オンプレミスのファイルサーバーのデータを一度AWSへ移行したい | DataSync | 転送、検証、スケジュールを管理できる |
+
+この表は、要件から第一候補を絞るための筆者の整理です。実際には接続プロトコル、レイテンシーの要件、回線の帯域、データ量、移行後にどこでデータを使うかを確認します。
+
+---
+
+## Storage Gatewayで起きやすい選択の誤り
+
+### 一度きりの移行にStorage Gatewayを選ぶ
+
+Storage Gatewayでもデータは最終的にAWSへ送られますが、ゲートウェイを動かし続けることが前提のサービスです。データを移して終わりにしたいなら、DataSyncを選びます。
+
+### キャッシュ型と保管型を逆に覚える
+
+キャッシュ型はデータの本体がAWS（S3）にあり、オンプレミスにはキャッシュだけを置きます。保管型はデータの本体がオンプレミスにあり、AWSにはバックアップのスナップショットを送ります。「オンプレミスのディスク容量を増やしたくない」ならキャッシュ型です。
+
+### S3で直接変更したファイルがすぐ見えると思う
+
+S3 File Gatewayを経由せずにS3のオブジェクトを追加・変更すると、ゲートウェイのキャッシュには自動で反映されない場合があります。他のシステムがS3へ直接書き込む構成では、キャッシュの更新を実行する仕組みを用意します。
+
+---
+
+## 参考リンク
+
+- [Amazon S3 File Gatewayとは](https://docs.aws.amazon.com/ja_jp/filegateway/latest/files3/what-is-file-s3.html)
+- [Volume Gatewayとは](https://docs.aws.amazon.com/ja_jp/storagegateway/latest/vgw/WhatIsStorageGateway.html)
+- [Tape Gatewayとは](https://docs.aws.amazon.com/ja_jp/storagegateway/latest/tgw/WhatIsStorageGateway.html)
+
+---
+
+## まとめ
+
+- <Marker>Storage Gatewayは、オンプレミスのアプリケーションにNFS、SMB、iSCSIの接続口を提供し、データをAWSへ保存し続けるサービス</Marker>
+- ファイル共有をS3に保存するならS3 File Gateway
+- iSCSIのディスクならVolume Gateway。データの本体がAWSならキャッシュ型、オンプレミスなら保管型
+- 物理テープを置き換えるならTape Gateway。長期保管はS3 Glacier Flexible RetrievalやDeep Archiveへアーカイブする
+- 使い続けるならStorage Gateway、データを移すならDataSync
+
+EC2、Lambda、ECS、Fargateなどの実行基盤は、[コンピューティング選択](/books/aws-saa-c03/compute-selection)で扱います。
+
+<QuizLink
+  href="/quiz/aws-basic"
+  title="AWSクイズに挑戦する"
+  description="この章で学んだAWSの知識を、4択クイズでアウトプットして定着させよう"
+/>
