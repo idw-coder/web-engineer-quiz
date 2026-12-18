@@ -36,7 +36,7 @@ const sectionTagMap: Record<string, SectionTagConfig[]> = {
         {
           bookSlug: 'aws-saa-c03',
           chapterSlug: 'storage-selection',
-          title: 'ストレージ選択 — S3・EBS・EFS・FSxを使い分ける',
+          title: 'S3とは？バケットポリシー・ストレージクラスとストレージの大分類',
         },
         {
           bookSlug: 'aws-saa-c03',
@@ -294,7 +294,7 @@ const sectionTagMap: Record<string, SectionTagConfig[]> = {
         {
           bookSlug: 'aws-saa-c03',
           chapterSlug: 'storage-selection',
-          title: 'ストレージ選択 — S3・EBS・EFS・FSxを使い分ける',
+          title: 'S3とは？バケットポリシー・ストレージクラスとストレージの大分類',
         },
         {
           bookSlug: 'aws-saa-c03',

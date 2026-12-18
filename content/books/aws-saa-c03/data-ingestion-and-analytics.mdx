@@ -91,7 +91,7 @@ flowchart TB
 
 ### Firehoseの配信とバケットポリシー
 
-FirehoseからS3へ配信する場合は、Firehoseが引き受けるIAMロールへ対象バケットの `s3:PutObject` など必要な操作を許可します。別アカウントのS3へ配信する場合は、バケットポリシー側でもFirehoseの配信ロールを許可します。S3のアクセス制御は[ストレージ選択](/books/aws-saa-c03/storage-selection)で扱います。
+FirehoseからS3へ配信する場合は、Firehoseが引き受けるIAMロールへ対象バケットの `s3:PutObject` など必要な操作を許可します。別アカウントのS3へ配信する場合は、バケットポリシー側でもFirehoseの配信ロールを許可します。S3のアクセス制御は[S3とストレージの大分類](/books/aws-saa-c03/storage-selection)で扱います。
 
 <Callout type="note">
 ### Firehoseの特徴まとめ
@@ -170,7 +170,7 @@ flowchart TB
 
 Lake FormationだけでS3の保護が完了するとは限りません。登録するS3ロケーション、IAMロール、データカタログ権限、暗号化、監査を合わせて設計します。役割はAWS公式の[AWS Lake Formationとは](https://docs.aws.amazon.com/ja_jp/lake-formation/latest/dg/what-is-lake-formation.html)で確認できます。
 
-S3データレイクの設計は[ストレージ選択](/books/aws-saa-c03/storage-selection)、FSx for Lustreは[EFSとFSx](/books/aws-saa-c03/efs-and-fsx)で扱います。
+S3データレイクの設計は[S3とストレージの大分類](/books/aws-saa-c03/storage-selection)、FSx for Lustreは[EFSとFSx](/books/aws-saa-c03/efs-and-fsx)で扱います。
 
 ### Amazon EMRで分散処理する
 
