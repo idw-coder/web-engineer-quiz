@@ -2,7 +2,7 @@
 title: 'グローバルオブジェクトとglobalThis — window・global・selfの違い'
 description: 'setTimeoutやconsoleを持つグローバルオブジェクトの正体と、ブラウザのwindow・Node.jsのglobal・Web Workerのselfを共通の名前で参照するglobalThisを整理します。varとlet/const、ESモジュールでの違いや、Node.jsで出る「window is not defined」の原因も扱います。'
 order: 15.5
-chapterLabel: 'globalThis'
+chapterLabel: '15-1'
 ---
 
 [モジュールシステム](/books/javascript/15-modules)を使うと、ファイルごとの変数はモジュールスコープに閉じ込められ、他のファイルと名前が衝突しなくなります。それでも `setTimeout` や `console` は、どのファイルからも `import` なしで呼び出せます。これらを持っているのが**グローバルオブジェクト**です。

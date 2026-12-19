@@ -2,7 +2,7 @@
 title: 'プリフェッチ（先読み） — Linkのprefetchとrouter.prefetchで画面遷移を速くする'
 description: 'Next.js App Routerのプリフェッチの仕組みを解説します。Linkが何をいつ先読みするのか、静的ルートと動的ルートの違い、prefetch={false}・ホバー時の先読み・router.prefetch()の使い分け、開発環境で動かない理由まで整理します。'
 order: 10.5
-chapterLabel: 'プリフェッチ'
+chapterLabel: '10-1'
 ---
 
 [第4章](/books/next-js/04-routing)で、`<Link>` を使うと「遷移先を先読みする」と紹介しました。この先読みを**プリフェッチ**（prefetch）と呼びます。`<Link>` を書くだけで有効になるため意識せずに使えますが、何をどこまで先読みしているかを知らないと、「動的なページだけ遷移が遅い」「開発中は速くならない」「アクセス解析の数字がおかしい」といった現象の原因がわかりません。
