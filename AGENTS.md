@@ -35,6 +35,12 @@
 - **`.env.agent`（エージェント用APIのトークン）と `.env.local` は読まない。** `cat`・エディタ・検索ツールなどで開かず、内容を出力もしない。読んだ内容は利用中のAIサービスに送られるため
 - `pnpm quiz:list` の実行はよい。トークンはこのコマンドが読み、画面には出さない
 
+## 本番のクイズを作る・追加するとき
+
+- 「クイズを作って」「本番に追加して」と頼まれたら、先に [docs/technical/agent-quiz-workflow.md](docs/technical/agent-quiz-workflow.md) を読み、その手順に従う
+- 本番に登録するのは、本番への追加を明示して頼まれた場合だけ。登録は必ず `pnpm quiz:add` で行い、APIを `curl` などで直接呼ばない
+- **`pnpm quiz:add` が409を返したら、slugを変えて送り直さずに止まって報告する**
+
 ## コンテンツ（content/books）を書くとき
 
 - 仕様と執筆ルールは [docs/books/guide.md](docs/books/guide.md)。改善タスクの指示書は [docs/books/delegation-prompts.md](docs/books/delegation-prompts.md)

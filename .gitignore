@@ -44,6 +44,9 @@ next-env.d.ts
 # velite
 .velite
 
+# pnpm quiz:add の送信履歴（.agent/quiz-add-history.jsonl）
+/.agent/
+
 # 手元用のDBメモ（ER図など）
 /docs/db/
 /docs/private/

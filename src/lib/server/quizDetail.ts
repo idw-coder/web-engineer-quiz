@@ -302,7 +302,7 @@ async function getQuizTagIdsBySlug(
   return tagIds;
 }
 
-async function insertQuizChoices(
+export async function insertQuizChoices(
   connection: PoolConnection,
   quizId: number,
   choices: QuizPayloadChoice[],
@@ -327,7 +327,7 @@ async function insertQuizChoices(
   }
 }
 
-async function insertQuizTaggings(
+export async function insertQuizTaggings(
   connection: PoolConnection,
   quizId: number,
   tagSlugs: string[],

@@ -9,6 +9,8 @@
     "lint": "eslint",
     "check:content": "node scripts/check-content.mjs",
     "quiz:list": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/quiz-list.mjs",
+    "quiz:validate": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/quiz-validate.mjs",
+    "quiz:add": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/quiz-add.mjs",
     "test": "node --test scripts/tests/*.test.mjs"
   },
   "dependencies": {

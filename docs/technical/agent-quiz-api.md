@@ -1,7 +1,7 @@
 # AIエージェントから本番にクイズを追加する仕組み（設計メモ）
 
 最終更新: 2026-12-19
-状態: 一覧取得（`GET /api/agent/quizzes` と `pnpm quiz:list`）を実装済み。本番で有効（2026-12-19に `QUIZ_AGENT_TOKEN_SHA256` を設定し、`aws-basic` の85問を取得できることを確認）。作成・一括登録・一括非公開は未実装
+状態: 一覧取得（`GET /api/agent/quizzes` と `pnpm quiz:list`）を実装済み。本番で有効（2026-12-19に `QUIZ_AGENT_TOKEN_SHA256` を設定し、`aws-basic` の85問を取得できることを確認）。作成（`POST /api/agent/quizzes`、`pnpm quiz:validate`、`pnpm quiz:add`）を2026-12-19に実装し、手元のdevサーバーとDBで動作を確認した。本番では未確認。1日の上限（100問）を2026-12-19に追加した（手元のDBでは未確認）。一括非公開は未実装
 
 ローカルのMacで動かしているClaude CodeやCodexに「本番のAWSクイズを見て、重複しない問題を10問追加して」と頼むと、本番の一覧取得から作問・検証・登録まで進む仕組みを作りたい。このメモは、その設計方針と、Codexによるレビュー（2026-12-11）の結果をまとめたもの。
 
@@ -15,10 +15,10 @@
 | 2. 作問 | 既存問題で扱っていない論点から問題を作る。問題文・選択肢・正解・解説・出典をローカルのJSONファイルにまとめる |
 | 3. 検証 | 正解と解説を公式資料と照合する。`pnpm quiz:validate` で、必須項目、正解と選択肢の整合、カテゴリーとタグの存在、識別子の重複を確認する |
 | 4. 登録・公開 | `pnpm quiz:add` で本番APIに送る。本番側でも登録時点のデータで検証し直してから登録する |
-| 5. 結果報告 | 登録した件数とクイズIDを報告する。検証で落ちた問題は修正して再検証し、残った問題とその理由を報告する。`409` を受けたら、slugを変えて送り直さずに止まって報告する |
+| 5. 結果報告 | 登録した件数とクイズIDを報告する。検証で落ちた問題は修正して再検証し、残った問題とその理由を報告する。`409` を受けたら、slugを変えて送り直さずに止まって報告する。1日の上限（`429` の `daily_limit_exceeded`）を受けたときも、送り直さずに止まって報告する |
 
 - 「10問作って」と頼んだ場合はローカルのファイル作成まで、「10問本番に追加して」と頼んだ場合は公開まで進める。下書きを経由せず、依頼の文言をそのまま公開の指示として扱う（決定済み）
-- コマンド名は仮
+- エージェント向けの具体的な手順は [agent-quiz-workflow.md](agent-quiz-workflow.md)
 
 ## 追加するもの
 
@@ -175,6 +175,205 @@ pnpm quiz:list --category aws-basic --out /tmp/aws.json    # ファイルに書�
 - 許可するカテゴリーの制限。今はトークンがあれば、論理削除されていないすべてのカテゴリーを取得できる
 - 監査ログ
 
+## 実装済み: 作成（2026-12-19）
+
+必須の対策A・B・C・E・F・Hと、推奨のD（`GET_LOCK`）・G（slugの形式）・1日の上限を実装した。エージェント向けの作問手順は [agent-quiz-workflow.md](agent-quiz-workflow.md) に書いた。
+
+| ファイル | 役割 |
+|---|---|
+| `src/app/api/agent/quizzes/route.ts` | `POST /api/agent/quizzes`（GETと同じファイル） |
+| `src/lib/server/agentQuizCreateRules.ts` | 入力検証、問題文の正規化、slug衝突の判定（対策A）、1062の判定（対策B）、1日の上限の判定。純粋関数で、CLIからも使う |
+| `src/lib/server/agentRequestBody.ts` | 本文をバイト数の上限付きでJSONとして読む |
+| `src/lib/server/agentQuizCreate.ts` | DBへの登録（ロック、重複確認、1日の上限の件数取得、トランザクション） |
+| `src/lib/server/quizDetail.ts` | 選択肢とタグの挿入関数を `export` しただけ。中身は変えていない |
+| `scripts/lib/quiz-agent.mjs` | `.env.agent` の読み込みと接続先の決め方（`quiz:list` と共通） |
+| `scripts/lib/quiz-file.mjs` | 入力ファイルの検証（`sources` の確認と除去） |
+| `scripts/quiz-validate.mjs` | `pnpm quiz:validate` |
+| `scripts/quiz-add.mjs` | `pnpm quiz:add` |
+| `scripts/tests/agentQuizCreateRules.test.mjs` ほか2件 | `pnpm test` で動くテスト |
+
+### `POST /api/agent/quizzes`
+
+認証はGETと同じ（ヘッダー、404と401の条件も同じ）。すべてのレスポンスに `Cache-Control: no-store` が付く。
+
+リクエスト本文:
+
+```json
+{
+  "category": "aws-basic",
+  "quizzes": [
+    {
+      "slug": "aws-asg-target-tracking",
+      "question": "問題文（プレーンテキスト）",
+      "choices": [
+        { "text": "選択肢A", "is_correct": false },
+        { "text": "選択肢B", "is_correct": true }
+      ],
+      "explanation": "解説（プレーンテキスト）",
+      "tags": ["ec2"]
+    }
+  ]
+}
+```
+
+入力検証（型は自動で変換しない）:
+
+| 項目 | 条件 |
+|---|---|
+| 全体 | JSONオブジェクト。`category` と `quizzes` 以外のプロパティは不可。どの階層でも、未知のプロパティがあれば400 |
+| `category` | 文字列。`AGENT_CREATE_ALLOWED_CATEGORIES`（`agentQuizCreateRules.ts` の定数。今は `aws-basic` だけ）にないと403 |
+| `quizzes` | 1〜50件。1リクエストは1カテゴリー |
+| `slug` | `^[a-z0-9]+(-[a-z0-9]+)*$`、100文字まで |
+| `question` | 空白だけは不可、2000文字まで |
+| `choices` | 2〜6個。`text` は空白だけ不可・500文字まで・同じ問題の中で重複不可（前後の空白を除いて比べる）。`is_correct` は `true` か `false` だけ（文字列の `"false"` は400）。正解はちょうど1つ |
+| `explanation` | 必須。空白だけは不可、10000文字まで |
+| `tags` | 省略可。0〜10個、slugの形式、重複不可。すべて既存の `quiz_tag` にあること（なければ400。自動では作らない） |
+| リクエスト内 | slugの重複と、問題文（正規化後）の重複は不可 |
+
+- 文字数は、絵文字などのサロゲートペアも1文字と数える
+- 値は前後の空白も含めて、受け取ったまま保存する
+- `author_id` はリクエストから受け取らない。`agentQuizCreate.ts` の定数 `AGENT_QUIZ_AUTHOR_ID` を使い、登録のたびにそのユーザーが削除されていない `admin` かを確かめる。違えば500にして登録しない
+
+問題文の正規化は、前後の空白を除き、連続する空白・改行（全角スペースを含む）を半角スペース1つにする。既存問題との比較では、同じカテゴリーの論理削除されていない問題と比べる。
+
+登録処理の順番:
+
+1. カテゴリーの存在（論理削除済みは存在しない扱い）、タグの存在、`author_id` を確かめる
+2. 同じ接続で `GET_LOCK('agent_quiz_create', 10)` を取る。10秒で取れなければ503
+3. 対策A: slugが同じ既存の問題を、削除済みの行も含めて探し、内容を比べる。比べるのはカテゴリー、問題文、解説、選択肢（順序・`text`・`is_correct`）、タグの集合で、保存されている値と完全に一致するか（正規化しない）で判定する
+4. 問題文の重複を確かめる
+5. 1日の上限を確かめる（下の「1日の上限」）
+6. 1つのトランザクションで全問の問題・選択肢・タグの紐づけをINSERTし、コミットする
+7. `RELEASE_LOCK` する（失敗した場合も含めて必ず実行する。失敗した接続はプールに戻さず破棄する）
+
+- 対策B: INSERTでMySQLの1062が起きたとき、キー名が `quiz.slug` の一意キー（`IDX_80e0595aa5572aca26e681ee1e`）なら、登録せずに3と同じ判定をやり直して返す。管理画面など、ロックを通らない登録と競合した場合に起きる。それ以外の1062は500
+- 対策C: レスポンスは、トランザクションの中で得た `insertId` から作る。コミットした後に読み直さない
+
+1日の上限:
+
+- 直近24時間に登録できるのは100問まで（`agentQuizCreateRules.ts` の定数 `AGENT_QUIZ_DAILY_LIMIT`）
+- 数えるのは、`quiz` テーブルで `author_id` が `AGENT_QUIZ_AUTHOR_ID` かつ `created_at >= NOW() - INTERVAL 24 HOUR` の行
+  - 論理削除済みの行も数える。削除しても枠は戻らない
+  - 管理画面から運営者が手で登録した問題も同じ `author_id` なので、この枠に含まれる
+  - 時刻はアプリではなくDBの `NOW()` を基準にする。アプリとDBの時計のずれを避けるため
+- 「直近24時間の件数 + 今回の件数」が上限を超えたら、1問も登録せずに429を返す。一部だけ登録することはしない
+- 判定はロックの中で、slugの衝突（対策A）と問題文の重複を確かめた後、INSERTの前に行う。そのため、全問が登録済みで同じ内容の再送（`already_created`）は上限に関係なく200を返し、枠を使わない
+- 管理画面からの登録はロックを通らないので、判定とINSERTの間に手で登録されると、上限をわずかに超えることがある
+- `Retry-After` は付けない。いつ枠が空くかを正確に出せないため
+- `quiz.author_id` と `quiz.created_at` にはインデックスがないので、件数の取得は `quiz` テーブル全体を読む。問題数が増えて遅くなったら、インデックスの追加を検討する（スキーマの変更になる）
+
+レスポンス:
+
+| 結果 | 本文 |
+|---|---|
+| 201 登録した | `{ "status": "created", "quizzes": [{ "slug": "...", "id": 123 }] }` |
+| 200 登録済み | `{ "status": "already_created", "quizzes": [{ "slug": "...", "id": 123 }] }`。全問のslugが既存にあり、全問の内容が一致した。前回の送信が成功していたとみなす |
+| 409 slugの衝突 | `{ "error": "slug_conflict", "conflicts": [{ "slug": "...", "state": "same", "id": 123 }] }`。`state` は `same`（一致）・`different`（不一致）・`deleted`（削除済み）。衝突した問題だけが入る |
+| 409 問題文の重複 | `{ "error": "duplicate_question", "duplicates": [{ "slug": "...", "id": 45 }] }`。`id` は既存の問題のID |
+| 429 1日の上限 | `{ "error": "daily_limit_exceeded", "limit": 100, "used": 95, "requested": 10 }`。`used` は直近24時間に登録済みの件数、`requested` は今回の件数 |
+| 400 入力の誤り | `{ "error": "validation_failed", "errors": [{ "quiz_index": 0, "slug": "...", "field": "choices[1].is_correct", "message": "..." }] }`。`quiz_index` は何問目か（0始まり）。リクエスト全体の誤りなら `quiz_index` と `slug` は `null` |
+
+ステータスコード（上から順に判定する）:
+
+| コード | 条件 |
+|---|---|
+| 404 | `QUIZ_AGENT_TOKEN_SHA256` が未設定か不正（GETと同じ） |
+| 401 | トークンがない・一致しない（GETと同じ） |
+| 429 | 回数制限を超えた（`Too many requests`）。`Retry-After`（秒）を付ける |
+| 413 | 本文が512KBを超えた（`payload_too_large`） |
+| 400 | JSONとして読めない（`invalid_json`） |
+| 400 | 入力検証の誤り（`validation_failed`） |
+| 403 | 許可していないカテゴリー（`category_not_allowed`。本文に `allowed_categories` が付く） |
+| 404 | カテゴリーが存在しない（`category_not_found`） |
+| 400 | 存在しないタグ（`validation_failed`） |
+| 500 | `author_id` が削除されていない `admin` のユーザーでない |
+| 503 | ロックが10秒で取れない（`lock_timeout`） |
+| 200 / 409 | slugの衝突（対策A） |
+| 409 | 問題文の重複 |
+| 429 | 1日の上限を超える（`daily_limit_exceeded`。`Retry-After` は付けない） |
+| 409 | INSERT時の1062（対策B） |
+| 500 | DBエラーなど |
+| 201 | 登録した |
+
+回数制限は、GETとは別のカウンタで直近60秒間に10リクエストまで。数え方はGETと同じ。
+
+ログ（`console`）には、日時・件数・登録したクイズID・結果だけを1行のJSONで出す。1日の上限で拒否したときの結果は `daily_limit_exceeded`。`Authorization` ヘッダーと本文は出さない。DBエラーのときは、エラーの種類とメッセージだけを `console.error` に出す（mysql2のエラーが持つ、実行したSQLは出さない）。
+
+### `pnpm quiz:validate`
+
+```sh
+pnpm quiz:validate /tmp/aws-new.json
+```
+
+- 入力ファイルの形はAPIのリクエスト本文と同じで、各問題に `sources` を必須で足す。`sources` は1つ以上の `{ "url": "https://...", "checked_at": "YYYY-MM-DD" }`。手元の記録用で、送信時には取り除く（DBには保存しない）
+- 上の入力検証のうち、DBを見なくてできるもの（許可カテゴリーと、送信時の本文が512KB以下かどうかを含む）をすべて確かめる。検証はサーバーと同じ関数で行う
+- カテゴリーとタグがDBにあるか、既存の問題とslugや問題文が重複していないかは確かめない
+- エラーは問題ごとにまとめて表示し、1つでもあれば終了コード1
+- ネットワークに接続せず、トークンも読まない
+
+```json
+{
+  "category": "aws-basic",
+  "quizzes": [
+    {
+      "slug": "aws-asg-target-tracking",
+      "question": "問題文",
+      "choices": [
+        { "text": "選択肢A", "is_correct": false },
+        { "text": "選択肢B", "is_correct": true }
+      ],
+      "explanation": "解説",
+      "tags": ["ec2"],
+      "sources": [{ "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html", "checked_at": "2026-12-19" }]
+    }
+  ]
+}
+```
+
+### `pnpm quiz:add`
+
+```sh
+pnpm quiz:add /tmp/aws-new.json
+```
+
+- `quiz:validate` と同じ検証を通してから送る。エラーがあれば送らない
+- トークンと接続先の決め方は `quiz:list` と同じ（`.env.agent`、`QUIZ_AGENT_BASE_URL`）。トークンは表示しない
+- タイムアウトは70秒（ロック待ちの10秒と、InnoDBの行ロック待ちの既定50秒より長くする）
+
+結果の判定（対策E）:
+
+| 結果 | 動作 |
+|---|---|
+| 201・200 | 成功。slugとクイズIDを表示し、終了コード0 |
+| 409 | 本文を表示して終了コード1。送り直さない |
+| 429（本文が `daily_limit_exceeded`） | 1日の上限。上限・使用数・今回の件数を表示して終了コード1。送り直さない |
+| それ以外の4xx（回数制限の429を含む） | 本文を表示して終了コード1。送り直さない。回数制限の429は「1日の上限ではない」と分かる表示にする |
+| 通信エラー・タイムアウト・5xx（503を含む） | 結果が分からないので、3秒待って同じ本文を1回だけ送り直し、その結果を上と同じ表で判定する。2回目も結果が分からなければ、`pnpm quiz:list` で本番を確かめるよう表示して終了コード1 |
+
+- 201・200でも、本文の形が想定と違えば「結果が分からない」として扱う。登録済みなら、送り直しで200と既存のIDが返る
+
+送信の記録（対策F）: 送信のたびに（送り直しも含む）、リポジトリ直下の `.agent/quiz-add-history.jsonl` に1行追記する。`.agent/` は `.gitignore` で除外している。
+
+```json
+{"at":"2026-12-19T07:00:00.000Z","file":"/tmp/aws-new.json","base_url":"https://study.ntorelabo.com","attempt":1,"category":"aws-basic","slugs":["aws-asg-target-tracking"],"body_sha256":"...","status":201,"error":null,"quiz_ids":[123]}
+```
+
+- `body_sha256` は、送った本文（`sources` を除いたJSON文字列）のSHA-256
+- `status` はHTTPステータス。応答がなければ `null` で、`error` に `timeout` か `network` が入る
+- `quiz_ids` は200・201の本文から取る。409の本文にある既存の問題のIDは入れない（一括非公開で他の問題を消さないため）
+- `base_url` と `attempt`（何回目の送信か）は、手元のdevサーバーへの送信と本番への送信を区別するために足した
+- 書き込みに失敗したら、その1行を標準エラーに出し、終了コード1にする
+
+### 作成で未実装・未確認のもの
+
+- `AGENT_QUIZ_AUTHOR_ID` は `3` にしている。2026-12-19に本番DBで確かめた、削除されていない唯一の `admin` のユーザー。手元のDBでは管理者のIDが違う（`5` と `9`）ため、手元で登録を試すときは一時的に定数を書き換える。運営者のアカウントが変わったら、この定数も直す
+
+- 本番での動作確認
+- 手元では次を確かめた（2026-12-19）: 新規登録で201、同じ内容の再送で200、内容が違うslugの衝突と削除済みslugの衝突で409、空白だけが違う問題文の重複で409、文字列の `is_correct`・未知のタグ・許可外のカテゴリーで400・403、ロックが取れないときの503と1回だけの再送、回数制限の429、送信履歴の記録
+- 1日の上限（2026-12-19に実装）は、判定の純粋関数とCLIの表示をテストしただけで、手元のDBでの429はまだ確かめていない
+- 管理画面の一括非公開（対策I）、監査ログのDB化
+- 同時送信・途中失敗・削除済みslugとの衝突は、判定を純粋関数に切り出してテストした。DBを使った結合テストはない
+
 ## トークンの発行と設定
 
 発行と `.env` の編集は、エージェントではなく自分で行う。トークンの値は画面にもシェル履歴にも出さない。`.env.agent` をエディタで開いたり `cat` で表示したりもしない。
@@ -310,7 +509,7 @@ pnpm quiz:list --category aws-basic --out /tmp/aws.json
 ### 上限
 
 - 1回の件数（目安は50問）、JSONのバイト数、各フィールドの長さ、一覧取得のページサイズ、単位時間あたりのリクエスト数に上限を設ける
-- 1日の上限を設ける場合は、DBの `quiz.created_at` で数える。手動で登録した問題も含まれる
+- 1日の上限は、DBの `quiz.created_at` で数える。手動で登録した問題も含まれる（2026-12-19に実装。「実装済み: 作成」の「1日の上限」）
 
 ### 取り消し
 
@@ -349,5 +548,5 @@ pnpm quiz:list --category aws-basic --out /tmp/aws.json
   - 1回のリクエストを1つのトランザクションで確定させる
   - 必須の対策A・B・C・E・F・H
   - 同時送信、途中失敗、応答が届かなかった後の再送、削除済みslugとの衝突をテストする
-- **推奨**: 対策D・G・I、一括非公開の操作、1日の上限、監査ログ
+- **推奨**: 対策D・G・I、一括非公開の操作、1日の上限（実装済み）、監査ログ
 - **任意**: 端末ごとのトークン、読み取りと追加の権限分割、コンテナを作り直さずに失効させる仕組み、VPNなどによる接続元の制限
