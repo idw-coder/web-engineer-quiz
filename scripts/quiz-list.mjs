@@ -2,27 +2,25 @@
 //
 // 使い方: pnpm quiz:list --category <slug> [--out <file>]
 //
-// トークンは macOS のキーチェーンから読む。保存手順は docs/technical/agent-quiz-api.md。
-// トークンは標準出力にも標準エラーにも出さない。
-import { execFile } from 'node:child_process';
-import { writeFile } from 'node:fs/promises';
+// トークンはリポジトリ直下の .env.agent（環境変数 QUIZ_AGENT_ENV_FILE で変更可）から読む。
+// 作成手順は docs/technical/agent-quiz-api.md。
+// - .env.agent は .gitignore の .env* で除外済み
+// - Next.js が自動で読む名前（.env / .env.local / .env.<mode> / .env.<mode>.local）ではないので、
+//   トークンがサーバーの環境変数に入ることはない
+// トークンは標準出力にも標準エラーにも出さない。エラーメッセージにも値を含めない。
+import { open, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE_URL } from '../src/lib/site.ts';
 
-export const KEYCHAIN_SERVICE = 'web-engineer-quiz-agent';
-export const KEYCHAIN_ACCOUNT = 'quiz';
+export const TOKEN_KEY = 'QUIZ_AGENT_TOKEN';
+export const DEFAULT_ENV_FILE = fileURLToPath(new URL('../.env.agent', import.meta.url));
 export const PAGE_LIMIT = 100;
 const MAX_PAGES = 1000;
 
 const USAGE = 'Usage: pnpm quiz:list --category <slug> [--out <file>]';
 
-const KEYCHAIN_HELP = `キーチェーンからトークンを読めませんでした。
-次のコマンドを実行し、表示されたプロンプトにトークンを貼り付けて保存してください（値はコマンド引数に書かない）。
-
-  security add-generic-password -s ${KEYCHAIN_SERVICE} -a ${KEYCHAIN_ACCOUNT} -w
-
-詳しい手順: docs/technical/agent-quiz-api.md の「トークンの発行と設定」`;
+const DOCS_HINT = '詳しい手順: docs/technical/agent-quiz-api.md の「トークンの発行と設定」';
 
 export class CliError extends Error {
   constructor(message, { showUsage = false } = {}) {
@@ -167,36 +165,112 @@ export function mergePages(pages, fetchedAt) {
   return { category, fetched_at: fetchedAt, count: quizzes.length, quizzes };
 }
 
-function execFileAsync(file, args) {
-  return new Promise((resolve, reject) => {
-    execFile(file, args, { encoding: 'utf8' }, (error, stdout) => {
-      if (error) reject(error);
-      else resolve(stdout);
-    });
-  });
+function shellQuote(value) {
+  return `'${value.replaceAll("'", "'\\''")}'`;
 }
 
-/** キーチェーンからトークンを読む。シェルを経由せず security を直接実行する */
-export async function readTokenFromKeychain(run = execFileAsync) {
-  let stdout;
-  try {
-    stdout = await run('security', [
-      'find-generic-password',
-      '-s',
-      KEYCHAIN_SERVICE,
-      '-a',
-      KEYCHAIN_ACCOUNT,
-      '-w',
-    ]);
-  } catch {
-    throw new CliError(KEYCHAIN_HELP);
+/** トークンのファイルのパス。QUIZ_AGENT_ENV_FILE があればそれを、なければリポジトリ直下の .env.agent を使う */
+export function resolveEnvFilePath(env = process.env) {
+  return env.QUIZ_AGENT_ENV_FILE ? path.resolve(env.QUIZ_AGENT_ENV_FILE) : DEFAULT_ENV_FILE;
+}
+
+/**
+ * .env.agent の内容からトークンを取り出す。不正なら CliError を投げる（メッセージに値は含めない）。
+ * 書式は QUIZ_AGENT_TOKEN=qz_... の1行。空行、# で始まる行、ほかのキーの行は無視する。
+ */
+export function parseTokenFile(text) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
+  const found = [];
+
+  for (const [index, line] of lines.entries()) {
+    const trimmed = line.trim();
+    if (trimmed === '' || trimmed.startsWith('#')) continue;
+
+    const eq = line.indexOf('=');
+    if (eq < 0) continue;
+    const rawKey = line.slice(0, eq);
+    if (rawKey.trim().replace(/^export\s+/, '') !== TOKEN_KEY) continue;
+
+    if (rawKey !== TOKEN_KEY) {
+      throw new CliError(
+        `${index + 1}行目: ${TOKEN_KEY}=qz_... の形で書いてください（行頭の export や、= の前後の空白は使えません）`,
+      );
+    }
+    found.push({ lineNumber: index + 1, value: line.slice(eq + 1) });
   }
 
-  const token = String(stdout).replace(/\n$/, '');
-  if (!/^[\x21-\x7e]+$/.test(token)) {
-    throw new CliError(`キーチェーンのトークンが空か、空白・改行などを含んでいます。\n\n${KEYCHAIN_HELP}`);
+  if (found.length === 0) {
+    throw new CliError(`${TOKEN_KEY} がありません。${TOKEN_KEY}=qz_... の1行を書いてください`);
   }
-  return token;
+  if (found.length > 1) {
+    const lineNumbers = found.map((entry) => entry.lineNumber).join('・');
+    throw new CliError(`${TOKEN_KEY} が複数あります（${lineNumbers}行目）。1行だけにしてください`);
+  }
+
+  const { lineNumber, value } = found[0];
+  if (value.startsWith('"') || value.startsWith("'")) {
+    throw new CliError(`${lineNumber}行目: ${TOKEN_KEY} の値を引用符で囲まないでください`);
+  }
+  if (!/^[\x21-\x7e]+$/.test(value)) {
+    throw new CliError(`${lineNumber}行目: ${TOKEN_KEY} の値が空か、空白・改行などを含んでいます`);
+  }
+  if (!value.startsWith('qz_')) {
+    throw new CliError(`${lineNumber}行目: ${TOKEN_KEY} の値が qz_ で始まっていません`);
+  }
+  return value;
+}
+
+/** ファイルの権限が所有者だけに限られている（グループとその他の権限ビットがすべて0）なら true */
+export function isPrivateFileMode(mode) {
+  return (mode & 0o077) === 0;
+}
+
+async function loadFile(filePath) {
+  const handle = await open(filePath, 'r');
+  try {
+    const stats = await handle.stat();
+    if (!stats.isFile()) {
+      throw Object.assign(new Error('通常のファイルではありません'), { code: 'ENOTFILE' });
+    }
+    return { mode: stats.mode, text: await handle.readFile('utf8') };
+  } finally {
+    await handle.close();
+  }
+}
+
+/**
+ * トークンのファイルを読み、権限と内容を確認してトークンを返す。
+ * load は { mode, text } を返す関数で、テストでは差し替える
+ */
+export async function readTokenFile(filePath = resolveEnvFilePath(), load = loadFile) {
+  let file;
+  try {
+    file = await load(filePath);
+  } catch (error) {
+    const code = typeof error?.code === 'string' ? `（${error.code}）` : '';
+    throw new CliError(`トークンのファイルを読めませんでした${code}: ${filePath}
+新しく発行するときは、次のコマンドで作成し、ハッシュ値を本番の .env に設定してください（値は画面に出ない）。
+
+  (umask 077; printf '${TOKEN_KEY}=qz_%s\\n' "$(openssl rand -hex 32)" > ${shellQuote(filePath)})
+
+${DOCS_HINT}`);
+  }
+
+  if (!isPrivateFileMode(file.mode)) {
+    const mode = (file.mode & 0o777).toString(8).padStart(3, '0');
+    throw new CliError(`${filePath} の権限（${mode}）では所有者以外もアクセスできます。次のコマンドで所有者だけが読み書きできるようにしてください。
+
+  chmod 600 ${shellQuote(filePath)}`);
+  }
+
+  try {
+    return parseTokenFile(file.text);
+  } catch (error) {
+    if (error instanceof CliError) {
+      throw new CliError(`${filePath}: ${error.message}\n\n${DOCS_HINT}`);
+    }
+    throw error;
+  }
 }
 
 async function fetchPage(url, token, fetchImpl) {
@@ -274,7 +348,7 @@ async function main() {
   }
 
   const baseUrl = resolveBaseUrl(process.env.QUIZ_AGENT_BASE_URL || SITE_URL);
-  const token = await readTokenFromKeychain();
+  const token = await readTokenFile();
   const pages = await fetchAllPages({ baseUrl, category: options.category, token });
   const result = mergePages(pages, new Date().toISOString());
   const output = `${JSON.stringify(result, null, 2)}\n`;

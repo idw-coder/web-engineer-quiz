@@ -30,6 +30,11 @@
 - 記事中の外部URLを `curl -s -o /dev/null -w "%{http_code}" -L <url>` で全件200確認
 - 内部リンクの参照先ファイルが実在するかの確認
 
+## 秘密情報のファイル
+
+- **`.env.agent`（エージェント用APIのトークン）と `.env.local` は読まない。** `cat`・エディタ・検索ツールなどで開かず、内容を出力もしない。読んだ内容は利用中のAIサービスに送られるため
+- `pnpm quiz:list` の実行はよい。トークンはこのコマンドが読み、画面には出さない
+
 ## コンテンツ（content/books）を書くとき
 
 - 仕様と執筆ルールは [docs/books/guide.md](docs/books/guide.md)。改善タスクの指示書は [docs/books/delegation-prompts.md](docs/books/delegation-prompts.md)

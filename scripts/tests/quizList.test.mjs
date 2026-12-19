@@ -1,15 +1,24 @@
 // 実行: pnpm test（node --test scripts/tests/*.test.mjs）
-// キーチェーンと本番APIには接続しない。security の実行と fetch は差し替える
+// 本番APIには接続しない。fetch は差し替える
+// リポジトリ直下の .env.agent は読まない。ファイルを使うテストは一時ディレクトリで行う
 import assert from 'node:assert/strict';
+import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import {
   CliError,
+  DEFAULT_ENV_FILE,
   buildPageUrl,
   fetchAllPages,
+  isPrivateFileMode,
   mergePages,
   parseArgs,
-  readTokenFromKeychain,
+  parseTokenFile,
+  readTokenFile,
   resolveBaseUrl,
+  resolveEnvFilePath,
 } from '../quiz-list.mjs';
 
 const token = `qz_${'ab'.repeat(32)}`;
@@ -166,22 +175,102 @@ test('取得: 同じ next_cursor が繰り返されたら止める', async () =>
   );
 });
 
-test('キーチェーン: security を引数配列で呼び、末尾の改行を除く', async () => {
-  let called;
-  const run = async (file, args) => {
-    called = { file, args };
-    return `${token}\n`;
-  };
-  assert.equal(await readTokenFromKeychain(run), token);
-  assert.equal(called.file, 'security');
-  assert.deepEqual(called.args, ['find-generic-password', '-s', 'web-engineer-quiz-agent', '-a', 'quiz', '-w']);
+/** CliError で、メッセージにトークンの値を含まず、pattern に一致することを確かめる */
+const rejectsWithoutToken = (pattern) => (error) =>
+  error instanceof CliError && pattern.test(error.message) && !error.message.includes(token);
+
+test('ファイルのパス: 既定はリポジトリ直下の .env.agent、QUIZ_AGENT_ENV_FILE があればそれを使う', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  assert.equal(DEFAULT_ENV_FILE, path.join(repoRoot, '.env.agent'));
+  assert.equal(resolveEnvFilePath({}), DEFAULT_ENV_FILE);
+  assert.equal(resolveEnvFilePath({ QUIZ_AGENT_ENV_FILE: '' }), DEFAULT_ENV_FILE);
+  assert.equal(resolveEnvFilePath({ QUIZ_AGENT_ENV_FILE: '/tmp/x.env' }), '/tmp/x.env');
 });
 
-test('キーチェーン: 読めない・空のときは保存手順を案内する', async () => {
+test('解析: QUIZ_AGENT_TOKEN の1行を読む', () => {
+  assert.equal(parseTokenFile(`QUIZ_AGENT_TOKEN=${token}\n`), token);
+  assert.equal(parseTokenFile(`QUIZ_AGENT_TOKEN=${token}`), token);
+  assert.equal(parseTokenFile(`QUIZ_AGENT_TOKEN=${token}\r\n`), token);
+});
+
+test('解析: コメント・空行・ほかのキーは無視する', () => {
+  const text = `# エージェント用APIのトークン\n\n  # インデントしたコメント\nOTHER_KEY=value\nQUIZ_AGENT_TOKEN=${token}\n\n`;
+  assert.equal(parseTokenFile(text), token);
+  assert.equal(parseTokenFile(`# QUIZ_AGENT_TOKEN=qz_old\nQUIZ_AGENT_TOKEN=${token}\n`), token);
+});
+
+test('解析: キーがなければエラー', () => {
+  for (const text of ['', '# コメントだけ\n', 'OTHER_KEY=value\n', `${token}\n`]) {
+    assert.throws(() => parseTokenFile(text), rejectsWithoutToken(/QUIZ_AGENT_TOKEN がありません/), JSON.stringify(text));
+  }
+});
+
+test('解析: QUIZ_AGENT_TOKEN が複数あればエラー', () => {
+  assert.throws(
+    () => parseTokenFile(`QUIZ_AGENT_TOKEN=${token}\nQUIZ_AGENT_TOKEN=${token}\n`),
+    rejectsWithoutToken(/複数/),
+  );
+});
+
+test('解析: 値が qz_ で始まらなければエラー', () => {
+  assert.throws(() => parseTokenFile(`QUIZ_AGENT_TOKEN=${'ab'.repeat(32)}\n`), rejectsWithoutToken(/qz_ で始まっていません/));
+});
+
+test('解析: 値が空、または空白などを含めばエラー', () => {
+  for (const value of ['', ` ${token}`, `${token} `, `${token}\t`, `${token} # コメント`, `qz_あ`]) {
+    assert.throws(() => parseTokenFile(`QUIZ_AGENT_TOKEN=${value}\n`), rejectsWithoutToken(/空白・改行/), JSON.stringify(value));
+  }
+});
+
+test('解析: 引用符・export・= の前後の空白は分かるエラーにする', () => {
+  assert.throws(() => parseTokenFile(`QUIZ_AGENT_TOKEN="${token}"\n`), rejectsWithoutToken(/引用符/));
+  assert.throws(() => parseTokenFile(`QUIZ_AGENT_TOKEN='${token}'\n`), rejectsWithoutToken(/引用符/));
+  assert.throws(() => parseTokenFile(`export QUIZ_AGENT_TOKEN=${token}\n`), rejectsWithoutToken(/export/));
+  assert.throws(() => parseTokenFile(`QUIZ_AGENT_TOKEN = ${token}\n`), rejectsWithoutToken(/空白は使えません/));
+});
+
+test('権限: 所有者だけなら可、グループやその他に権限があれば不可', () => {
+  assert.equal(isPrivateFileMode(0o100600), true);
+  assert.equal(isPrivateFileMode(0o400), true);
+  assert.equal(isPrivateFileMode(0o100644), false);
+  assert.equal(isPrivateFileMode(0o640), false);
+  assert.equal(isPrivateFileMode(0o604), false);
+});
+
+test('読み込み: 読み取りを差し替えて、権限と内容を確認する', async () => {
+  const load = (mode, text) => async () => ({ mode, text });
+  assert.equal(await readTokenFile('/x/.env.agent', load(0o100600, `QUIZ_AGENT_TOKEN=${token}\n`)), token);
+  await assert.rejects(
+    readTokenFile('/x/.env.agent', load(0o100644, `QUIZ_AGENT_TOKEN=${token}\n`)),
+    rejectsWithoutToken(/chmod 600 '\/x\/\.env\.agent'/),
+  );
+  await assert.rejects(
+    readTokenFile('/x/.env.agent', load(0o100600, `QUIZ_AGENT_TOKEN=${token} \n`)),
+    rejectsWithoutToken(/\/x\/\.env\.agent: 1行目/),
+  );
+});
+
+test('読み込み: 読めないときは作成手順を案内する', async () => {
   const fail = async () => {
-    throw new Error('The specified item could not be found in the keychain.');
+    throw Object.assign(new Error('no such file'), { code: 'ENOENT' });
   };
-  await assert.rejects(readTokenFromKeychain(fail), /security add-generic-password/);
-  await assert.rejects(readTokenFromKeychain(async () => '\n'), /security add-generic-password/);
-  await assert.rejects(readTokenFromKeychain(async () => `${token} \n`), CliError);
+  await assert.rejects(readTokenFile('/x/.env.agent', fail), rejectsWithoutToken(/ENOENT[\s\S]*umask 077/));
+});
+
+test('読み込み: 一時ディレクトリの実ファイルで権限を確かめる', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'quiz-list-test-'));
+  try {
+    const file = path.join(dir, '.env.agent');
+    await writeFile(file, `QUIZ_AGENT_TOKEN=${token}\n`, { mode: 0o600 });
+    await chmod(file, 0o600);
+    assert.equal(await readTokenFile(file), token);
+
+    await chmod(file, 0o644);
+    await assert.rejects(readTokenFile(file), rejectsWithoutToken(/chmod 600/));
+
+    await assert.rejects(readTokenFile(path.join(dir, 'missing')), rejectsWithoutToken(/ENOENT/));
+    await assert.rejects(readTokenFile(dir), rejectsWithoutToken(/ENOTFILE/));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
