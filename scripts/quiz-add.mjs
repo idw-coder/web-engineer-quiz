@@ -3,6 +3,7 @@
 // 使い方: pnpm quiz:add <file>
 //
 // - 検証は quiz:validate と同じ。1つでもエラーがあれば送らない
+// - 送信の前に、quiz:check-sources と同じ出典の確認を必ず行う。1件でもエラーがあれば送らない（省略するオプションはない）
 // - 結果が分からないとき（通信エラー・タイムアウト・5xx）だけ、同じ本文を1回だけ送り直す。
 //   サーバーは同じ slug・同じ内容の問題がすべて登録済みなら 200 で既存のIDを返すので、二重登録にはならない
 // - 409 は送り直さない。slug を変えて送り直すと、同じ問題が別の slug で二重に登録される
@@ -22,7 +23,7 @@ import {
   resolveBaseUrl,
   runCli,
 } from './lib/quiz-agent.mjs';
-import { loadAndValidateQuizFile } from './lib/quiz-file.mjs';
+import { checkSourcesOfFile, formatSourceCheck } from './lib/quiz-sources.mjs';
 
 /** サーバーのロック待ち（GET_LOCK 10秒）や InnoDB の行ロック待ち（既定50秒）より長くする */
 export const REQUEST_TIMEOUT_MS = 70_000;
@@ -229,28 +230,45 @@ export function sha256Hex(text) {
   return createHash('sha256').update(text, 'utf8').digest('hex');
 }
 
-async function main() {
-  const options = parseFileArgs(process.argv.slice(2));
-  if (options.help) {
-    console.log(USAGE);
-    return;
+/**
+ * ファイルを検証し、出典を確かめてから送信する。終了コードを返す。
+ * 出典の確認で1件でもエラーがあれば、トークンを読まず、送信もしない。
+ * 引数の関数はテストで差し替える（sourceFetch は出典の取得、apiFetch は本番APIへの送信）
+ */
+export async function runAdd(
+  filePath,
+  {
+    env = process.env,
+    sourceFetch = fetch,
+    apiFetch = fetch,
+    readToken = () => readTokenFile(),
+    historyFile = HISTORY_FILE,
+    sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    today,
+    out = console.log,
+    err = console.error,
+  } = {},
+) {
+  const file = path.resolve(filePath);
+  const baseUrl = resolveBaseUrl(env.QUIZ_AGENT_BASE_URL || SITE_URL);
+  const { body, result: sourceCheck } = await checkSourcesOfFile(file, { fetchImpl: sourceFetch, today });
+  for (const line of formatSourceCheck(sourceCheck)) err(line);
+  if (sourceCheck.errorCount > 0) {
+    err('出典の確認でエラーがあるため、送信しませんでした。出典を直し、pnpm quiz:check-sources で確かめてから実行してください。');
+    return 1;
   }
 
-  const file = path.resolve(options.file);
-  const body = await loadAndValidateQuizFile(file);
-  const baseUrl = resolveBaseUrl(process.env.QUIZ_AGENT_BASE_URL || SITE_URL);
-  const token = await readTokenFile();
-
+  const token = await readToken();
   const bodyText = JSON.stringify(body);
   const bodySha256 = sha256Hex(bodyText);
   const slugs = body.quizzes.map((quiz) => quiz.slug);
   const url = new URL('/api/agent/quizzes', baseUrl).toString();
   let historyFailed = false;
 
-  console.error(`${baseUrl} に ${slugs.length}問を送ります（category=${body.category}）`);
+  err(`${baseUrl} に ${slugs.length}問を送ります（category=${body.category}）`);
 
   const result = await submitWithRetry({
-    send: () => sendOnce({ url, token, bodyText }),
+    send: () => sendOnce({ url, token, bodyText, fetchImpl: apiFetch }),
     record: async (attempt, attemptNumber) => {
       const entry = buildHistoryEntry({
         at: new Date().toISOString(),
@@ -263,23 +281,32 @@ async function main() {
         attempt,
       });
       try {
-        await appendHistory(entry);
+        await appendHistory(entry, historyFile);
       } catch (error) {
         historyFailed = true;
-        console.error(`送信履歴を ${HISTORY_FILE} に書けませんでした（${error?.code ?? error?.message}）。次の1行を手で残してください。`);
-        console.error(JSON.stringify(entry));
+        err(`送信履歴を ${historyFile} に書けませんでした（${error?.code ?? error?.message}）。次の1行を手で残してください。`);
+        err(JSON.stringify(entry));
       }
     },
-    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    sleep,
     onRetry: (attempt) => {
-      console.error(`1回目の結果が分かりません（${describeAttempt(attempt)}）。同じ内容をもう1回だけ送ります`);
+      err(`1回目の結果が分かりません（${describeAttempt(attempt)}）。同じ内容をもう1回だけ送ります`);
     },
   });
 
   const summary = summarizeResult(result, { category: body.category });
-  for (const line of summary.stdout) console.log(line);
-  for (const line of summary.stderr) console.error(line);
-  process.exitCode = summary.exitCode !== 0 || historyFailed ? 1 : 0;
+  for (const line of summary.stdout) out(line);
+  for (const line of summary.stderr) err(line);
+  return summary.exitCode !== 0 || historyFailed ? 1 : 0;
+}
+
+async function main() {
+  const options = parseFileArgs(process.argv.slice(2));
+  if (options.help) {
+    console.log(USAGE);
+    return;
+  }
+  process.exitCode = await runAdd(options.file);
 }
 
 if (isDirectRun(import.meta.url)) {

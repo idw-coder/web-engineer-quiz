@@ -1,8 +1,8 @@
 // 実行: pnpm test（node --test scripts/tests/*.test.mjs）
-// 本番APIには接続しない。fetch は差し替える
+// 本番APIにも出典のページにも接続しない。fetch は差し替える
 // リポジトリ直下の .env.agent と .agent/ は使わない。ファイルを使うテストは一時ディレクトリで行う
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +15,7 @@ import {
   appendHistory,
   buildHistoryEntry,
   classifyResponse,
+  runAdd,
   sendOnce,
   sha256Hex,
   submitWithRetry,
@@ -23,6 +24,17 @@ import {
 
 const token = `qz_${'ab'.repeat(32)}`;
 const url = 'https://example.com/api/agent/quizzes';
+
+const TODAY = '2026-12-19';
+const QUOTE = 'A target tracking scaling policy keeps a metric close to the target value.';
+
+const source = (overrides = {}) => ({
+  url: 'https://docs.aws.amazon.com/autoscaling/',
+  checked_at: TODAY,
+  quote: QUOTE,
+  supports: ['choices[0]', 'choices[1]', 'explanation'],
+  ...overrides,
+});
 
 const fileQuiz = (overrides = {}) => ({
   slug: 'aws-asg-target-tracking',
@@ -33,13 +45,15 @@ const fileQuiz = (overrides = {}) => ({
   ],
   explanation: '解説',
   tags: ['ec2'],
-  sources: [{ url: 'https://docs.aws.amazon.com/autoscaling/', checked_at: '2026-12-19' }],
+  sources: [source()],
   ...overrides,
 });
 
 const fileBody = (quizzes = [fileQuiz()], overrides = {}) => ({ category: 'aws-basic', quizzes, ...overrides });
 
 const without = (object, key) => Object.fromEntries(Object.entries(object).filter(([k]) => k !== key));
+
+const validate = (raw) => validateQuizFile(raw, { today: TODAY });
 
 test('引数: ファイルを1つだけ受け取る', () => {
   assert.deepEqual(parseFileArgs(['a.json']), { file: 'a.json', help: false });
@@ -50,32 +64,150 @@ test('引数: ファイルを1つだけ受け取る', () => {
   assert.throws(() => parseFileArgs(['--category', 'a.json']), CliError);
 });
 
-test('sources: 1つ以上の https URL と YYYY-MM-DD の確認日が必要', () => {
-  assert.deepEqual(validateSources([{ url: 'https://docs.aws.amazon.com/', checked_at: '2026-02-28' }]), []);
-  assert.deepEqual(validateSources(undefined).map((e) => e.field), ['sources']);
-  assert.deepEqual(validateSources([]).map((e) => e.field), ['sources']);
-  assert.deepEqual(validateSources('https://x').map((e) => e.field), ['sources']);
-  assert.deepEqual(validateSources(['https://x']).map((e) => e.field), ['sources[0]']);
-  assert.deepEqual(
-    validateSources([{ url: 'http://docs.aws.amazon.com/', checked_at: '2026-12-19' }]).map((e) => e.field),
-    ['sources[0].url'],
-  );
-  assert.deepEqual(validateSources([{ url: 'not a url', checked_at: '2026-12-19' }]).map((e) => e.field), ['sources[0].url']);
+/** 選択肢2つの問題として sources を検証し、エラーの field の一覧を返す */
+const sourceErrorFields = (sources, choiceCount = 2) =>
+  validateSources(sources, { choiceCount, today: TODAY }).map((e) => e.field);
+
+test('sources: 1つ以上の配列で、要素はオブジェクト', () => {
+  assert.deepEqual(sourceErrorFields([source()]), []);
+  assert.deepEqual(sourceErrorFields(undefined), ['sources']);
+  assert.deepEqual(sourceErrorFields([]), ['sources']);
+  assert.deepEqual(sourceErrorFields('https://x'), ['sources']);
+  assert.deepEqual(sourceErrorFields(['https://x']), ['sources[0]', 'sources', 'sources', 'sources']);
+});
+
+test('sources: url は https だけで、自サイト・手元・このリポジトリは不可', () => {
+  for (const url of [
+    'https://docs.aws.amazon.com/autoscaling/',
+    'https://github.com/aws/aws-cli',
+    'https://github.com/idw-coder/other-repo',
+  ]) {
+    assert.deepEqual(sourceErrorFields([source({ url })]), [], url);
+  }
+  for (const url of [
+    'http://docs.aws.amazon.com/',
+    'not a url',
+    'ftp://docs.aws.amazon.com/',
+    'https://study.ntorelabo.com/books/aws',
+    'https://STUDY.ntorelabo.com./',
+    'https://localhost:3000/quiz',
+    'https://127.0.0.1/',
+    'https://github.com/idw-coder/web-engineer-quiz',
+    'https://github.com/idw-coder/web-engineer-quiz/blob/main/content/books/aws/x.mdx',
+    'https://github.com/idw-coder/web-engineer-quiz-infra',
+    'https://github.com/IDW-Coder/Web-Engineer-Quiz',
+    'https://www.github.com/idw-coder/web-engineer-quiz',
+    123,
+  ]) {
+    assert.deepEqual(sourceErrorFields([source({ url })]), ['sources[0].url'], String(url));
+  }
+  const [error] = validateSources([source({ url: 'https://study.ntorelabo.com/' })], { choiceCount: 2, today: TODAY });
+  assert.match(error.message, /出典にできません/);
+});
+
+test('sources: checked_at は YYYY-MM-DD で、未来と30日より前は不可', () => {
+  for (const checked_at of ['2026-12-19', '2026-12-01', '2026-11-19']) {
+    assert.deepEqual(sourceErrorFields([source({ checked_at })]), [], checked_at);
+  }
   for (const checked_at of ['2026-2-1', '2026/12/19', '2026-02-30', '2026-13-01', '', 20261219]) {
+    assert.deepEqual(sourceErrorFields([source({ checked_at })]), ['sources[0].checked_at'], String(checked_at));
+  }
+
+  const future = validateSources([source({ checked_at: '2026-12-20' })], { choiceCount: 2, today: TODAY });
+  assert.deepEqual(future.map((e) => e.field), ['sources[0].checked_at']);
+  assert.match(future[0].message, /future/);
+
+  const old = validateSources([source({ checked_at: '2026-11-18' })], { choiceCount: 2, today: TODAY });
+  assert.deepEqual(old.map((e) => e.field), ['sources[0].checked_at']);
+  assert.match(old[0].message, /30 days/);
+
+  // 年をまたいでも日数で数える
+  assert.deepEqual(validateSources([source({ checked_at: '2026-12-02' })], { choiceCount: 2, today: '2027-01-01' }), []);
+  assert.equal(validateSources([source({ checked_at: '2026-12-01' })], { choiceCount: 2, today: '2027-01-01' }).length, 1);
+});
+
+test('sources: quote は空白をまとめて20〜1000文字、空白だけは不可', () => {
+  assert.deepEqual(sourceErrorFields([source({ quote: 'あ'.repeat(20) })]), []);
+  assert.deepEqual(sourceErrorFields([source({ quote: 'a'.repeat(1000) })]), []);
+  assert.deepEqual(sourceErrorFields([source({ quote: '𠮷'.repeat(20) })]), []);
+  for (const quote of [
+    'あ'.repeat(19),
+    `  ${'あ'.repeat(19)}  \n`,
+    'a'.repeat(1001),
+    '   \n\t ',
+    '',
+    undefined,
+    ['a'.repeat(20)],
+  ]) {
+    assert.deepEqual(sourceErrorFields([source({ quote })]), ['sources[0].quote'], JSON.stringify(quote));
+  }
+});
+
+test('sources: supports は choices[i] か explanation で、重複不可', () => {
+  assert.deepEqual(
+    sourceErrorFields([source({ supports: ['explanation', 'choices[1]', 'choices[0]', 'choices[2]'] })], 3),
+    [],
+  );
+  assert.deepEqual(sourceErrorFields([source({ supports: [] })]), [
+    'sources[0].supports',
+    'sources',
+    'sources',
+    'sources',
+  ]);
+  assert.deepEqual(sourceErrorFields([source({ supports: 'explanation' })]), [
+    'sources[0].supports',
+    'sources',
+    'sources',
+    'sources',
+  ]);
+  for (const value of ['choices[2]', 'choices[-1]', 'choices[01]', 'choices[ 0]', 'choices.0', 'question', 'Explanation', 0]) {
     assert.deepEqual(
-      validateSources([{ url: 'https://x.example/', checked_at }]).map((e) => e.field),
-      ['sources[0].checked_at'],
-      String(checked_at),
+      sourceErrorFields([source({ supports: ['choices[0]', 'choices[1]', 'explanation', value] })]),
+      ['sources[0].supports[3]'],
+      String(value),
     );
   }
+  const duplicate = validateSources([source({ supports: ['choices[0]', 'choices[1]', 'explanation', 'choices[0]'] })], {
+    choiceCount: 2,
+    today: TODAY,
+  });
+  assert.deepEqual(duplicate.map((e) => e.field), ['sources[0].supports[3]']);
+  assert.match(duplicate[0].message, /duplicate/);
+});
+
+test('sources: すべての選択肢と解説が、いずれかの source の supports に入っている', () => {
+  const split = [
+    source({ supports: ['choices[1]', 'explanation'] }),
+    source({ url: 'https://docs.aws.amazon.com/other/', supports: ['choices[0]', 'choices[2]'] }),
+  ];
+  assert.deepEqual(sourceErrorFields(split, 3), []);
+
+  const missingChoice = validateSources([source({ supports: ['choices[0]', 'explanation'] })], {
+    choiceCount: 3,
+    today: TODAY,
+  });
   assert.deepEqual(
-    validateSources([{ url: 'https://x.example/', checked_at: '2026-12-19', title: 'x' }]).map((e) => e.field),
-    ['sources[0].title'],
+    missingChoice.map((e) => [e.field, e.message.split('（')[0]]),
+    [
+      ['sources', 'choices[1] の根拠がありません'],
+      ['sources', 'choices[2] の根拠がありません'],
+    ],
   );
+
+  const missingExplanation = validateSources([source({ supports: ['choices[0]', 'choices[1]'] })], {
+    choiceCount: 2,
+    today: TODAY,
+  });
+  assert.deepEqual(missingExplanation.map((e) => e.message.split('（')[0]), ['explanation の根拠がありません']);
+});
+
+test('sources: 未知のプロパティは不可', () => {
+  assert.deepEqual(sourceErrorFields([source({ title: 'x' })]), ['sources[0].title']);
+  assert.deepEqual(sourceErrorFields([{ ...source(), note: '' }]), ['sources[0].note']);
 });
 
 test('ファイル検証: 正しければ sources を取り除いた送信用の本文を返す', () => {
-  const { errors, body } = validateQuizFile(fileBody());
+  const { errors, body } = validate(fileBody());
   assert.deepEqual(errors, []);
   assert.deepEqual(body, { category: 'aws-basic', quizzes: [without(fileQuiz(), 'sources')] });
   assert.equal(JSON.stringify(body).includes('sources'), false);
@@ -83,15 +215,32 @@ test('ファイル検証: 正しければ sources を取り除いた送信用の
 
 test('ファイル検証: sources がない問題はエラーにし、本文は返さない', () => {
   const second = { ...without(fileQuiz(), 'sources'), slug: 'aws-b', question: '別' };
-  const { errors, body } = validateQuizFile(fileBody([fileQuiz(), second]));
+  const { errors, body } = validate(fileBody([fileQuiz(), second]));
   assert.equal(body, null);
   assert.deepEqual(errors, [
-    { quiz_index: 1, slug: 'aws-b', field: 'sources', message: 'is required (出典の公式ドキュメントURLと確認日)' },
+    { quiz_index: 1, slug: 'aws-b', field: 'sources', message: 'is required (出典の url・checked_at・quote・supports)' },
   ]);
 });
 
+test('ファイル検証: 選択肢の数は問題ごとに数え、根拠のない選択肢をエラーにする', () => {
+  const threeChoices = fileQuiz({
+    slug: 'aws-b',
+    question: '別',
+    choices: [
+      { text: 'A', is_correct: false },
+      { text: 'B', is_correct: true },
+      { text: 'C', is_correct: false },
+    ],
+  });
+  const { errors } = validate(fileBody([fileQuiz(), threeChoices]));
+  assert.deepEqual(
+    errors.map((e) => [e.quiz_index, e.field, e.message.split('（')[0]]),
+    [[1, 'sources', 'choices[2] の根拠がありません']],
+  );
+});
+
 test('ファイル検証: サーバーと同じ検証と、許可カテゴリーを確かめる', () => {
-  const { errors } = validateQuizFile(
+  const { errors } = validate(
     fileBody([fileQuiz({ choices: [{ text: 'A', is_correct: 'false' }, { text: 'B', is_correct: true }] })], {
       category: 'docker',
     }),
@@ -106,7 +255,7 @@ test('ファイル検証: サーバーと同じ検証と、許可カテゴリー
 });
 
 test('ファイル検証: エラーは何問目の順に並び、問題ごとにまとめて表示する', () => {
-  const { errors } = validateQuizFile(
+  const { errors } = validate(
     fileBody([fileQuiz({ sources: [] }), fileQuiz({ slug: 'aws-b', question: ' ', sources: undefined })], { extra: 1 }),
   );
   assert.deepEqual(
@@ -129,7 +278,7 @@ test('ファイル検証: 送信時の本文が 512KB を超えたらエラー',
   const quizzes = Array.from({ length: 20 }, (_, i) =>
     fileQuiz({ slug: `aws-q-${i}`, question: `問題${i}`, explanation: long }),
   );
-  const { errors } = validateQuizFile(fileBody(quizzes));
+  const { errors } = validate(fileBody(quizzes));
   assert.equal(errors.length, 1);
   assert.match(errors[0].message, /max 524288/);
 });
@@ -396,6 +545,98 @@ test('履歴: ディレクトリを作り、1行ずつ追記する', async () =>
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+/** 一時ディレクトリに入力ファイルを置き、出典の取得と送信を差し替えて runAdd を実行する */
+async function runAddWith(raw, sourceFetch) {
+  const dir = await mkdtemp(path.join(tmpdir(), 'quiz-add-run-'));
+  const file = path.join(dir, 'quizzes.json');
+  const historyFile = path.join(dir, 'history.jsonl');
+  await writeFile(file, JSON.stringify(raw), 'utf8');
+
+  const calls = { source: [], api: [], token: 0 };
+  const out = [];
+  const err = [];
+  try {
+    const exitCode = await runAdd(file, {
+      env: { QUIZ_AGENT_BASE_URL: 'https://example.com' },
+      sourceFetch: async (u, init) => {
+        calls.source.push(u);
+        return sourceFetch(u, init);
+      },
+      apiFetch: async (u, init) => {
+        calls.api.push({ u, init });
+        return jsonResponse({ status: 'created', quizzes: [{ slug: 'aws-asg-target-tracking', id: 11 }] }, 201);
+      },
+      readToken: async () => {
+        calls.token++;
+        return token;
+      },
+      historyFile,
+      sleep: async () => {},
+      today: TODAY,
+      out: (line) => out.push(line),
+      err: (line) => err.push(line),
+    });
+    const history = await readFile(historyFile, 'utf8').catch(() => null);
+    return { exitCode, calls, out: out.join('\n'), err: err.join('\n'), history };
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+const pageWith = (text) => async () => new Response(`<html><body><p>${text}</p></body></html>`, { status: 200 });
+
+test('quiz:add: 出典の確認に通れば、sources を除いた本文を送る', async () => {
+  const result = await runAddWith(fileBody(), pageWith(QUOTE));
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(result.calls.source, ['https://docs.aws.amazon.com/autoscaling/']);
+  assert.equal(result.calls.token, 1);
+  assert.equal(result.calls.api.length, 1);
+  assert.equal(result.calls.api[0].u, 'https://example.com/api/agent/quizzes');
+  assert.deepEqual(JSON.parse(result.calls.api[0].init.body), {
+    category: 'aws-basic',
+    quizzes: [without(fileQuiz(), 'sources')],
+  });
+  assert.match(result.err, /OK {2}sources\[0\]/);
+  assert.match(result.out, /登録しました/);
+  assert.notEqual(result.history, null);
+});
+
+test('quiz:add: 出典の確認に失敗したら、トークンを読まず送信しない', async () => {
+  const failures = [
+    ['quote が本文にない', pageWith('A different sentence on the page.'), /quote がページ本文に見つかりません/],
+    ['404', async () => new Response('not found', { status: 404 }), /HTTP 404/],
+    [
+      '通信エラー',
+      async () => {
+        throw new TypeError('fetch failed', { cause: Object.assign(new Error('x'), { code: 'ENOTFOUND' }) });
+      },
+      /通信エラー（ENOTFOUND）/,
+    ],
+  ];
+  for (const [name, sourceFetch, pattern] of failures) {
+    const result = await runAddWith(fileBody(), sourceFetch);
+    assert.equal(result.exitCode, 1, name);
+    assert.equal(result.calls.api.length, 0, name);
+    assert.equal(result.calls.token, 0, name);
+    assert.equal(result.history, null, name);
+    assert.match(result.err, pattern, name);
+    assert.match(result.err, /送信しませんでした/, name);
+  }
+});
+
+test('quiz:add: 検証エラーがあれば、出典のページも取得しない', async () => {
+  const raw = fileBody([fileQuiz({ sources: [source({ supports: ['choices[0]', 'explanation'] })] })]);
+  let sourceCalls = 0;
+  await assert.rejects(
+    runAddWith(raw, async () => {
+      sourceCalls++;
+      return new Response('', { status: 200 });
+    }),
+    (error) => error instanceof CliError && /choices\[1\] の根拠がありません/.test(error.message),
+  );
+  assert.equal(sourceCalls, 0);
 });
 
 test('トークンを表示に含めない', async () => {
