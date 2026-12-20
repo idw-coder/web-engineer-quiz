@@ -10,6 +10,7 @@ import { getQuizTagsByCategory } from '@/lib/server/quizCategoryTags';
 import {
   ArrowLeft,
   BookOpenCheck,
+  ChevronDown,
   ChevronRight,
   HelpCircle,
   Lightbulb,
@@ -326,6 +327,17 @@ export default async function CategoryQuizPage({
             sectionTags={sectionTags}
           />
         )}
+        {/* 下の問題一覧は畳んであり気づかれにくいので、開始ボタンの直後から案内する。
+            クリックで一覧が開く処理は QuizListDisclosure 側にある */}
+        <p className="mt-3 text-center text-sm text-ink-muted">
+          1問ずつ選んで解くなら
+          <a
+            href="#quiz-list"
+            className="ml-1 font-bold text-brand-blue underline-offset-4 hover:underline"
+          >
+            問題一覧から選ぶ
+          </a>
+        </p>
       </div>
 
       {/* 問題一覧。閉じていてもHTMLに一覧とリンクが入るよう、JSで描画せず details で畳む */}
@@ -336,10 +348,16 @@ export default async function CategoryQuizPage({
         >
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-bold text-ink">
             <h2>
-              {category.category_name}の問題一覧
-              <span className="ml-2 text-xs font-normal text-ink-muted">全{quizCountLabel}問</span>
+              問題を選んで解く
+              <span className="ml-2 text-xs font-normal text-ink-muted">
+                {category.category_name}の問題一覧・全{quizCountLabel}問
+              </span>
             </h2>
-            <ChevronRight className="size-4 shrink-0 text-ink-muted transition-transform group-open:rotate-90" />
+            <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-brand-blue">
+              <span className="group-open:hidden">開く</span>
+              <span className="hidden group-open:inline">閉じる</span>
+              <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
+            </span>
           </summary>
           <div className="border-t border-cream-line p-3 sm:p-4">
             <QuizListClient
