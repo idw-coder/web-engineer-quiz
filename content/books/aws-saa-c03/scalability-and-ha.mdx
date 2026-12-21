@@ -70,6 +70,22 @@ ALBはターゲットグループごとにパス、ポート、成功コード�
 
 Elastic Load Balancingの分散動作はAWS公式の[Elastic Load Balancingの仕組み](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html)、ALBの判定項目は[ターゲットグループのヘルスチェック](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/application/target-group-health-checks.html)で確認できます。
 
+### スティッキーセッションで同じターゲットへ送る
+
+ALBは通常、リクエストごとに独立してターゲットを選びます。**スティッキーセッション**（セッションアフィニティ）を有効にすると、同じ利用者のリクエストを、一定の期間は同じターゲットへ送ります。ログイン状態などをサーバーのメモリに持つアプリケーションで使います。設定はターゲットグループごとに行います。
+
+| 種類 | 同じターゲットへ送る仕組み |
+|---|---|
+| ALBの期間ベース | ALBが `AWSALB` というCookieを発行し、指定した維持期間のあいだ同じターゲットへ送る |
+| ALBのアプリケーションベース | アプリケーションが発行するCookieの名前を指定する。維持期間はALB側で指定する |
+| NLB（TCP・UDP） | 送信元のIPアドレスで、同じターゲットへ送る。TLSリスナーでは使えない |
+
+ALBで使うには、利用者のブラウザなどがCookieに対応している必要があります。維持期間は1秒から7日の範囲で指定し、リクエストのたびに延長されます。
+
+スティッキーセッションを使うと、特定のターゲットに負荷が偏ることがあります。NLBでは、同じNATの後ろにいる利用者がすべて同じ送信元IPアドレスになり、同じターゲットへ送られます。また、セッションをサーバーのメモリに持つと、そのサーバーがスケールインや障害で外れたときにセッションを使えなくなります。台数が増減する構成では、セッションをElastiCacheやDynamoDBに置き、どのターゲットでも同じセッションを読めるようにします。
+
+設定と注意点は、AWS公式の[ALBのスティッキーセッション](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/application/edit-target-group-attributes.html#sticky-sessions)と[NLBのスティッキーセッション](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/network/edit-target-group-attributes.html#sticky-sessions)で確認できます。
+
 ---
 
 ## Auto Scaling
@@ -241,6 +257,8 @@ flowchart TB
 | HTTPリクエストをパスやホスト名で振り分けたい | ALB | レイヤー7のルーティングを使える |
 | TCP・UDPで負荷分散し、ゾーンごとの固定IPが必要 | NLB | レイヤー4の接続と固定IP要件に対応できる |
 | 正常なEC2だけへ通信を送り、異常時に置き換えたい | ALB + EC2 Auto Scaling | ELBヘルスチェックと希望キャパシティ維持を組み合わせられる |
+| 同じ利用者のリクエストを同じサーバーへ送りたい | ALBのスティッキーセッション | Cookieで送り先を固定できる |
+| インスタンスが入れ替わってもログイン状態を保ちたい | ElastiCacheやDynamoDBにセッションを置く | どのターゲットでも同じセッションを読める。スティッキーセッションではサーバーが外れるとセッションを失う |
 | 平均CPU使用率を目標値付近に保ちたい | ターゲット追跡スケーリング | 指標と目標値に合わせて容量を増減できる |
 | 毎週決まった時刻の負荷増加へ備えたい | スケジュールされたスケーリング | 既知の時刻に事前増強できる |
 | 周期的な負荷を履歴から予測して事前増強したい | 予測スケーリング | 将来の必要容量を予測できる |
