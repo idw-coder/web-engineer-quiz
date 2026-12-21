@@ -9,6 +9,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useBookSearch } from './BookSearchContext';
 import { BOOK_SEARCH_SUGGESTIONS } from '../_constants/searchSuggestions';
 import { getChapterListLabel } from '@/lib/chapter-label';
+import { BOOK_PARTS, getBookPartLabel, splitChapterTitle } from '../_constants/bookParts';
 
 interface Chapter {
   title: string;
@@ -154,6 +155,7 @@ function SidebarContent({
   const activeItemRef = useRef<HTMLAnchorElement>(null);
 
   const isSearching = results !== null;
+  const hasParts = BOOK_PARTS[bookSlug] !== undefined;
   const matchedSlugs = isSearching ? new Set(results.map((r) => r.chapterSlug)) : null;
   const snippetMap = isSearching
     ? new Map(results.filter((r) => r.snippet).map((r) => [r.chapterSlug, r.snippet]))
@@ -195,13 +197,25 @@ function SidebarContent({
         </p>
       )}
       <ol className="flex flex-col gap-0.5">
-        {chapters.map((chapter) => {
+        {chapters.map((chapter, i) => {
           if (matchedSlugs && !matchedSlugs.has(chapter.chapterSlug)) return null;
           const href = `/books/${bookSlug}/${chapter.chapterSlug}`;
           const isActive = pathname === href;
           const snippet = snippetMap?.get(chapter.chapterSlug);
+          // グループ見出しは、検索で絞り込んでいないときだけ出す
+          const partLabel = hasParts && !isSearching ? getBookPartLabel(bookSlug, chapter.order) : undefined;
+          const prevPartLabel =
+            i > 0 && partLabel ? getBookPartLabel(bookSlug, chapters[i - 1].order) : undefined;
+          const showPart = partLabel !== undefined && partLabel !== prevPartLabel;
+          // 長い題名は目次では前半だけ見せる。リンクの文言は題名全体のまま残す
+          const { short, rest } = hasParts ? splitChapterTitle(chapter.title) : { short: chapter.title, rest: '' };
           return (
             <li key={chapter.chapterSlug}>
+              {showPart && (
+                <p className={cn('px-2.5 pb-1 text-xs font-bold text-gray-500', i > 0 ? 'mt-3 border-t border-gray-100 pt-3' : 'pt-1')}>
+                  {partLabel}
+                </p>
+              )}
               <Link
                 ref={isActive ? activeItemRef : undefined}
                 href={href}
@@ -222,7 +236,8 @@ function SidebarContent({
                     {getChapterListLabel(chapter)}
                   </span>
                   <span className="line-clamp-2">
-                    {chapter.title}
+                    {short}
+                    {rest && <span className="sr-only">{rest}</span>}
                     {chapter.draft && (
                       <span className="ml-1.5 inline-block rounded-full bg-gray-200 px-1.5 py-px align-middle text-[10px] font-medium text-gray-500">
                         執筆中
