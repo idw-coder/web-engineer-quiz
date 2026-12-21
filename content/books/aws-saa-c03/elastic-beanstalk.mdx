@@ -1,0 +1,133 @@
+---
+title: 'Elastic Beanstalkとは？ワーカー環境・デプロイポリシー・RDSを環境に含めるリスク'
+description: 'AWS Elastic Beanstalkが作成・管理するリソース、ウェブサーバー環境とワーカー環境の違い、一度にすべて・ローリング・イミュータブル・トラフィック分割のデプロイポリシーとブルー/グリーンデプロイ、環境に含めたRDSの削除ポリシーを、SAA-C03の判断に沿って整理します。'
+order: 12.6
+chapterLabel: '12-6'
+---
+
+<Figure src="/images/stepup_suit_man_color-1.png" alt="アプリケーションを素早く公開する人のイラスト" maxWidth="320px" />
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+アプリケーションのコードはできたけど、EC2やロードバランサーやAuto Scalingを1つずつ設定する時間がありません。
+</SpeechBubble>
+
+AWS Elastic Beanstalkは、アプリケーションのコードをアップロードすると、それを動かすためのAWSリソースを作って管理するサービスです。他の実行基盤との比較は[コンピューティング選択](/books/aws-saa-c03/compute-selection)で行いました。このページでは、Elastic Beanstalkを使うときに決めるものを扱います。
+
+- Elastic Beanstalkが作るリソース
+- ウェブサーバー環境とワーカー環境
+- デプロイポリシーとブルー/グリーンデプロイ
+- RDSを環境に含めるかどうか
+
+---
+
+## Elastic Beanstalkが作って管理するもの
+
+アプリケーションのソースバンドルをアップロードすると、Elastic Beanstalkは**環境**を起動し、コードを動かすのに必要なリソースを利用者のAWSアカウントに作ります。
+
+- EC2インスタンス（またはEKSクラスター）
+- ロードバランサー（負荷分散する環境の場合。シングルインスタンス環境とワーカー環境では作られない）
+- Auto Scalingによるスケーリング
+- ヘルスモニタリング
+
+対応する言語はGo、Java、.NET、Node.js、PHP、Python、Rubyで、Dockerコンテナも動かせます。<Marker>Elastic Beanstalk自体に追加料金はなく、作られたEC2やロードバランサーなどのリソースの料金だけがかかります。</Marker>
+
+Elastic Beanstalkには、EC2でアプリケーションを直接動かす**スタンダードモード**と、Amazon EKSで動かす**クラスターモード**があります。スタンダードモードはWindowsのアプリケーションにも対応しています。
+
+<SpeechBubble character="/images/oksign_man_color.png" name="先生">
+問題文に「インフラの知識が少ない開発者が、コードをアップロードするだけで公開したい」とあれば、Elastic Beanstalkが候補です。作られたEC2などは自分のアカウントの中にあるので、コンソールから確認できます。
+</SpeechBubble>
+
+---
+
+## 時間のかかる処理はワーカー環境へ
+
+環境には2種類あります。
+
+| 環境 | 役割 |
+|---|---|
+| ウェブサーバー環境 | HTTPリクエストを受け付ける |
+| ワーカー環境 | SQSキューからメッセージを受け取り、時間のかかる処理を行う |
+
+画像や動画の変換、メールの送信、ZIPファイルの作成のように時間がかかる処理をウェブサーバー環境で行うと、リクエストへの応答が遅くなります。ワーカー環境に分けると、ウェブサーバー環境はSQSキューにメッセージを送るだけで応答を返せます。
+
+<MermaidDiagram
+  chart={`
+flowchart LR
+    USER["Users"] --> WEB["Web Server Environment"]
+    WEB -->|send message| SQS["SQS Queue"]
+    SQS --> DAEMON["SQS Daemon<br/>Worker Environment"]
+    DAEMON -->|HTTP POST localhost| APP["Worker App"]
+`}
+/>
+
+ワーカー環境では、Elastic BeanstalkがSQSキューを管理し、各インスタンスでデーモンを動かします。デーモンはキューからメッセージを取り出し、その内容を本文に入れて `http://localhost/`（ポート80）へHTTP POSTで送ります。アプリケーションはPOSTを受けて処理するだけで、SQSを読み取るコードは要りません。
+
+cronの形式で定期的にキューへメッセージを入れる**定期的なタスク**も設定できます。
+
+---
+
+## デプロイポリシーで停止時間と所要時間を選ぶ
+
+<Figure src="/images/running_man_color-1.png" alt="新しいバージョンを素早く届けるイメージのイラスト" maxWidth="280px" />
+
+新しいバージョンをデプロイするときの方法を、**デプロイポリシー**で選びます。次の表は、スタンダードモードで負荷分散する環境の場合です。
+
+| デプロイポリシー | デプロイ先 | 停止 | 失敗したときの戻し方 |
+|---|---|---|---|
+| 一度にすべて（All at once） | 既存のすべてのインスタンスに一度に | 短時間止まる | 手動で再デプロイ |
+| ローリング | 既存のインスタンスに1バッチずつ。その間は処理できる台数が減る | なし | 手動で再デプロイ |
+| 追加バッチによるローリング | 先に追加のバッチを起動してからローリング。台数は減らない | なし | 手動で再デプロイ |
+| イミュータブル | 2つ目のAuto Scalingグループに新しいインスタンスを起動する | なし | 新しいインスタンスを終了する |
+| トラフィック分割 | 新しいインスタンスに一部のトラフィックだけを送って確かめる。ALBが必要 | なし | トラフィックを戻し、新しいインスタンスを終了する |
+
+最も速いのは一度にすべてです。それ以外は停止を避けるかわりに時間がかかり、追加バッチによるローリングはローリングより長くかかります。
+
+<Marker>停止が許されず、失敗したときにすぐ戻したいならイミュータブルを選びます。</Marker>既存のインスタンスを書き換えないので、失敗しても古いインスタンスはそのまま残っています。
+
+### 環境ごと入れ替えるブルー/グリーンデプロイ
+
+リソースの設定を変える場合や、新しいバージョンが古いバージョンと同時に動かせない場合は、新しいバージョンで別の環境を作ります。動作を確かめたら、2つの環境の**CNAMEを入れ替え**て、トラフィックを新しい環境へ向けます。
+
+---
+
+## RDSを環境に含めると、環境と一緒に消える
+
+Elastic Beanstalkでは、環境を作るときにRDSのデータベースを一緒に作れます。環境に含めたデータベースには**削除ポリシー**があり、環境を終了したとき（または環境から切り離したとき）の扱いが決まります。
+
+| 削除ポリシー | 環境を終了したときのデータベース |
+|---|---|
+| Snapshot | スナップショットを保存してから削除する |
+| Delete | 削除する |
+| Retain | 削除せずに残す |
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+本番環境でも、データベースを環境に含めておくと楽そうですね。
+</SpeechBubble>
+
+<SpeechBubble character="/images/oksign_man_color.png" name="先生">
+AWSは、本番に移るときにデータベースを環境から切り離すことを勧めています。切り離したデータベースは外部のRDSとして動き続け、環境を作り直しても残ります。ブルー/グリーンデプロイで別の環境を作るときも、同じデータベースに接続できます。
+</SpeechBubble>
+
+---
+
+## 参考リンク
+
+- [AWS Elastic Beanstalk とは](https://docs.aws.amazon.com/ja_jp/elasticbeanstalk/latest/dg/Welcome.html)
+- [Elastic Beanstalk ワーカー環境](https://docs.aws.amazon.com/ja_jp/elasticbeanstalk/latest/dg/using-features-managing-env-tiers.html)
+- [Elastic Beanstalk を使用したブルー/グリーンデプロイ](https://docs.aws.amazon.com/ja_jp/elasticbeanstalk/latest/dg/using-features.CNAMESwap.html)
+- [Elastic Beanstalk 環境へのデータベースの追加](https://docs.aws.amazon.com/ja_jp/elasticbeanstalk/latest/dg/using-features.managing.db.html)
+
+---
+
+## まとめ
+
+- Elastic Beanstalkはコードをアップロードすると、EC2やロードバランサー、Auto Scalingを作って管理する。追加料金はない
+- 時間のかかる処理はワーカー環境に分け、SQSキュー経由で渡す
+- 停止を避けて速くロールバックしたいならイミュータブル。同じ環境で新旧を動かせない変更はブルー/グリーン（CNAMEの入れ替え）
+- 本番のデータベースは環境から切り離して外部のRDSとして運用する
+
+<QuizLink
+  href="/quiz/aws-basic"
+  title="AWSクイズに挑戦する"
+  description="この章で学んだAWSの知識を、4択クイズでアウトプットして定着させよう"
+/>

@@ -65,15 +65,15 @@ ECR、ECS、Fargateの違いを確認したいときや、CloudWatchとEventBrid
 
 | AWSサービス・機能 | 主な役割 | 解説見出し |
 |---|---|---|
-| Amazon EC2 | 仮想サーバーを起動し、OSから制御 | [EC2を選ぶ場面](/books/aws-saa-c03/compute-selection#ec2を選ぶ場面) |
+| Amazon EC2 | 仮想サーバーを起動し、OSから制御 | [EC2を選ぶのはOSから制御したいとき](/books/aws-saa-c03/ec2#ec2を選ぶのはosから制御したいとき) |
 | EC2 Auto Scaling | 需要やスケジュールに合わせてEC2台数を調整 | [Auto Scaling](/books/aws-saa-c03/scalability-and-ha#auto-scaling) |
-| AWS Lambda | イベントに応じてコードをサーバーレスで実行 | [Lambdaを選ぶ場面](/books/aws-saa-c03/compute-selection#lambdaを選ぶ場面) |
-| Amazon Elastic Container Service（ECS） | AWSでコンテナをオーケストレーション | [ECS・Fargate・タスク定義の全体像](/books/aws-saa-c03/compute-selection#ecsfargateタスク定義の全体像) |
-| AWS Fargate | ECS・EKSのコンテナをサーバー管理なしで実行 | [ECS・Fargate・タスク定義の全体像](/books/aws-saa-c03/compute-selection#ecsfargateタスク定義の全体像) |
-| Amazon Elastic Kubernetes Service（EKS） | マネージドKubernetesクラスターを提供 | [コンテナ: ECS/Fargate/EKS](/books/aws-saa-c03/compute-selection#コンテナ-ecsfargateeks) |
-| Amazon Elastic Container Registry（ECR） | コンテナイメージを保管・配布 | [ECR — コンテナイメージの保管庫](/books/aws-saa-c03/compute-selection#ecr--コンテナイメージの保管庫) |
-| AWS Elastic Beanstalk | アプリケーションの実行環境を構築・運用 | [代表サービスの使い分け](/books/aws-saa-c03/compute-selection#代表サービスの使い分け) |
-| AWS Batch | バッチジョブのキューイングと実行基盤を管理 | [代表サービスの使い分け](/books/aws-saa-c03/compute-selection#代表サービスの使い分け) |
+| AWS Lambda | イベントに応じてコードをサーバーレスで実行 | [Lambdaはイベントを受け取って関数を実行する](/books/aws-saa-c03/lambda#lambdaはイベントを受け取って関数を実行する) |
+| Amazon Elastic Container Service（ECS） | AWSでコンテナをオーケストレーション | [ECSの構成要素](/books/aws-saa-c03/ecs#ecsの構成要素) |
+| AWS Fargate | ECS・EKSのコンテナをサーバー管理なしで実行 | [タスクを動かす場所を選ぶ](/books/aws-saa-c03/ecs#タスクを動かす場所を選ぶ) |
+| Amazon Elastic Kubernetes Service（EKS） | マネージドKubernetesクラスターを提供 | [EKSはKubernetesのコントロールプレーンを管理する](/books/aws-saa-c03/eks#eksはkubernetesのコントロールプレーンを管理する) |
+| Amazon Elastic Container Registry（ECR） | コンテナイメージを保管・配布 | [リポジトリとイメージURI](/books/aws-saa-c03/ecr#リポジトリとイメージuri) |
+| AWS Elastic Beanstalk | アプリケーションの実行環境を構築・運用 | [Elastic Beanstalkが作って管理するもの](/books/aws-saa-c03/elastic-beanstalk#elastic-beanstalkが作って管理するもの) |
+| AWS Batch | バッチジョブのキューイングと実行基盤を管理 | [ジョブはキューに入り、コンピューティング環境で動く](/books/aws-saa-c03/aws-batch#ジョブはキューに入りコンピューティング環境で動く) |
 
 <Callout type="note">
 ### ECR・ECS・Fargateの最短整理
@@ -192,7 +192,7 @@ CloudWatchは状態を監視し、CloudTrailは操作を記録し、AWS Config�
 
 | 迷いやすい組み合わせ | 判断の軸 | 解説見出し |
 |---|---|---|
-| ECR / ECS / Fargate | イメージ保管 / コンテナ管理 / サーバー管理なしの実行 | [ECS・Fargate・タスク定義の全体像](/books/aws-saa-c03/compute-selection#ecsfargateタスク定義の全体像) |
+| ECR / ECS / Fargate | イメージ保管 / コンテナ管理 / サーバー管理なしの実行 | [タスクを動かす場所を選ぶ](/books/aws-saa-c03/ecs#タスクを動かす場所を選ぶ) |
 | CloudWatch / CloudTrail / AWS Config / X-Ray | 監視 / API操作 / 設定履歴 / 分散トレース | [監視設計の全体像](/books/aws-saa-c03/monitoring-and-cloudwatch#監視設計の全体像) |
 | SQS / SNS / EventBridge / Step Functions | 蓄積 / 配信 / 振り分け / ワークフロー | [SQS、SNS、EventBridge、Step Functionsの使い分け](/books/aws-saa-c03/decoupled-architecture#sqssnseventbridgestep-functionsの使い分け) |
 | CloudFront / Global Accelerator / Route 53 | CDN / ネットワーク高速化 / DNSルーティング | [グローバル配信](/books/aws-saa-c03/network-performance#グローバル配信) |

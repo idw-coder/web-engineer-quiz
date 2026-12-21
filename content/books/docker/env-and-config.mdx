@@ -226,7 +226,7 @@ MySQLやPostgreSQLの公式イメージは、`MYSQL_ROOT_PASSWORD_FILE` のよ�
 
 ## 本番環境での渡し方
 
-本番では、秘密情報をファイルで手作業配置するより、実行基盤の機能で渡すのが一般的です。AWSのECSであれば、タスク定義の `secrets` でSecrets ManagerやSystems Manager Parameter Storeの値を参照し、コンテナの起動時に環境変数として注入できます。ECSの全体像はAWS SAA本の[コンピューティング選択](/books/aws-saa-c03/compute-selection)で扱っています。
+本番では、秘密情報をファイルで手作業配置するより、実行基盤の機能で渡すのが一般的です。AWSのECSであれば、タスク定義の `secrets` でSecrets ManagerやSystems Manager Parameter Storeの値を参照し、コンテナの起動時に環境変数として注入できます。値を取りに行くIAMロールを含め、ECSの設定はAWS SAA本の[ECSとFargate](/books/aws-saa-c03/ecs)で扱っています。
 
 ## よくあるハマりどころ
 

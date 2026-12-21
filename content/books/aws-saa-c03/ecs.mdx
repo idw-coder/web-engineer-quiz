@@ -50,11 +50,13 @@ ECRのイメージとロードバランサー（ALB）も含めると、次の�
   chart={`
 flowchart LR
     IMG["Image<br/>Amazon ECR"] --> TD["Task Definition<br/>revision 3"]
-    TD --> SVC["Service<br/>desired count 2"]
+    TD --> SVC["Service<br/>desired count 3"]
     SVC --> T1["Task<br/>AZ-a"]
     SVC --> T2["Task<br/>AZ-c"]
+    SVC --> T3["Task<br/>AZ-d"]
     ALB["ALB"] --> T1
     ALB --> T2
+    ALB --> T3
 `}
 />
 
@@ -67,10 +69,10 @@ flowchart LR
 </SpeechBubble>
 
 <SpeechBubble character="/images/oksign_man_color.png" name="先生">
-比べる対象が違います。ECSはタスクの配置と状態を管理するサービスで、Fargateはそのタスクを動かす場所の1つです。ECSを使うと決めたうえで、動かす場所としてFargateかEC2かを選びます。
+比べる対象が違います。ECSはタスクの配置と状態を管理するサービスで、Fargateはそのタスクを動かす場所の1つです。ECSを使うと決めたうえで、動かす場所としてFargateやEC2などを選びます。
 </SpeechBubble>
 
-ECSでは、タスクを動かすインフラを次の3つから選びます。タスク定義ではこれを「起動タイプ」と呼びます。
+AWS上でタスクを動かすインフラは、主に次の3つから選びます。
 
 | 動かす場所 | 管理する範囲 | 向く要件 |
 |---|---|---|
@@ -78,7 +80,7 @@ ECSでは、タスクを動かすインフラを次の3つから選びます。�
 | EC2 | インスタンスの選択、設定、パッチ適用を利用者が行う | GPUなど特殊なハードウェア、キャパシティ予約、特定のインスタンスタイプ、特権機能やカスタムAMIが必要 |
 | ECSマネージドインスタンス | AWSがEC2インスタンスのプロビジョニング、パッチ適用、スケーリングを管理する | 特定のインスタンスタイプやGPUを使いつつ、インスタンスの運用はAWSに任せたい |
 
-<Marker>「EC2の管理をせずにコンテナを動かしたい」という要件ならFargateを選びます。</Marker>
+<Marker>「サーバーを管理せず、タスクが使う分だけ支払いたい」という要件ならFargateを選びます。</Marker>
 
 中断されてもよいタスクは、**Fargate Spot**で割引料金で動かせます。AWSが容量を戻す必要があるときは、2分前に通知されてタスクが中断されます。
 
@@ -160,7 +162,7 @@ Fargateのタスクは、ネットワークモードが常に `awsvpc` です。
 
 ## ログはawslogsでCloudWatch Logsへ送る
 
-コンテナの標準出力と標準エラー出力は、タスク定義の `logConfiguration` で `awslogs` ログドライバーを指定すると、CloudWatch Logsに送られます。送信にはタスク実行ロールの権限を使います。
+コンテナの標準出力と標準エラー出力は、タスク定義の `logConfiguration` で `awslogs` ログドライバーを指定すると、CloudWatch Logsに送られます。Fargateでは、送信にタスク実行ロールの権限を使います。
 
 CloudWatch Logs以外のAWSサービスやパートナーのツールへ送りたい場合は、**FireLens**を使います。FireLensはFluent BitやFluentdのコンテナをタスクに加えてログを転送する機能で、送信先のサービスへの権限はタスクロールに付けます。
 

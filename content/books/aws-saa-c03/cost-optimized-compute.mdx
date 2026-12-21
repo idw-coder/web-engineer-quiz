@@ -97,7 +97,7 @@ EC2インスタンスタイプは、CPU、メモリ、ストレージ、ネッ�
 | ローカルI/Oが支配的 | ストレージ最適化（I、Dなど） | IOPS、スループット、待機時間 |
 | GPUや専用アクセラレーターが必要 | 高速コンピューティング（G、P、Inf、Trnなど） | GPU・アクセラレーター使用率、処理時間 |
 
-この表はインスタンスファミリーの特性をコスト判断へ結び付けた、筆者の整理です。ファミリーと実行基盤そのものの詳しい選択は[コンピューティング選択](/books/aws-saa-c03/compute-selection)で扱います。
+この表はインスタンスファミリーの特性をコスト判断へ結び付けた、筆者の整理です。性能から見たファミリーの選び方は[EC2](/books/aws-saa-c03/ec2)、実行基盤そのものの比較は[コンピューティング選択](/books/aws-saa-c03/compute-selection)で扱います。
 
 サイズはピーク時の推測だけで固定せず、CloudWatchのCPU・ネットワーク・ディスクと、OSやエージェントから収集したメモリ、アプリケーションの応答時間を合わせて判断します。AWS Compute Optimizerは、使用率メトリクスとリソース構成を分析し、EC2、Auto Scaling Group、Lambda、Fargate上のECSサービスなどに適正化の推奨事項を生成します（[AWS Compute Optimizer](https://docs.aws.amazon.com/ja_jp/compute-optimizer/latest/ug/what-is-compute-optimizer.html)）。
 

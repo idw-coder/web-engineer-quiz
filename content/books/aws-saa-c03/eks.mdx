@@ -1,0 +1,121 @@
+---
+title: 'EKSとは？ECSとの選び分け・ノードの種類・Fargateで動かすときの制約'
+description: 'Amazon EKSが管理するKubernetesコントロールプレーンの範囲、マネージド型ノードグループ・セルフマネージド型ノード・Fargate・EKS Auto Modeの違い、ECSとの選び分け、EKSでFargateを使うときの制約、EKS Pod IdentityによるPodへの権限付与を、SAA-C03の判断に沿って整理します。'
+order: 12.5
+chapterLabel: '12-5'
+---
+
+<Figure src="/images/meeting_color.png" alt="チームでコンテナ基盤を検討するイラスト" maxWidth="320px" />
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+ECSもEKSもコンテナを動かすサービスですよね。試験ではどう見分ければいいんですか？
+</SpeechBubble>
+
+EKSを選ぶかどうかは、要件に**Kubernetes**が入っているかで決まります。各サービスの比較は[コンピューティング選択](/books/aws-saa-c03/compute-selection)で行いました。このページでは、EKSを使うと決めたあとに設計するものを扱います。
+
+- EKSがAWSに任せられる範囲
+- ノード（Podを動かす場所）の種類
+- EKSでFargateを使うときの制約
+- PodにIAMロールを渡す方法
+
+---
+
+## EKSはKubernetesのコントロールプレーンを管理する
+
+Amazon EKS（Elastic Kubernetes Service）は、Kubernetesクラスターを動かすマネージドサービスです。Kubernetesは、コンテナの配置や台数の維持を行うオープンソースのソフトウェアで、クラスターは次の2つの部分から成ります。
+
+| 部分 | 役割 | EKSでの管理 |
+|---|---|---|
+| コントロールプレーン | Kubernetes APIを受け付け、Podをどのノードに置くかを決める。状態をetcdに保存する | AWSが管理する |
+| ノード | Podを実際に動かすマシン。kubeletやコンテナランタイムが動く | ノードの種類によって、利用者が管理する範囲が変わる |
+
+EKSのコントロールプレーンは、クラスターごとに専用で作られます。リージョン内の3つのAZにまたがって、2つ以上のAPIサーバーと3つのetcdのインスタンスが配置されます。
+
+EKSはKubernetes準拠の認定を受けています。<Marker>Kubernetesで動いているアプリケーションは作り直さずにEKSへデプロイでき、Kubernetesのコミュニティのツールもそのまま使えます。</Marker>
+
+---
+
+## ECSとEKSの選び分け
+
+| 問題文の要件 | 選ぶサービス |
+|---|---|
+| Kubernetesで動かしている既存のアプリケーションを移したい | EKS |
+| Kubernetes APIやKubernetesのコミュニティのツールを使い続けたい | EKS |
+| AWS上のEKSクラスターに、オンプレミスのサーバーをノードとして加えたい | EKS Hybrid Nodes |
+| AWSから切り離されたオンプレミス環境でクラスターを動かしたい | EKS Anywhere |
+| Kubernetesの要件はなく、AWSのサービスとしてコンテナを動かしたい | [ECS](/books/aws-saa-c03/ecs) |
+
+<SpeechBubble character="/images/oksign_man_color.png" name="先生">
+問題文に「Kubernetes」という語が出てこないなら、まずECSを考えます。EKSは、Kubernetesを使うこと自体が要件になっているときに選ばれます。
+</SpeechBubble>
+
+---
+
+## ノードの種類を選ぶ
+
+Podを動かすノードは、次の中から選び、1つのクラスターで組み合わせることもできます。
+
+| ノードの種類 | 利用者が管理する範囲 |
+|---|---|
+| マネージド型ノードグループ | EC2インスタンスのプロビジョニングと更新をEKSが自動化する。更新や終了のときはノードのPodを自動で退避させる |
+| セルフマネージド型ノード | EC2インスタンスを利用者が用意し、更新も行う |
+| AWS Fargate | ノードのサーバーを管理しない。Podごとに実行環境が用意される |
+| EKS Auto Mode | ノードの起動、インスタンスの選択、スケーリング、OSのパッチ適用までEKSが行う |
+
+ハイブリッドノードを除き、ノードはクラスターを作るときに選んだサブネットと同じVPCに置きます。
+
+---
+
+## EKSでFargateを使うときの制約
+
+<Figure src="/images/phone_check.png" alt="制約を確認する人のイラスト" maxWidth="280px" />
+
+EKSでPodをFargateで動かすには、**Fargateプロファイル**を作ります。Podがスケジュールされるときにプロファイルの条件に一致すると、そのPodはFargateで動きます。一致しないPodは `Pending` のまま止まることがあります。
+
+FargateのPodには、EC2のノードにはない制約があります。
+
+| 制約 | 代わりの方法 |
+|---|---|
+| プライベートサブネットでのみ動く | 外部への通信はNATゲートウェイを使う |
+| DaemonSetを動かせない | 必要なデーモンはPodのサイドカーコンテナにする |
+| 特権コンテナを動かせない | EC2のノードを使う |
+| GPUを使えない | EC2のノードを使う |
+| EBSボリュームをマウントできない | EC2のノードを使う |
+
+<Marker>「GPU」「DaemonSet」「EBS」のどれかが要件に入っていたら、EKSのFargateではなく、EC2で動くノード（EKS Auto Modeを含む）を選びます。</Marker>
+
+---
+
+## PodにIAMロールを渡す
+
+Pod内のアプリケーションがS3やDynamoDBを呼ぶときは、**EKS Pod Identity**でIAMロールを渡します。IAMロールをKubernetesのサービスアカウントに関連付け、Podにそのサービスアカウントを使わせると、EKSがPodのコンテナに認証情報を使うための環境変数を設定します。
+
+Pod Identityを使うと、IAMの権限をサービスアカウント単位で付けられるので、そのサービスアカウントを使うPodだけが権限を持ちます。ただし、ノードのインスタンスメタデータサービス（IMDS）へのアクセスを制限していないと、Podのコンテナがノードに付けたIAMロールの権限も使えてしまいます。
+
+<Marker>EKS Pod IdentityはFargateで動くPodでは使えません。</Marker>FargateのPodには、**サービスアカウントのIAMロール**（IRSA）でIAMロールを渡します。
+
+---
+
+## 参考リンク
+
+- [Amazon EKS とは](https://docs.aws.amazon.com/ja_jp/eks/latest/userguide/what-is-eks.html)
+- [ノードを使用してコンピューティングリソースを管理する](https://docs.aws.amazon.com/ja_jp/eks/latest/userguide/eks-compute.html)
+- [AWS Fargate でコンピューティングを簡素化する](https://docs.aws.amazon.com/ja_jp/eks/latest/userguide/fargate.html)
+- [EKS Pod Identity](https://docs.aws.amazon.com/ja_jp/eks/latest/userguide/pod-identities.html)
+- [サービスアカウントの IAM ロール](https://docs.aws.amazon.com/ja_jp/eks/latest/userguide/iam-roles-for-service-accounts.html)
+
+---
+
+## まとめ
+
+- EKSはKubernetesのコントロールプレーンをAWSが管理するサービス。3つのAZにまたがって配置される
+- Kubernetesを使うこと自体が要件ならEKS、そうでなければECSから考える
+- ノードはマネージド型ノードグループ、セルフマネージド型ノード、Fargate、EKS Auto Modeから選ぶ
+- EKSのFargateはプライベートサブネットのみで、DaemonSet・特権コンテナ・GPU・EBSが使えない
+- Podごとの権限はEKS Pod Identityでサービスアカウントに関連付ける。FargateのPodではサービスアカウントのIAMロール（IRSA）を使う
+
+<QuizLink
+  href="/quiz/aws-basic"
+  title="AWSクイズに挑戦する"
+  description="この章で学んだAWSの知識を、4択クイズでアウトプットして定着させよう"
+/>

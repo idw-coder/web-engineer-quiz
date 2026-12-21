@@ -1,0 +1,137 @@
+---
+title: 'AWS Batchとは？コンピューティング環境・ジョブキュー・ジョブ定義とLambdaとの違い'
+description: 'AWS Batchのコンピューティング環境・ジョブキュー・ジョブ定義・ジョブの関係、EC2・スポットインスタンス・Fargateの使い分け、配分戦略、配列ジョブと依存関係、再試行とタイムアウト、LambdaやEMRとの違いを、SAA-C03の判断に沿って整理します。'
+order: 12.7
+chapterLabel: '12-7'
+---
+
+<Figure src="/images/creative_color.png" alt="大量の処理をまとめて流すイメージのイラスト" maxWidth="320px" />
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+夜間に数千件のシミュレーションを流したいんです。Lambdaだと時間が足りないし、EC2を何十台も手で起動するのも大変です。
+</SpeechBubble>
+
+AWS Batchは、送られてきたジョブの量に合わせてコンピューティングリソースを用意し、ジョブをコンテナとして実行するサービスです。他の実行基盤との比較は[コンピューティング選択](/books/aws-saa-c03/compute-selection)で行いました。このページでは、AWS Batchを使うときに決めるものを扱います。
+
+- 4つの構成要素（コンピューティング環境、ジョブキュー、ジョブ定義、ジョブ）
+- EC2、スポットインスタンス、Fargateの使い分け
+- 配列ジョブ、依存関係、再試行
+- LambdaやEMRとの違い
+
+---
+
+## ジョブはキューに入り、コンピューティング環境で動く
+
+AWS Batchは、次の4つの構成要素でジョブを動かします。
+
+| 構成要素 | 役割 |
+|---|---|
+| ジョブ定義 | ジョブの実行方法。コンテナイメージ、vCPUとメモリ、IAMロール、環境変数、マウントポイントを書く |
+| ジョブ | 送信する作業の単位。ジョブ定義をもとにコンテナとして動く |
+| ジョブキュー | 送信したジョブが、実行されるまで待つ場所 |
+| コンピューティング環境 | ジョブを動かすリソースの集まり。種類、vCPUの最大数、サブネットなどを指定する。EC2ではvCPUの最小数と希望数も指定できる |
+
+<MermaidDiagram
+  chart={`
+flowchart LR
+    JD["Job Definition"] --> JOB1["Urgent Job"]
+    JD --> JOB2["Non-urgent Job"]
+    JOB1 --> HQ["Job Queue<br/>high priority"]
+    JOB2 --> LQ["Job Queue<br/>low priority"]
+    HQ --> CE1["Compute Env<br/>On-Demand"]
+    LQ --> CE2["Compute Env<br/>Spot"]
+`}
+/>
+
+1つのジョブキューには、複数のコンピューティング環境を優先度付きで関連付けられます。たとえば、急ぐジョブはオンデマンドインスタンスの環境につないだ高優先度のキューへ、いつ終わってもよいジョブはスポットインスタンスの環境につないだ低優先度のキューへ送ります。
+
+<Marker>AWS Batch自体に追加料金はなく、ジョブを動かしたEC2インスタンスやFargateなどの料金だけがかかります。</Marker>
+
+---
+
+## EC2・スポットインスタンス・Fargateを使い分ける
+
+<Figure src="/images/plan_selection_man_color.png" alt="実行方式を選ぶ人のイラスト" maxWidth="280px" />
+
+マネージド型のコンピューティング環境では、ジョブを動かすリソースの種類を選びます。
+
+| 種類 | 特徴 |
+|---|---|
+| EC2（オンデマンド） | インスタンスタイプを指定できる。中断されては困るジョブに使う |
+| EC2（スポットインスタンス） | 料金を下げられる。中断されてもやり直せるジョブに使う |
+| Fargate | サーバーを管理しない。ジョブごとに分離され、カーネル、CPU、メモリ、ENIを他のジョブと共有しない |
+| ECSマネージドインスタンス | EC2インスタンスのプロビジョニングとスケーリングをAWSが管理する |
+
+FargateはオーケストレーターにECSを使うコンピューティング環境でだけ使え、EKSを使うコンピューティング環境では使えません。
+
+EC2の環境では、インスタンスの選び方を**配分戦略**で決めます。
+
+| 配分戦略 | 選び方 |
+|---|---|
+| `BEST_FIT`（デフォルト） | ジョブに合う最も安いインスタンスタイプを選ぶ。足りなければ空くまで待つため、スケーリングは限られる |
+| `BEST_FIT_PROGRESSIVE` | vCPUあたりのコストが低いタイプを優先し、選んだタイプが足りなければ別のタイプも使う |
+| `SPOT_CAPACITY_OPTIMIZED` | 中断されにくいスポットインスタンスのタイプを選ぶ。スポットインスタンスの環境だけで使える |
+
+スポットインスタンスとSavings Plansの比べ方は[コンピューティングのコスト最適化](/books/aws-saa-c03/cost-optimized-compute)で扱います。
+
+---
+
+## 配列ジョブ・依存関係・再試行
+
+### 同じ処理を大量に並べる配列ジョブ
+
+モンテカルロシミュレーションやパラメータを変えた計算のように、同じジョブ定義で入力だけを変えて大量に動かすときは**配列ジョブ**を使います。配列のサイズ（2〜10,000）を指定して1回送信すると、その数の子ジョブが作られ、複数のホストで並行して動きます。各子ジョブには環境変数 `AWS_BATCH_JOB_ARRAY_INDEX` で0から始まる番号が渡されるので、その番号で担当するデータを分けます。
+
+### 前のジョブが終わってから動かす依存関係
+
+ジョブは、他のジョブの名前やIDを指定して、そのジョブが正常に終わってから動くようにできます。「データの前処理 → 計算 → 集計」のような順番を、ジョブの依存関係で表します。
+
+### 失敗したジョブの再試行とタイムアウト
+
+ジョブは、デフォルトでは1回の試行で成功か失敗が決まります。ジョブ定義かジョブの送信時に**再試行戦略**を指定すると、初回を含めて最大10回まで自動で試行します（試行回数は1〜10で指定）。終了コードやEC2インスタンスの終了など、失敗の理由ごとに再試行するかどうかを分けられます。
+
+<Marker>AWS Batchにはデフォルトのタイムアウトがなく、指定しないとジョブはコンテナが終わるまで動き続けます。</Marker>ただし、Fargateでは14日を超えて動かし続けることは想定されていません。無限ループなどで止まらないジョブに備えて、タイムアウト（`attemptDurationSeconds`、60秒以上）を指定します。配列ジョブでは子ジョブごとにタイムアウトが適用されます。
+
+---
+
+## Lambda・ECS・EMRとの違い
+
+<SpeechBubble character="/images/oksign_man_color.png" name="先生">
+どれもジョブを動かせそうに見えますが、処理の長さと形で分かれます。
+</SpeechBubble>
+
+| 要件 | 選ぶサービス |
+|---|---|
+| イベントごとの処理で、Lambdaのタイムアウト（通常の関数で30分）に収まる | [Lambda](/books/aws-saa-c03/lambda) |
+| 常に動いてリクエストを受け付ける | [ECS](/books/aws-saa-c03/ecs)のサービス |
+| 大量のジョブをキューに入れ、優先度を付けて順に処理する | AWS Batch |
+| SparkやHadoopで、1つの大きなデータを複数ノードに分けて処理する | Amazon EMR |
+
+<Marker>「大量のバッチジョブをキューに入れて、必要な分だけリソースを用意して流したい」という要件ならAWS Batchです。</Marker>EMRは[データ取り込みと分析](/books/aws-saa-c03/data-ingestion-and-analytics)で扱います。
+
+---
+
+## 参考リンク
+
+- [AWS Batch とは](https://docs.aws.amazon.com/ja_jp/batch/latest/userguide/what-is-batch.html)
+- [AWS Batch のコンポーネント](https://docs.aws.amazon.com/ja_jp/batch/latest/userguide/batch_components.html)
+- [配分戦略](https://docs.aws.amazon.com/ja_jp/batch/latest/userguide/allocation-strategies.html)
+- [配列ジョブ](https://docs.aws.amazon.com/ja_jp/batch/latest/userguide/array_jobs.html)
+
+---
+
+## まとめ
+
+- ジョブ定義をもとにジョブを送り、ジョブキューで待ったジョブがコンピューティング環境で動く
+- AWS Batch自体は無料で、動かしたEC2やFargateなどの料金だけがかかる
+- 中断してよいジョブはスポットインスタンス、サーバーを管理したくないならFargate
+- 同じ処理を大量に並べるなら配列ジョブ、順番があるなら依存関係
+- タイムアウトに収まるイベント処理はLambda、常時動くサービスはECS、Spark・HadoopはEMR
+
+RDS、Aurora、DynamoDB、ElastiCache、Redshiftなどの使い分けは、[データベース選択](/books/aws-saa-c03/database-selection)で扱います。
+
+<QuizLink
+  href="/quiz/aws-basic"
+  title="AWSクイズに挑戦する"
+  description="この章で学んだAWSの知識を、4択クイズでアウトプットして定着させよう"
+/>
