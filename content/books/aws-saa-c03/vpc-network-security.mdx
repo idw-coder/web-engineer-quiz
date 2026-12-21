@@ -20,18 +20,18 @@ SAA-C03の[試験ガイドのタスク1.2](https://docs.aws.amazon.com/ja_jp/aws
 
 | サブネット | 特徴 | 置くもの |
 |---|---|---|
-| Public Subnet | Internet Gatewayへのルートを持つ | ALB、NAT Gateway、踏み台が必要な場合のBastion |
+| Public Subnet | Internet Gatewayへのルートを持つ | ALB、ゾーンNAT Gateway、踏み台（Bastion）を置く場合はそのサーバー |
 | Private Subnet | 直接インターネットから到達できない | EC2、ECS Task、RDS、ElastiCache |
 | Isolated Subnet | VPC外へのルートを持たない | 外部通信が不要なデータストアや内部処理 |
 
-Webアプリケーションでは、ALBだけをPublic Subnetに置き、アプリケーションサーバーやDBはPrivate Subnetに置く構成が基本です。
+Webアプリケーションでは、ALBをPublic Subnetに置き、アプリケーションサーバーやDBはPrivate Subnetに置く構成が基本です。
 
 <MermaidDiagram chart={`
 flowchart TB
     U["User"] --> ALB["ALB<br/>Public Subnet"]
     ALB --> APP["EC2 / ECS<br/>Private Subnet"]
     APP --> DB["RDS / ElastiCache<br/>Private Subnet"]
-    APP --> NAT["NAT Gateway<br/>Public Subnet"]
+    APP --> NAT["Zonal NAT Gateway<br/>Public Subnet"]
     NAT --> NET["Internet"]
 `} />
 
@@ -80,7 +80,7 @@ NACLは番号の小さいルールから順に評価され、最初に一致し�
 
 ## NAT GatewayとVPC Endpoint
 
-Private SubnetのEC2やECS Taskが外部APIやパッケージレジストリへアクセスするには、Public Subnetに置いたNAT Gatewayを経由させます。NAT Gatewayを使うとPrivate Subnetから外向きの接続を開始できますが、インターネット側から未承諾の接続を開始することはできません（[NAT Gateway](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-nat-gateway.html)）。
+Private SubnetのEC2やECS Taskが外部APIやパッケージレジストリへアクセスするには、NAT Gatewayを経由させます。NAT Gatewayには、1つのAvailability Zoneで動くゾーンNAT Gatewayと、ワークロードのあるAvailability Zoneへ自動で広がるリージョナルNAT Gatewayがあります。ゾーンNAT GatewayはPublic Subnetに置きますが、リージョナルNAT GatewayはPublic Subnetを作らずに使えます（[リージョナルNAT Gateway](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/nat-gateways-regional.html)）。NAT Gatewayを使うとPrivate Subnetから外向きの接続を開始できますが、インターネット側から未承諾の接続を開始することはできません（[NAT Gateway](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-nat-gateway.html)）。
 
 NAT Gatewayには時間料金とデータ処理料金があるため、AWSサービス宛ての通信までNAT Gatewayへ集約すると費用が増える場合があります。料金は変わるため、設計時に[NAT Gatewayの料金](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/nat-gateway-pricing.html)を確認します。
 
@@ -160,7 +160,7 @@ PrivateLinkの利用者は、インターネットゲートウェイ、NATデバ
 | 多数のVPCとオンプレミス接続をハブへ集約したい | Transit Gateway |
 | 別VPCやSaaSの特定サービスだけを利用者へ公開したい | AWS PrivateLink |
 
-この表は、各サービスの公式な役割を接続範囲で整理した筆者の整理です。
+この表は、各サービスの公式な役割を接続範囲で整理したものです。
 
 ---
 
@@ -246,11 +246,11 @@ flowchart TB
 
 ### Public Subnetという名前だけで公開されると思う
 
-Internet Gatewayへのルート、リソースのパブリックIP、Security GroupやNACLの許可がそろって初めて、インターネットとの通信経路が成立します。
+インターネットと通信するには、Internet Gatewayへのルート、リソースのパブリックIPアドレス、Security GroupとNACLの許可がすべて必要です。さらに、[VPC Block Public Access](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/security-vpc-bpa.html)が有効なら、除外したVPCやサブネットを除いて、Internet Gateway経由の通信が遮断されます。モードによって、双方向を遮断するか、インバウンドだけを遮断するかが変わります。
 
 ### NAT GatewayをPrivate Subnetへ置く
 
-インターネット接続に使うPublic NAT GatewayはPublic Subnetへ置き、Internet Gatewayへの経路を持たせます。Private SubnetのデフォルトルートはNAT Gatewayへ向けます。
+ゾーンNAT GatewayはPublic Subnetへ置き、そのサブネットからInternet Gatewayへの経路を持たせます。リージョナルNAT GatewayはPublic Subnetに置きません。どちらの場合も、Private SubnetのデフォルトルートはNAT Gatewayへ向けます。
 
 ### NACLでインバウンドだけを許可する
 
@@ -279,7 +279,7 @@ Direct Connectはデフォルトで転送中のトラフィックを暗号化し
 
 VPCセキュリティは、公開範囲を小さくする設計です。
 
-- <Marker>Public SubnetにはALBやNAT Gatewayなど最小限だけ置く</Marker>
+- <Marker>Public SubnetにはALBやゾーンNAT Gatewayなど最小限だけ置く</Marker>
 - アプリケーションとDBはPrivate Subnetに置く
 - 通常のアクセス制御はSecurity Groupで行う
 - NACLはサブネット単位の追加制御に使う
