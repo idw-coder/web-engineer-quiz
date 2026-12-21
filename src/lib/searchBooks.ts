@@ -23,12 +23,19 @@ function matches(text: string | undefined, query: string): boolean {
   return text.toLowerCase().includes(query);
 }
 
-/** 書籍・章の title / description をキーワードで検索する */
+/** 本文だけに一致した章を返す上限。よく出る語で一覧が長くなりすぎないようにする */
+const MAX_BODY_ONLY_RESULTS = 30;
+
+/**
+ * 書籍・章をキーワードで検索する。
+ * 題名・説明文・slugに一致した章を先に、本文だけに一致した章をその後に返す。
+ */
 export function searchBooks(query: string): SearchBookResult[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
 
   const results: SearchBookResult[] = [];
+  const bodyOnly: SearchChapterHit[] = [];
 
   for (const book of getAllBooks()) {
     if (matches(book.title, q) || matches(book.description, q)) {
@@ -41,22 +48,26 @@ export function searchBooks(query: string): SearchBookResult[] {
     }
 
     for (const chapter of getChaptersByBook(book.bookSlug)) {
+      const hit: SearchChapterHit = {
+        kind: 'chapter',
+        bookSlug: book.bookSlug,
+        chapterSlug: chapter.chapterSlug,
+        bookTitle: book.title,
+        title: chapter.title,
+        description: chapter.description,
+      };
       if (
         matches(chapter.title, q) ||
         matches(chapter.description, q) ||
         matches(chapter.chapterSlug, q)
       ) {
-        results.push({
-          kind: 'chapter',
-          bookSlug: book.bookSlug,
-          chapterSlug: chapter.chapterSlug,
-          bookTitle: book.title,
-          title: chapter.title,
-          description: chapter.description,
-        });
+        results.push(hit);
+      } else if (q.length >= 2 && matches(chapter.searchText, q)) {
+        // 1文字の検索語は本文のほぼ全章に一致するので、本文は2文字以上で探す
+        bodyOnly.push(hit);
       }
     }
   }
 
-  return results;
+  return [...results, ...bodyOnly.slice(0, MAX_BODY_ONLY_RESULTS)];
 }
