@@ -46,6 +46,7 @@
 
 - 仕様と執筆ルールは [docs/books/guide.md](docs/books/guide.md)。改善タスクの指示書は [docs/books/delegation-prompts.md](docs/books/delegation-prompts.md)
 - 同じ本を複数セッションで並行編集しない
+- 図はdraw.ioで、シンプルに作る。`public/images` に編集データ入りの `.drawio.svg` を1ファイルだけ置き、表示用と編集用に分けない。AWSのサービスを描くときは、draw.ioのAWSアイコン（`mxgraph.aws4.*`）を使う。アイコンは「背景色で塗った四角に白いマーク」の形に揃え、AWSアカウントのアイコンも同じ大きさにする
 - 新規章のファイル名に連番を付けない（URLに残るため）。並び順は frontmatter の `order` で管理する
 - **章立て計画のある本は、追加する前にその計画ファイルを読む。** 計画側で最終的な `order` が確定しているので、思いついた順に連番を振ると並びが壊れる。既存章の `order` は動かさず、あいだに差し込むときは小数（`order: 5.5`）＋ `chapterLabel` を使う
 - **既存の本に章を追加しただけなら「デプロイ後の作業」1〜6は不要。** ただし、その章で新しい主要概念（API名・キーワード・エラー名など）を扱ったなら、`src/app/books/_constants/searchSuggestions.ts` の検索サジェストは随時足してよい。追加した章は既存読者から見つかりにくいため。基準と入れ替え方は [docs/books/guide.md](docs/books/guide.md) の「章を追加したら検索サジェストを見直す」

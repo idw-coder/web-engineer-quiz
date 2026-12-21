@@ -1,6 +1,7 @@
 'use server';
 
 import { getChaptersByBook } from '@/lib/books';
+import { getChapterNavTitle } from '../_constants/bookParts';
 
 export interface InBookSearchResult {
   chapterSlug: string;
@@ -17,10 +18,14 @@ export async function searchInBook(
   if (!q || q.length < 2) return [];
 
   const chapters = getChaptersByBook(bookSlug);
-  const results: InBookSearchResult[] = [];
+  // タイトルか説明文に一致した章を、本文だけに一致した章より先に返す
+  const primary: InBookSearchResult[] = [];
+  const bodyOnly: InBookSearchResult[] = [];
 
   for (const chapter of chapters) {
-    const titleMatch = chapter.title.toLowerCase().includes(q);
+    const titleMatch = [chapter.title, getChapterNavTitle(bookSlug, chapter.chapterSlug)].some((t) =>
+      t?.toLowerCase().includes(q),
+    );
     const descMatch = chapter.description?.toLowerCase().includes(q);
 
     // body はコンパイル済み JS なので使わない（jsx・className などが全章に一致する）
@@ -32,7 +37,7 @@ export async function searchInBook(
         : descMatch
           ? chapter.description || ''
           : '本文に一致';
-      results.push({
+      (titleMatch || descMatch ? primary : bodyOnly).push({
         chapterSlug: chapter.chapterSlug,
         title: chapter.title,
         order: chapter.order,
@@ -41,5 +46,5 @@ export async function searchInBook(
     }
   }
 
-  return results;
+  return [...primary, ...bodyOnly];
 }

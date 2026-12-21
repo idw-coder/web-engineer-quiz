@@ -9,7 +9,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useBookSearch } from './BookSearchContext';
 import { BOOK_SEARCH_SUGGESTIONS } from '../_constants/searchSuggestions';
 import { getChapterListLabel } from '@/lib/chapter-label';
-import { BOOK_PARTS, getBookPartLabel, splitChapterTitle } from '../_constants/bookParts';
+import { BOOK_PARTS, getBookPartLabel, getChapterNavTitle, splitChapterTitle } from '../_constants/bookParts';
 
 interface Chapter {
   title: string;
@@ -156,7 +156,10 @@ function SidebarContent({
 
   const isSearching = results !== null;
   const hasParts = BOOK_PARTS[bookSlug] !== undefined;
-  const matchedSlugs = isSearching ? new Set(results.map((r) => r.chapterSlug)) : null;
+  // 検索中は、章順ではなく検索結果の順に並べる
+  const visibleChapters = isSearching
+    ? results.flatMap((r) => chapters.find((c) => c.chapterSlug === r.chapterSlug) ?? [])
+    : chapters;
   const snippetMap = isSearching
     ? new Map(results.filter((r) => r.snippet).map((r) => [r.chapterSlug, r.snippet]))
     : null;
@@ -197,18 +200,22 @@ function SidebarContent({
         </p>
       )}
       <ol className="flex flex-col gap-0.5">
-        {chapters.map((chapter, i) => {
-          if (matchedSlugs && !matchedSlugs.has(chapter.chapterSlug)) return null;
+        {visibleChapters.map((chapter, i) => {
           const href = `/books/${bookSlug}/${chapter.chapterSlug}`;
           const isActive = pathname === href;
           const snippet = snippetMap?.get(chapter.chapterSlug);
           // グループ見出しは、検索で絞り込んでいないときだけ出す
           const partLabel = hasParts && !isSearching ? getBookPartLabel(bookSlug, chapter.order) : undefined;
           const prevPartLabel =
-            i > 0 && partLabel ? getBookPartLabel(bookSlug, chapters[i - 1].order) : undefined;
+            i > 0 && partLabel ? getBookPartLabel(bookSlug, visibleChapters[i - 1].order) : undefined;
           const showPart = partLabel !== undefined && partLabel !== prevPartLabel;
           // 長い題名は目次では前半だけ見せる。リンクの文言は題名全体のまま残す
-          const { short, rest } = hasParts ? splitChapterTitle(chapter.title) : { short: chapter.title, rest: '' };
+          const navTitle = getChapterNavTitle(bookSlug, chapter.chapterSlug);
+          const { short, rest } = navTitle
+            ? { short: navTitle, rest: `（${chapter.title}）` }
+            : hasParts
+              ? splitChapterTitle(chapter.title)
+              : { short: chapter.title, rest: '' };
           return (
             <li key={chapter.chapterSlug}>
               {showPart && (

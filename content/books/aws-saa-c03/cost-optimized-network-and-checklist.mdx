@@ -4,15 +4,7 @@ description: 'NAT Gateway、CloudFront、VPC Endpoint、Direct Connect、デー�
 order: 19
 ---
 
-<Figure src="/images/toppa_suit_woman_color.png" alt="試験対策をやり切る人のイラスト" maxWidth="320px" />
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-最後はサービス名を覚えるより、問題文から正解を絞る練習が大事ということですか？
-</SpeechBubble>
-
-ネットワークコストは見落とされがちですが、NAT Gateway、AZ間通信、リージョン間通信、インターネット転送、CloudFrontの有無で大きく変わります。最後に、SAA-C03の問題文を読むためのチェックリストも整理します。
-
-[SAA-C03試験ガイドのタスク4.4](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain4.html)では、NAT、接続方式、VPC間トポロジ、データ転送経路、CDN、スロットリング、帯域幅を費用対効果に合わせて選ぶ力が対象です。
+ネットワークコストは見落とされがちですが、NAT Gateway、AZ間通信、リージョン間通信、インターネット転送、CloudFrontの有無で大きく変わります。
 
 <Marker>ネットワークのコスト最適化では、送信元、送信先、AZ、リージョン、経由サービス、1か月の転送量を通信フローごとに確認します。</Marker>
 
@@ -123,8 +115,6 @@ VPC Peeringは接続の作成自体に料金がなく、同じAZ内に留まる�
 
 ## CloudFrontによる配信最適化
 
-CloudFrontは性能改善だけでなく、オリジンへの負荷削減とデータ転送コスト削減にも効きます。
-
 向いている要件:
 
 - 静的アセットを世界中に配信したい
@@ -150,7 +140,7 @@ CloudFrontは性能改善だけでなく、オリジンへの負荷削減とデ�
 | 同じ読み取りを繰り返す | API GatewayやCloudFrontのキャッシュを検討する |
 | 再試行でさらに負荷を増やさない | 指数バックオフとジッターを使う |
 
-スロットリング値を低くしすぎると正常な利用者を拒否し、高くしすぎるとLambda、データベース、外部APIへ負荷が集中します。通常時とピーク時のリクエスト数、バックエンドの処理能力、許容する待ち時間から設定します。この表は公式機能を要件に対応させた、筆者の整理です。
+スロットリング値を低くしすぎると正常な利用者を拒否し、高くしすぎるとLambda、データベース、外部APIへ負荷が集中します。通常時とピーク時のリクエスト数、バックエンドの処理能力、許容する待ち時間から設定します。
 
 ---
 
@@ -193,7 +183,7 @@ flowchart TB
 5. API Gatewayでレートとバーストを設定し、バックエンド容量に合わせる
 6. Cost Explorer、AWS Budgets、Flow Logs、CloudWatchで変更後の費用と通信量を再確認する
 
-この構成は公式サービスの機能を組み合わせた、筆者の整理です。Interface VPC EndpointとNAT Gatewayは通信量とAZ数によって費用関係が変わるため、実測値で比較します。
+Interface VPC EndpointとNAT Gatewayは通信量とAZ数によって費用関係が変わるため、実測値で比較します。
 
 ---
 
@@ -210,8 +200,6 @@ flowchart TB
 | HTTPコンテンツを世界へ配信しオリジン負荷を下げる | CloudFront | CDNとエッジキャッシュを使える |
 | APIの急増からバックエンドと費用を守る | API Gatewayのスロットリング | レートとバーストを制御できる |
 | オンプレミスから継続的に大容量転送する | Direct Connect | 専用接続と帯域幅を選べる |
-
-この表は[SAA-C03試験ガイドのタスク4.4](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain4.html)と各サービスの公式ドキュメントをもとにした、筆者の整理です。
 
 ---
 
@@ -251,15 +239,6 @@ AWS構成を考えるときは、次の順で確認します。
 7. コストは妥当か: Savings Plans、S3 Lifecycle、VPC Endpoint
 
 ---
-
-## まとめ
-
-SAA-C03の出題範囲は、実務のAWS設計にそのままつながります。
-
-- <Marker>サービス名ではなく、要件から設計を選ぶ</Marker>
-- セキュリティ、可用性、性能、コストの順に考える
-- IAM、VPC、S3、EC2、RDS、DynamoDB、CloudFront、SQS、SNS、KMSは特に重要
-- 問題文の制約に対して、過剰でも不足でもない構成を選ぶ
 
 AWS構成をコードで再現可能にする方法は[Infrastructure as Codeと運用自動化](/books/aws-saa-c03/infrastructure-as-code-and-operations)で扱います。
 

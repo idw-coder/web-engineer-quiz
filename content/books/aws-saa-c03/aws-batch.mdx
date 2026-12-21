@@ -5,18 +5,7 @@ order: 12.7
 chapterLabel: '12-7'
 ---
 
-<Figure src="/images/creative_color.png" alt="大量の処理をまとめて流すイメージのイラスト" maxWidth="320px" />
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-夜間に数千件のシミュレーションを流したいんです。Lambdaだと時間が足りないし、EC2を何十台も手で起動するのも大変です。
-</SpeechBubble>
-
 AWS Batchは、送られてきたジョブの量に合わせてコンピューティングリソースを用意し、ジョブをコンテナとして実行するサービスです。他の実行基盤との比較は[コンピューティング選択](/books/aws-saa-c03/compute-selection)で行いました。このページでは、AWS Batchを使うときに決めるものを扱います。
-
-- 4つの構成要素（コンピューティング環境、ジョブキュー、ジョブ定義、ジョブ）
-- EC2、スポットインスタンス、Fargateの使い分け
-- 配列ジョブ、依存関係、再試行
-- LambdaやEMRとの違い
 
 ---
 
@@ -50,8 +39,6 @@ flowchart LR
 ---
 
 ## EC2・スポットインスタンス・Fargateを使い分ける
-
-<Figure src="/images/plan_selection_man_color.png" alt="実行方式を選ぶ人のイラスト" maxWidth="280px" />
 
 マネージド型のコンピューティング環境では、ジョブを動かすリソースの種類を選びます。
 
@@ -96,10 +83,6 @@ EC2の環境では、インスタンスの選び方を**配分戦略**で決め�
 
 ## Lambda・ECS・EMRとの違い
 
-<SpeechBubble character="/images/oksign_man_color.png" name="先生">
-どれもジョブを動かせそうに見えますが、処理の長さと形で分かれます。
-</SpeechBubble>
-
 | 要件 | 選ぶサービス |
 |---|---|
 | イベントごとの処理で、Lambdaのタイムアウト（通常の関数で30分）に収まる | [Lambda](/books/aws-saa-c03/lambda) |
@@ -119,14 +102,6 @@ EC2の環境では、インスタンスの選び方を**配分戦略**で決め�
 - [配列ジョブ](https://docs.aws.amazon.com/ja_jp/batch/latest/userguide/array_jobs.html)
 
 ---
-
-## まとめ
-
-- ジョブ定義をもとにジョブを送り、ジョブキューで待ったジョブがコンピューティング環境で動く
-- AWS Batch自体は無料で、動かしたEC2やFargateなどの料金だけがかかる
-- 中断してよいジョブはスポットインスタンス、サーバーを管理したくないならFargate
-- 同じ処理を大量に並べるなら配列ジョブ、順番があるなら依存関係
-- タイムアウトに収まるイベント処理はLambda、常時動くサービスはECS、Spark・HadoopはEMR
 
 RDS、Aurora、DynamoDB、ElastiCache、Redshiftなどの使い分けは、[データベース選択](/books/aws-saa-c03/database-selection)で扱います。
 

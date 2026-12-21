@@ -4,15 +4,9 @@ description: 'VPC、Public Subnet、Private Subnet、Route Table、Internet Gate
 order: 4
 ---
 
-<Figure src="/images/planning_suit_man_color.png" alt="ネットワーク構成を計画する人のイラスト" maxWidth="330px" />
+AWS上の多くのシステムは **VPC**（Virtual Private Cloud）の中に構築します。
 
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-Public SubnetとPrivate Subnetの違いは名前では分かります。でも、実際に何をどこへ置けばいいんでしょう？
-</SpeechBubble>
-
-AWS上の多くのシステムは **VPC**（Virtual Private Cloud）の中に構築します。VPC設計では、インターネットに公開するもの、内部に閉じるもの、外向き通信だけ許可するものを分けることが重要です。
-
-SAA-C03の[試験ガイドのタスク1.2](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain1.html)では、Security Group、ルートテーブル、Network ACL、NAT Gatewayを使うVPCアーキテクチャ、ネットワーク分離、VPNやDirect Connectによる外部接続の保護が対象です。WAF、Shield、Cognito、Secrets Managerは[アプリケーションセキュリティ](/books/aws-saa-c03/application-security)で扱います。
+WAF、Shield、Cognito、Secrets Managerは[アプリケーションセキュリティ](/books/aws-saa-c03/application-security)で扱います。
 
 ---
 
@@ -70,7 +64,7 @@ Security Groupの状態追跡とルールは、AWS公式の[VPCのSecurity Group
 <Callout type="warning">
 ### NACLは戻り通信も考える
 
-NACLはステートレスです。インバウンドを許可しても、戻りのアウトバウンドが許可されていなければ通信できません。試験ではSecurity Groupとの違いを問われやすいです。
+NACLはステートレスです。インバウンドを許可しても、戻りのアウトバウンドが許可されていなければ通信できません。
 
 </Callout>
 
@@ -201,7 +195,7 @@ flowchart TB
 </Callout>
 
 <SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
-「VPNかDirect Connectか」を暗号化の有無だけで選ばず、経路、導入期間、帯域、可用性、暗号化要件を分けて判断します。これは筆者の整理です。
+「VPNかDirect Connectか」を暗号化の有無だけで選ばず、経路、導入期間、帯域、可用性、暗号化要件を分けて判断します。
 </SpeechBubble>
 
 ---
@@ -218,13 +212,9 @@ flowchart TB
 6. 外部APIへの通信だけをNAT Gatewayへ送る
 7. オンプレミスからの管理経路はSite-to-Site VPNまたはDirect ConnectとTransit Gatewayへ集約する
 
-これは、この章で扱ったネットワーク部品を最小公開範囲という目的で組み合わせた、筆者の設計例です。
-
 ---
 
 ## 試験問題での判断パターン
-
-次の対応は、AWS公式ドキュメントの各機能を要件別に整理した、筆者の整理です。
 
 | 問題文の要件 | 選ぶ候補 | 注意点 |
 |---|---|---|
@@ -274,19 +264,6 @@ Direct Connectはデフォルトで転送中のトラフィックを暗号化し
 - [AWS Site-to-Site VPNとは](https://docs.aws.amazon.com/ja_jp/vpn/latest/s2svpn/VPC_VPN.html)
 
 ---
-
-## まとめ
-
-VPCセキュリティは、公開範囲を小さくする設計です。
-
-- <Marker>Public SubnetにはALBやゾーンNAT Gatewayなど最小限だけ置く</Marker>
-- アプリケーションとDBはPrivate Subnetに置く
-- 通常のアクセス制御はSecurity Groupで行う
-- NACLはサブネット単位の追加制御に使う
-- AWSサービスへの閉域アクセスにはVPC Endpointを検討する
-- 2つのVPCを相互接続するならVPCピアリング、多数の接続を集約するならTransit Gatewayを検討する
-- 特定サービスだけをプライベートに公開するならAWS PrivateLinkを使う
-- VPNはIPsecで暗号化し、Direct Connectは専用経路だがデフォルトでは暗号化されない
 
 WAF、Shield、Cognito、Secrets Managerなどを使ったアプリケーション保護は、[アプリケーションセキュリティ](/books/aws-saa-c03/application-security)で扱います。
 

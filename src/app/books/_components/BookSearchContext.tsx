@@ -117,7 +117,7 @@ export function BookSearchProvider({ bookSlug, children }: { bookSlug: string; c
     const onMatches = (e: Event) => {
       setMatchInfo((e as CustomEvent<{ count: number; index: number }>).detail);
     };
-    // ページ内の一致を端まで進んだら、章順で隣の一致章へ移る
+    // ページ内の一致を端まで進んだら、検索結果の並びで隣の一致章へ移る
     const onBoundary = (e: Event) => {
       if (!results || results.length === 0) return;
       const { direction } = (e as CustomEvent<{ direction: Direction }>).detail;

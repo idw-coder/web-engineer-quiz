@@ -4,15 +4,9 @@ description: 'IAMユーザー、グループ、ロール、MFA、root user、STS
 order: 2
 ---
 
-<Figure src="/images/deskwork_check_woman_color.png" alt="権限設定を確認する人のイラスト" maxWidth="320px" />
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-IAMユーザー、ロール、ポリシーが全部「権限」っぽく見えて、何をどう使い分けるのか混乱します。
-</SpeechBubble>
-
 AWSのセキュリティ設計は、ほぼ必ず **IAM**（Identity and Access Management）から始まります。誰が、どのAWSリソースに、どの操作をできるのかを決める仕組みです。
 
-SAA-C03の[試験ガイドのタスク1.1](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain1.html)では、IAMユーザー、グループ、ロール、ポリシーを含む認可モデル、最小権限、MFA、AWS責任共有モデルなどが対象です。この章では1つのAWSアカウント内で使うIAMの部品と判断基準を中心に扱います。管理ポリシーとインラインポリシーの違い、ポリシー評価の順序、アクセス許可の境界は、次の[IAMポリシーの種類と評価](/books/aws-saa-c03/iam-policy-types-and-evaluation)で扱います。IAM Identity Center、Organizations、SCP、クロスアカウントアクセスの詳細は[マルチアカウントとフェデレーション](/books/aws-saa-c03/multi-account-and-federation)で扱います。
+この章では1つのAWSアカウント内で使うIAMの部品と判断基準を中心に扱います。管理ポリシーとインラインポリシーの違い、ポリシー評価の順序、アクセス許可の境界は、次の[IAMポリシーの種類と評価](/books/aws-saa-c03/iam-policy-types-and-evaluation)で扱います。IAM Identity Center、Organizations、SCP、クロスアカウントアクセスの詳細は[マルチアカウントとフェデレーション](/books/aws-saa-c03/multi-account-and-federation)で扱います。
 
 ---
 
@@ -39,8 +33,6 @@ AWSアカウントのルートユーザーは、IAMで制限できず、ルー�
 ---
 
 ## 認証と認可を分けて考える
-
-IAMの問題では、最初に**認証**と**認可**を分けると整理しやすくなります。
 
 | 用語 | 答える問い | IAMでの例 |
 |---|---|---|
@@ -190,6 +182,29 @@ Lambda実行ロールやECSタスクロールは、ワークロードのコー�
 
 この流れは、AWS公式の[IAMセキュリティのベストプラクティス](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/best-practices.html)を実務向けの手順として並べたものです。
 
+### IAM Access Analyzerで外部アクセスと未使用の権限を見つける
+
+**IAM Access Analyzer**は、S3バケットやIAMロールなどのポリシーを分析し、アカウントや組織の外からアクセスできるリソースを検出するサービスです。検出した結果を見て、ポリシーを直すかどうかは利用者が判断します。
+
+<Figure
+  src="/images/aws-saa-c03-iam-access-analyzer.drawio.svg"
+  alt="別のAWSアカウントのIAMロールからアクセスできるS3バケットのポリシーを、IAM Access Analyzerが分析し、外部からアクセスできるという検出結果を出す図"
+  caption="S3バケットのポリシーを分析し、外部からアクセスできることを検出する"
+  width={902}
+  height={348}
+  maxWidth="902px"
+/>
+
+| 機能 | 分かること・できること |
+|---|---|
+| 外部アクセスの検出 | S3バケット、IAMロール、KMSキーなどのうち、アカウントや組織の外からアクセスできるもの |
+| 内部アクセスの検出 | 指定したS3バケットやDynamoDBテーブルなどに、アカウントや組織内の誰がアクセスできるか |
+| 未使用アクセスの検出 | 使われていないロール、アクセスキー、パスワード、権限 |
+| ポリシーの検証 | ポリシーの文法の誤りと、AWSのベストプラクティスに反する箇所 |
+| ポリシーの生成 | CloudTrailのログをもとに、実際に使った操作に絞ったポリシーを作る |
+
+外部アクセスの検出は、有効にしたリージョンのリソースだけが対象なので、リソースがあるリージョンごとにアナライザーを作ります。未使用アクセスの検出は、リージョンごとに作る必要はありません。機能の一覧はAWS公式の[IAM Access Analyzerの使用](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/what-is-access-analyzer.html)で確認できます。
+
 ---
 
 ## AWS責任共有モデル
@@ -210,10 +225,6 @@ Lambda実行ロールやECSタスクロールは、ワークロードのコー�
 | IAM | IAMサービスを動かす基盤 | 誰にどの権限を与えるか、MFAや認証情報をどう管理するか |
 
 EC2とS3の比較は、AWS公式の[責任共有モデル](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/aws-risk-and-compliance/shared-responsibility-model.html)が示す「利用するサービスによって利用者の責任が変わる」という原則を、この章の学習用に整理したものです。
-
-<SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
-AWSを使えばセキュリティ作業がなくなるのではなく、AWSが守る範囲と利用者が設定する範囲が分かれます。IAMポリシーの設計は利用者側の責任です。
-</SpeechBubble>
 
 ---
 
@@ -244,8 +255,6 @@ flowchart TB
 
 ## IAMロールが正解になりやすい場面
 
-IAMロールを選ぶ要件は次のように整理できます。これは[試験ガイドのタスク1.1](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain1.html)とIAMロールの用途をもとにした、筆者の整理です。
-
 | 要件 | 代表的な設計 |
 |---|---|
 | EC2からS3へアクセスしたい | EC2にIAM Roleを付与する |
@@ -260,8 +269,6 @@ AWS公式の[IAMの一時的な認証情報](https://docs.aws.amazon.com/ja_jp/I
 ---
 
 ## 試験問題での判断パターン
-
-次の対応は、AWS公式ドキュメントの各機能を要件別に整理した、筆者の整理です。
 
 | 問題文の要件 | 選ぶ候補 | 避ける構成 |
 |---|---|---|
@@ -299,17 +306,6 @@ AWS公式の[IAMの一時的な認証情報](https://docs.aws.amazon.com/ja_jp/I
 - [AWS責任共有モデル](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/aws-risk-and-compliance/shared-responsibility-model.html)
 
 ---
-
-## まとめ
-
-IAMはAWS設計の土台です。
-
-- <Marker>ルートユーザーは保護し、日常利用しない</Marker>
-- 人のアクセスはIAM Identity Centerやフェデレーションを検討する
-- AWSサービス間のアクセスはIAMロールを使う
-- ポリシーは最小権限で設計する
-- AWSはクラウド基盤を保護し、利用者はIAMポリシーやデータなど利用方法に応じた範囲を保護する
-- 長期アクセスキーより一時認証情報を優先する
 
 次の[IAMポリシーの種類と評価](/books/aws-saa-c03/iam-policy-types-and-evaluation)では、AWS管理ポリシー・カスタマー管理ポリシー・インラインポリシーの使い分けと、複数のポリシーが関係するときの評価の順序を扱います。
 

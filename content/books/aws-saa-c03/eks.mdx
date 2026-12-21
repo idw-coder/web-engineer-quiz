@@ -5,18 +5,7 @@ order: 12.5
 chapterLabel: '12-5'
 ---
 
-<Figure src="/images/meeting_color.png" alt="チームでコンテナ基盤を検討するイラスト" maxWidth="320px" />
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-ECSもEKSもコンテナを動かすサービスですよね。試験ではどう見分ければいいんですか？
-</SpeechBubble>
-
 EKSを選ぶかどうかは、要件に**Kubernetes**が入っているかで決まります。各サービスの比較は[コンピューティング選択](/books/aws-saa-c03/compute-selection)で行いました。このページでは、EKSを使うと決めたあとに設計するものを扱います。
-
-- EKSがAWSに任せられる範囲
-- ノード（Podを動かす場所）の種類
-- EKSでFargateを使うときの制約
-- PodにIAMロールを渡す方法
 
 ---
 
@@ -68,8 +57,6 @@ Podを動かすノードは、次の中から選び、1つのクラスターで�
 
 ## EKSでFargateを使うときの制約
 
-<Figure src="/images/phone_check.png" alt="制約を確認する人のイラスト" maxWidth="280px" />
-
 EKSでPodをFargateで動かすには、**Fargateプロファイル**を作ります。Podがスケジュールされるときにプロファイルの条件に一致すると、そのPodはFargateで動きます。一致しないPodは `Pending` のまま止まることがあります。
 
 FargateのPodには、EC2のノードにはない制約があります。
@@ -105,14 +92,6 @@ Pod Identityを使うと、IAMの権限をサービスアカウント単位で�
 - [サービスアカウントの IAM ロール](https://docs.aws.amazon.com/ja_jp/eks/latest/userguide/iam-roles-for-service-accounts.html)
 
 ---
-
-## まとめ
-
-- EKSはKubernetesのコントロールプレーンをAWSが管理するサービス。3つのAZにまたがって配置される
-- Kubernetesを使うこと自体が要件ならEKS、そうでなければECSから考える
-- ノードはマネージド型ノードグループ、セルフマネージド型ノード、Fargate、EKS Auto Modeから選ぶ
-- EKSのFargateはプライベートサブネットのみで、DaemonSet・特権コンテナ・GPU・EBSが使えない
-- Podごとの権限はEKS Pod Identityでサービスアカウントに関連付ける。FargateのPodではサービスアカウントのIAMロール（IRSA）を使う
 
 <QuizLink
   href="/quiz/aws-basic"

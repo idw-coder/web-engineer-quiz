@@ -4,15 +4,9 @@ description: 'AWS Organizations、SCP、Control Tower、IAM Identity Center、ST
 order: 3
 ---
 
-<Figure src="/images/meeting_color.png" alt="複数チームでアカウント管理を相談するイラスト" maxWidth="340px" />
-
-<SpeechBubble character="/images/question_woman_04_color.png" name="学習者">
-AWSアカウントは1つだけでも使えるのに、なぜわざわざ複数アカウントに分けるんですか？
-</SpeechBubble>
-
 実務のAWS環境では、1つのAWSアカウントにすべてを詰め込むのではなく、用途ごとにアカウントを分離できます。開発、本番、監査、ログ保管、セキュリティ管理を分離することで、権限と影響範囲を制御しやすくなります。AWS Organizationsも、複数アカウントの作成と一元管理を主要機能として説明しています（[AWS Organizationsとは](https://docs.aws.amazon.com/ja_jp/organizations/latest/userguide/orgs_introduction.html)）。
 
-SAA-C03の[試験ガイドのタスク1.1](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain1.html)では、複数アカウントのアクセス制御、フェデレーション、IAM Identity Center、STS、ロールスイッチング、SCP、Control Towerなどが対象です。IAMユーザーとIAMロールの基本は[IAMと最小権限](/books/aws-saa-c03/iam-and-least-privilege)、ポリシー評価とアクセス許可の境界は[IAMポリシーの種類と評価](/books/aws-saa-c03/iam-policy-types-and-evaluation)で扱います。
+IAMユーザーとIAMロールの基本は[IAMと最小権限](/books/aws-saa-c03/iam-and-least-privilege)、ポリシー評価とアクセス許可の境界は[IAMポリシーの種類と評価](/books/aws-saa-c03/iam-policy-types-and-evaluation)で扱います。
 
 ---
 
@@ -143,7 +137,7 @@ AWS Control Towerのコントロールには次の3種類があります。
 これらの機能は、AWS公式の[AWS Control Towerとは](https://docs.aws.amazon.com/ja_jp/controltower/latest/userguide/what-is-control-tower.html)に基づいています。
 
 <SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
-「OrganizationsでアカウントとSCPを自分で管理する」のか、「Control Towerで標準のランディングゾーンと継続的な統制まで整える」のかを、問題文の運用要件で見分けます。これは筆者の整理です。
+「OrganizationsでアカウントとSCPを自分で管理する」のか、「Control Towerで標準のランディングゾーンと継続的な統制まで整える」のかを、問題文の運用要件で見分けます。
 </SpeechBubble>
 
 ### Account Factoryの利用例
@@ -265,10 +259,6 @@ aws sts assume-role \
 
 構文と戻り値の詳細は、AWS CLI公式の[`sts assume-role`](https://docs.aws.amazon.com/cli/latest/reference/sts/assume-role.html)で確認できます。自社と無関係な第三者へクロスアカウントロールを提供する場合は、混乱した代理問題への対策として外部IDを使います（[第三者にアクセス権を付与する際の外部ID](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles_common-scenarios_third-party.html)）。
 
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-クロスアカウント用に、アクセス先のアカウントへ同じIAMユーザーを作る必要はないんですね。
-</SpeechBubble>
-
 IAMロールを使えば、アクセス元のIDを維持したまま、アクセス先で許可された権限を一時的に使えます。長期アクセスキーをアカウントごとに発行する必要はありません。
 
 ---
@@ -284,13 +274,9 @@ IAMロールを使えば、アクセス元のIDを維持したまま、アクセ
 5. Workloads OUへSCPを適用し、許可していないリージョンの利用や監査機能の無効化を防ぐ
 6. Control Towerのダッシュボードで非準拠リソースを確認する
 
-この構成は、Control Tower、Organizations、IAM Identity Centerの役割を組み合わせた筆者の設計例です。アカウントを分けるだけでなく、作成方法、ログ、アクセス、ガードレールを標準化することが目的です。
-
 ---
 
 ## 試験問題での判断パターン
-
-次の対応は、AWS公式ドキュメントの各機能を要件別に整理した、筆者の整理です。
 
 | 問題文の要件 | 選ぶ候補 | 判断の理由 |
 |---|---|---|
@@ -336,18 +322,6 @@ SCPはOrganizationsの管理アカウントには影響しません。管理ア�
 - [IAM Identity Centerとは](https://docs.aws.amazon.com/ja_jp/singlesignon/latest/userguide/what-is.html)
 
 ---
-
-## まとめ
-
-複数アカウント設計では、個別アカウント内のIAMだけでなく、組織全体のガードレールを設計します。
-
-- <Marker>AWS Organizationsでアカウントをまとめる</Marker>
-- SCPで許可範囲の上限を制御する
-- Control Towerでランディングゾーン、コントロール、Account Factoryを管理する
-- IAM Identity Centerで人のアクセスを集中管理する
-- Directory Serviceを介して既存のActive DirectoryをIAM Identity Centerへ接続する
-- クロスアカウントアクセスにはIAM RoleとSTSを使う
-- ログ保管やセキュリティ監査用アカウントを分ける
 
 VPC、サブネット、Security Group、NACLを使ったネットワークセキュリティは、[VPCネットワークセキュリティ](/books/aws-saa-c03/vpc-network-security)で扱います。
 

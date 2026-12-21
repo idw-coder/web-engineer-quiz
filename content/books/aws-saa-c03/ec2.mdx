@@ -5,19 +5,7 @@ order: 12.1
 chapterLabel: '12-1'
 ---
 
-<Figure src="/images/gats_suit_man_color.png" alt="サーバーを用意する人のイラスト" maxWidth="320px" />
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-EC2を起動しようとしたら、インスタンスタイプの候補が何百もありました。どこから絞ればいいんですか？
-</SpeechBubble>
-
 EC2・Lambda・ECSなどのどれを使うかは[コンピューティング選択](/books/aws-saa-c03/compute-selection)で比較しました。このページでは、EC2を使うと決めたあとに選ぶものを扱います。
-
-- インスタンスタイプ（ファミリー、世代、サイズ）
-- T系インスタンスのCPUクレジット
-- プレイスメントグループ（Cluster、Partition、Spread）
-- アプリケーションにAWSの権限を渡すインスタンスプロファイル
-- 他のAWSアカウントとハードウェアを共有するかどうか（テナンシー）
 
 台数の増減は[スケーラビリティと高可用性](/books/aws-saa-c03/scalability-and-ha)、購入方式と料金は[コンピューティングのコスト最適化](/books/aws-saa-c03/cost-optimized-compute)、ディスクは[EBS](/books/aws-saa-c03/ebs-volumes)で扱います。
 
@@ -79,7 +67,7 @@ T系（T9g、T8i、T4g、T3a、T3、旧世代のT2）は**バーストパフォ�
 
 ## プレイスメントグループでインスタンスの物理配置を決める
 
-プレイスメントグループは、インスタンスをAWSのハードウェア上でどう配置するかを指定します。ここでは、性能と障害の範囲で選び分ける3つの戦略を扱います。
+プレイスメントグループは、インスタンスをAWSのハードウェア上でどう配置するかを指定します。
 
 | 戦略 | 配置 | 主な制約 | 向く要件 |
 |---|---|---|---|
@@ -112,8 +100,6 @@ Clusterは性能のために1つのAZへ集めます。AZ障害に備えるな�
 
 ## アプリケーションへの権限はインスタンスプロファイルで渡す
 
-<Figure src="/images/idea_drawing_woman.png" alt="設定を考える人のイラスト" maxWidth="280px" />
-
 EC2上のアプリケーションがS3やDynamoDBを呼ぶとき、アクセスキーをサーバーに置くのではなく、IAMロールを使います。EC2はIAMロールを**インスタンスプロファイル**に入れてインスタンスに関連付けます。アプリケーションはそのロールの一時的な認証情報を取得して、APIリクエストに署名します。アクセスキーを作って各インスタンスへ配る作業が要らなくなります。
 
 - IAMコンソールでEC2用のロールを作ると、同じ名前のインスタンスプロファイルが自動で作られる
@@ -145,15 +131,6 @@ EC2は、デフォルトでは**共有テナンシー**のハードウェアで�
 - [Amazon EC2 の IAM ロール](https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/iam-roles-for-amazon-ec2.html)
 
 ---
-
-## まとめ
-
-- EC2はOSから制御したいときに選び、OSの運用も利用者が持つ
-- インスタンスタイプはファミリーとサイズで選び、自分のアプリケーションで測って決める
-- CPUを使い続ける処理にT系は向かない
-- 低レイテンシーはCluster、大規模な分散処理はPartition、少数の重要なインスタンスはSpread。Clusterは1つのAZに集まる
-- アプリケーションの権限はインスタンスプロファイルでIAMロールを渡す
-- ソケット・コア単位のライセンスを持ち込むなら専有ホスト
 
 <QuizLink
   href="/quiz/aws-basic"

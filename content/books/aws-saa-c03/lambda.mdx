@@ -5,18 +5,7 @@ order: 12.2
 chapterLabel: '12-2'
 ---
 
-<Figure src="/images/inspiration_color.png" alt="イベントに反応して処理を動かすイメージのイラスト" maxWidth="320px" />
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-Lambdaはサーバーを用意しなくていいと聞きました。じゃあ、どんな処理でもLambdaにすればいいんですか？
-</SpeechBubble>
-
 LambdaはEC2やコンテナと比べて運用が少ない一方、実行時間やメモリに上限があります。どの実行基盤を選ぶかは[コンピューティング選択](/books/aws-saa-c03/compute-selection)で比べました。このページでは、Lambdaを使うと決めたあとに設計するものを扱います。
-
-- 呼び出し方（同期、非同期、イベントソースマッピング）と失敗時の動き
-- タイムアウト、メモリ、ペイロードなどの上限値
-- 同時実行数とコールドスタート
-- VPCに接続したときの通信経路
 
 ---
 
@@ -60,10 +49,6 @@ Lambdaは、リクエストやイベントを受け取ると、実行環境で�
 
 Lambdaには、CPUの数を直接指定する設定がありません。設定したメモリ量に比例してCPUが割り当てられ、1,769 MBで1 vCPU相当になります。
 
-<SpeechBubble character="/images/oksign_man_color.png" name="先生">
-CPUを多く使う処理が遅いときは、CPUの設定を探すのではなく、メモリを増やします。
-</SpeechBubble>
-
 料金の比べ方は[コンピューティングのコスト最適化](/books/aws-saa-c03/cost-optimized-compute)で扱います。
 
 ---
@@ -89,8 +74,6 @@ LambdaからRDSへの接続が急に増える場合は、[データベース選�
 ---
 
 ## VPCに接続したときの通信経路
-
-<Figure src="/images/walking_woman_color.png" alt="通信経路をたどる人のイラスト" maxWidth="280px" />
 
 Lambda関数はデフォルトでインターネットにアクセスできます。RDSなどVPCの中のリソースに接続するときは、関数をVPCのサブネットに接続します。接続すると、関数がアクセスできるのはそのVPCの中で利用できるリソースだけになります。Lambdaは、サブネットとセキュリティグループの組み合わせごとに**Hyperplane ENI**というネットワークインターフェイスを用意します。同じ組み合わせを指定した関数どうしは、このENIを共有します。
 
@@ -124,14 +107,6 @@ S3やDynamoDBへの通信だけなら、NATゲートウェイの代わりにVPC�
 - [非同期呼び出しのエラー処理](https://docs.aws.amazon.com/ja_jp/lambda/latest/dg/invocation-async-error-handling.html)
 
 ---
-
-## まとめ
-
-- 同期呼び出しは呼び出し元が再試行を決め、非同期呼び出しはLambdaが2回まで再試行する。失敗したイベントは送信先やデッドレターキューへ送る
-- タイムアウトの上限は30分（Lambda Managed Instancesの非同期呼び出しなどは90分）、メモリは最大10,240 MB。上限を超える処理はECSやAWS Batchへ
-- メモリを増やすとCPUも比例して増える
-- 予約済み同時実行は枠の確保と上限、プロビジョニング済み同時実行はコールドスタートを減らす
-- VPCに接続した関数は、パブリックサブネットに置いてもインターネットに出られない。プライベートサブネットとNATゲートウェイを使う
 
 <QuizLink
   href="/quiz/aws-basic"

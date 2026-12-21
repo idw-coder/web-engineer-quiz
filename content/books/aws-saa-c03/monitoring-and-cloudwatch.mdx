@@ -4,23 +4,13 @@ description: 'Amazon CloudWatch Metrics、CloudWatch Logs、Logs Insights、Even
 order: 7
 ---
 
-<Figure src="/images/planning_suit_man_color.png" alt="システムの監視状況を確認する人のイラスト" maxWidth="320px" />
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-CloudWatchはよく名前を見ますが、Metrics、Logs、Alarmなど機能が多くて整理できません。
-</SpeechBubble>
-
-Amazon CloudWatchは、AWSリソースの**監視・ログ管理・アラーム・イベント駆動**を担う中心的なサービスです。SAA-C03では、CloudWatchの各機能がどんな要件で使われるかを判断する力が問われます。
-
-[SAA-C03試験ガイドのタスク2.2](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain2.html)では、ビジネス要件を満たすメトリクスの選択や、AWS X-Rayなどによるワークロードの可視化が対象です。
+Amazon CloudWatchは、AWSリソースの**監視・ログ管理・アラーム・イベント駆動**を担う中心的なサービスです。
 
 <Marker>監視では「何が起きたか」をメトリクスとログで検知し、「どのリクエストが遅いか」をトレースで追い、「誰が何を変更したか」をCloudTrailとAWS Configで確認します。</Marker>
 
 ---
 
 ## CloudWatchの全体像
-
-CloudWatchは1つのサービスですが、役割ごとに複数の機能を持っています。
 
 <MermaidDiagram
   chart={`
@@ -38,10 +28,6 @@ flowchart TB
     EB -->|"Event Rule"| TGT["Lambda / SQS / Step Functions"]
 `}
 />
-
-<SpeechBubble character="/images/fork_suit_man_color.png" name="先生" side="right">
-CloudWatchは「数値を見る（Metrics）」「ログを見る（Logs）」「異常に反応する（Alarms / EventBridge）」の3つの視点で整理すると分かりやすいです。
-</SpeechBubble>
 
 ---
 
@@ -73,12 +59,6 @@ EC2の標準メトリクスにはCPU使用率やネットワークは含まれ�
 | 1時間 | 15ヶ月 |
 
 保持期間が過ぎた短い期間のデータポイントは、長い期間へ集約されます。期間ごとの保持仕様はAWS公式の[CloudWatchメトリクスの概念](https://docs.aws.amazon.com/ja_jp/AmazonCloudWatch/latest/monitoring/cloudwatch_concepts.html)で確認できます。
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-メトリクスを元に自動で何かさせたい場合はどうしますか？
-</SpeechBubble>
-
-それが **CloudWatch Alarms** の役割です。メトリクスがしきい値を超えたら、SNS通知を送ったり、Auto Scalingのスケールアウトをトリガーしたり、EC2インスタンスを停止・再起動したりできます。
 
 ---
 
@@ -133,8 +113,6 @@ flowchart TB
 ---
 
 ## CloudWatch Logs
-
-<Figure src="/images/search_woman_color.png" alt="ログを調査している人のイラスト" maxWidth="320px" />
 
 CloudWatch Logsは、AWSリソースやアプリケーションの**ログを収集・保存・検索**するサービスです。
 
@@ -192,10 +170,6 @@ CloudWatch Logsのロググループは、デフォルトでログを無期限�
 
 ## CloudWatch Logs Insights
 
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-CloudWatch Logsに貯まったログを分析したいとき、全部目で見るのは無理ですよね？
-</SpeechBubble>
-
 CloudWatch Logs Insightsは、ロググループに対して**SQLライクなクエリで検索・集計・可視化**できる機能です。大量のログから特定のパターンを抽出したり、エラーの傾向を集計したりできます。
 
 ### クエリの例
@@ -208,8 +182,6 @@ fields @timestamp, @message
 ```
 
 上記のクエリは「ERRORを含むログを新しい順に20件取得する」という意味です。
-
-<Figure src="/images/creative_color.png" alt="分析結果からインサイトを得る人のイラスト" maxWidth="320px" />
 
 ### Logs Insightsの特徴
 
@@ -232,8 +204,6 @@ Logs Insightsはクエリごとのアドホック分析に向いています。�
 ---
 
 ## ワークロードごとに監視指標を選ぶ
-
-監視対象を「CPUだけ」に固定せず、利用者への影響とボトルネックに近い指標を選びます。
 
 | ワークロード | 指標・ログの例 | 関連する設計 |
 |---|---|---|
@@ -331,13 +301,7 @@ X-Rayは共通のリクエストに属するSegmentをTraceへまとめ、サー
 
 ## Amazon EventBridge
 
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-EventBridgeはCloudWatchの一部なんですか？別のサービスですか？
-</SpeechBubble>
-
 Amazon EventBridgeは、もともと **CloudWatch Events** という名前でした。現在は独立したサービスとして進化していますが、機能的にはAWSリソースの**状態変化をイベントとして検知し、ルールに基づいてアクションを実行**するサービスです。
-
-<Figure src="/images/meeting_color.png" alt="イベント駆動の連携を設計するイラスト" maxWidth="320px" />
 
 ### EventBridgeの仕組み
 
@@ -381,10 +345,6 @@ EventBridgeは[疎結合アーキテクチャ](/books/aws-saa-c03/decoupled-arch
 </Callout>
 
 ### イベントパターンの書き方
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-「イベントの内容でフィルタリングできる」とありましたが、ルールにはどうやって条件を書くんですか？
-</SpeechBubble>
 
 ルールの条件は**イベントパターン**というJSONで書きます。イベントパターンは、絞り込みたいイベントと同じ形をしています。たとえばEC2インスタンスが終了（`terminated`）したときのイベントは、次のような形で届きます。
 
@@ -459,8 +419,6 @@ aws events put-events \
 
 SaaSのイベントを受け取るには、パートナー側で作られた**パートナーイベントソース**を、自分のアカウントのパートナーイベントバスに関連付けます（[SaaSパートナーからイベントを受信する](https://docs.aws.amazon.com/ja_jp/eventbridge/latest/userguide/eb-saas.html)）。
 
-<Figure src="/images/inspiration_color.png" alt="イベントの流れを組み立てるイラスト" maxWidth="320px" />
-
 ### 別のアカウントへイベントを送る
 
 複数のAWSアカウントを使っていると、各アカウントのイベントを監視用のアカウントに集めたくなります。EventBridgeでは、**別のアカウントのイベントバスをルールのターゲットにできます**。
@@ -490,11 +448,7 @@ flowchart TB
 
 ### アーカイブとリプレイ
 
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-ターゲットのLambdaにバグがあって、イベントを正しく処理できていなかったら、そのイベントはもう取り戻せないんですか？
-</SpeechBubble>
-
-**アーカイブ**を作っておけば取り戻せます。アーカイブは、イベントバスに届いたイベントを（イベントパターンで絞り込んで）保存しておく機能です。保持日数を指定でき、指定しなければ無期限に保存されます。
+ターゲットのLambdaのバグで正しく処理できなかったイベントも、**アーカイブ**を作っておけば取り戻せます。アーカイブは、イベントバスに届いたイベントを（イベントパターンで絞り込んで）保存しておく機能です。保持日数を指定でき、指定しなければ無期限に保存されます。
 
 保存したイベントは**リプレイ**で、イベントバスにもう一度流せます（[イベントのアーカイブと再生](https://docs.aws.amazon.com/ja_jp/eventbridge/latest/userguide/eb-archive.html)）。
 
@@ -537,23 +491,13 @@ flowchart TB
 - 1秒あたりの呼び出し回数の上限を設定でき、外部APIに負荷をかけすぎないようにできる
 - 呼び出しに失敗したイベントは再試行され、上限を超えたらDLQに送るか破棄される。上限を低くしすぎると処理が追いつかないため、DLQを設定しておく
 
-<SpeechBubble character="/images/fork_suit_man_color.png" name="先生" side="right">
-問題文の要件とEventBridgeの機能は、「複数アカウントのイベントを1か所に集める → 別アカウントのイベントバスをターゲットにする」「過去のイベントをもう一度処理したい → アーカイブとリプレイ」「SQSからStep Functionsへ、コードを書かずにつなぎたい → Pipes」「外部のSaaSのAPIを呼びたい → API送信先」と対応させて覚えると整理しやすいです。これは公式ドキュメントの各機能の説明をもとにした、筆者の整理です。
-</SpeechBubble>
-
 ---
 
 ## EventBridge Scheduler
 
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-上の表に「毎日深夜にバッチ処理を実行」がありました。決まった時刻に動かすのも、EventBridgeのルールで作るんですか？
-</SpeechBubble>
-
-ルールにスケジュールを設定するやり方（**スケジュールルール**）もありますが、AWSの公式ドキュメントは、スケジュールでターゲットを呼び出すなら **EventBridge Scheduler** を使うよう勧めています。スケジュールルールは「EventBridgeのレガシー機能」と書かれています（[スケジュールに従って実行するルールの作成](https://docs.aws.amazon.com/ja_jp/eventbridge/latest/userguide/eb-create-rule-schedule.html)）。
+決まった時刻に処理を動かすには、ルールにスケジュールを設定するやり方（**スケジュールルール**）もありますが、AWSの公式ドキュメントは、スケジュールでターゲットを呼び出すなら **EventBridge Scheduler** を使うよう勧めています。スケジュールルールは「EventBridgeのレガシー機能」と書かれています（[スケジュールに従って実行するルールの作成](https://docs.aws.amazon.com/ja_jp/eventbridge/latest/userguide/eb-create-rule-schedule.html)）。
 
 EventBridge Schedulerは、**スケジュールの作成・実行・管理だけを受け持つサーバーレスのサービス**です。イベントバスやルールは使わず、スケジュールそのものにターゲットを1つ設定します。
-
-<Figure src="/images/calling_suit_man_color.png" alt="決まった時刻に処理を呼び出す人のイラスト" maxWidth="320px" />
 
 ### スケジュールルールとの違い
 
@@ -612,11 +556,7 @@ flowchart TB
 
 ユニバーサルターゲットを使えば、「毎晩20時に開発環境のRDSを停止する」のような処理を、Lambdaを書かずにRDSの `StopDBInstance` APIを直接呼ぶ形で作れます。サービス数・API数は[EventBridge スケジューラとは](https://docs.aws.amazon.com/ja_jp/scheduler/latest/UserGuide/what-is-scheduler.html)、テンプレート化されたターゲットの一覧は[テンプレート化されたターゲット](https://docs.aws.amazon.com/ja_jp/scheduler/latest/UserGuide/managing-targets-templated.html)の記載によるものです。
 
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-きっちりその時刻でなくてもいい処理もありますよね。
-</SpeechBubble>
-
-そういう処理には**柔軟な時間枠**（Flexible time windows）を設定します。たとえば1時間ごとのスケジュールに15分の時間枠を付けると、予定時刻から15分以内のどこかでターゲットを呼び出します。呼び出しが分散されるので、たくさんのスケジュールが同じ時刻に集中してターゲットに負荷がかかるのを避けられます（[柔軟な時間枠の設定](https://docs.aws.amazon.com/ja_jp/scheduler/latest/UserGuide/managing-schedule-flexible-time-windows.html)）。時刻どおりに動かしたいときは `Mode` を `OFF` にします。
+きっちりその時刻でなくてもよい処理には**柔軟な時間枠**（Flexible time windows）を設定します。たとえば1時間ごとのスケジュールに15分の時間枠を付けると、予定時刻から15分以内のどこかでターゲットを呼び出します。呼び出しが分散されるので、たくさんのスケジュールが同じ時刻に集中してターゲットに負荷がかかるのを避けられます（[柔軟な時間枠の設定](https://docs.aws.amazon.com/ja_jp/scheduler/latest/UserGuide/managing-schedule-flexible-time-windows.html)）。時刻どおりに動かしたいときは `Mode` を `OFF` にします。
 
 ### CLIで作るときのパラメーター
 
@@ -642,7 +582,7 @@ aws scheduler create-schedule \
 **戻り値**：作成したスケジュールのARN（`ScheduleArn`）
 
 <SpeechBubble character="/images/fork_suit_man_color.png" name="先生" side="right">
-「イベントに反応して動かす」ならEventBridgeのルール、「日時を決めて動かす」ならEventBridge Scheduler、と分けて覚えると整理しやすいです。これは公式がスケジュール用途にSchedulerを勧めていることをもとにした、筆者の整理です。
+「イベントに反応して動かす」ならEventBridgeのルール、「日時を決めて動かす」ならEventBridge Schedulerを使います。
 </SpeechBubble>
 
 ---
@@ -666,12 +606,6 @@ AWSリソースの状態変化
   -> EventBridge（イベント検知）
   -> Lambda / SQS / Step Functions（自動処理）
 ```
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-試験ではどのように問われますか？
-</SpeechBubble>
-
-SAA-C03では「メモリ使用率を監視したい → カスタムメトリクス + CloudWatch Agent」「ログを横断分析したい → Logs Insights or OpenSearch」「AWSリソースの変化に自動対応したい → EventBridge」のように、**要件からどの機能を選ぶか**が問われます。
 
 ---
 
@@ -704,7 +638,7 @@ flowchart TB
 5. 発生時刻付近のCloudTrailとAWS Configを確認し、デプロイや設定変更との関連を調べる
 6. 復旧後にアラーム状態、エラー率、トレースのレイテンシーが戻ったことを確認する
 
-この流れは各サービスの機能を障害調査へ対応させた、筆者の整理です。アラームのしきい値と評価期間は、通常時の実測値、サービスレベル目標、許容する検知時間から決めます。
+アラームのしきい値と評価期間は、通常時の実測値、サービスレベル目標、許容する検知時間から決めます。
 
 ---
 
@@ -722,8 +656,6 @@ flowchart TB
 | マイクロサービス間の遅延箇所を追いたい | AWS X-Ray / Application Signals | リクエスト経路と依存先をトレースできる |
 | AWSリソースの状態変化に反応したい | EventBridge Rule | イベントパターンで選び、ターゲットを呼べる |
 | 指定日時やcronで処理を実行したい | EventBridge Scheduler | タイムゾーン、1回限り、rate、cronを扱える |
-
-この表は[SAA-C03試験ガイドのタスク2.2](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain2.html)と各サービスの公式ドキュメントをもとにした、筆者の整理です。
 
 <Callout type="note">
 ### 監視で混同しやすい点
@@ -750,19 +682,6 @@ flowchart TB
 - [EventBridge Scheduler ユーザーガイド](https://docs.aws.amazon.com/ja_jp/scheduler/latest/UserGuide/what-is-scheduler.html)
 
 ---
-
-## まとめ
-
-CloudWatchとEventBridgeは、AWSの運用・監視の土台です。
-
-- <Marker>**Metrics** — AWSリソースの数値を収集・可視化。メモリ監視にはカスタムメトリクスが必要</Marker>
-- **Logs** — ログの収集・保存。サブスクリプションフィルターで他サービスへ転送可能
-- **Logs Insights** — ログに対するSQLライクなクエリ分析。アドホックな調査に最適
-- **Alarms** — しきい値と評価期間でメトリクスを判定し、通知や自動対応を実行
-- **CloudTrail / AWS Config** — AWSの操作とリソース設定の変化を追跡
-- **AWS X-Ray** — 分散したサービスを通るリクエストをトレース
-- **EventBridge** — AWSリソースの状態変化に反応して自動アクションを実行
-- **EventBridge Scheduler** — 日時を決めてターゲットを呼び出す。タイムゾーン指定・1回限り・再試行とDLQに対応し、スケジュール用途では公式の推奨
 
 SQS、SNS、EventBridge、Step Functionsの使い分けは[疎結合アーキテクチャ](/books/aws-saa-c03/decoupled-architecture)で扱います。
 

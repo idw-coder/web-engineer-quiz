@@ -4,16 +4,6 @@ description: 'CloudFront、Route 53、Global Accelerator、VPC Endpoint、Direct
 order: 14
 ---
 
-<Figure src="/images/running_man_color-1.png" alt="高速化をイメージする人のイラスト" maxWidth="300px" />
-
-<SpeechBubble character="/images/question_woman_04_color.png" name="学習者">
-CloudFront、Route 53、Global Acceleratorは、どれも通信をよくするサービスに見えます。
-</SpeechBubble>
-
-ネットワーク性能では、ユーザーに近い場所から配信する、適切に名前解決する、閉域接続を使う、データ転送経路を最適化する、といった観点が重要です。
-
-[SAA-C03試験ガイドのタスク3.4](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain3.html)では、エッジサービス、ロードバランシング、ネットワーク接続、ルーティング、レイテンシー、帯域幅を要件に合わせて選ぶ力が対象です。
-
 <Marker>ネットワーク性能は「利用者から入口」「入口からアプリケーション」「VPC間」「オンプレミスからAWS」の区間に分け、遅延、帯域幅、プロトコル、可用性を区間ごとに改善します。</Marker>
 
 ---
@@ -67,7 +57,7 @@ Route 53はDNSサービスです。単なる名前解決だけでなく、複数
 | Multivalue Answer | 正常な複数レコードから複数の値を返す |
 | IP-based | 送信元IP範囲に基づいて振り分け |
 
-Route 53はDNSレベルで接続先を選びます。Weightedは新旧環境への段階移行、Latencyは利用者から低遅延なAWSリージョンへの誘導、Failoverはプライマリとセカンダリの切り替えに使います。ルーティングポリシーの仕様はAWS公式の[ルーティングポリシーの選択](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/routing-policy.html)で確認できます。
+ルーティングポリシーの仕様はAWS公式の[ルーティングポリシーの選択](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/routing-policy.html)で確認できます。
 
 ヘルスチェックとDNSフェイルオーバーは[スケーラビリティと高可用性](/books/aws-saa-c03/scalability-and-ha)、RTO・RPOを含むリージョン切り替えは[災害復旧](/books/aws-saa-c03/disaster-recovery)で扱います。
 
@@ -101,13 +91,6 @@ flowchart TB
     APP_C --> DB
 `}
 />
-
-<Callout type="note">
-### 配置は公開範囲と通信方向から決める
-
-利用者から直接到達させる入口だけを公開し、アプリケーションとデータベースには必要な経路だけを許可します。サブネット、Security Group、Network ACL（NACL）、NAT Gatewayを含む境界設計は[VPCネットワークセキュリティ](/books/aws-saa-c03/vpc-network-security)で扱います。
-
-</Callout>
 
 ---
 
@@ -270,8 +253,6 @@ flowchart TB
 | オンプレミスとAWSを専用ネットワークで継続接続したい | Direct Connect | インターネットを経由しない接続を用意できる |
 | 暗号化した接続を短期間で用意したい | Site-to-Site VPN | インターネット上にIPsecトンネルを作成できる |
 
-この表は、要件から第一候補を絞るための筆者の整理です。実際にはプロトコル、レイテンシー、帯域幅、可用性、暗号化、料金、サービスクォータを確認します。
-
 ---
 
 ## よくあるハマりどころ
@@ -302,18 +283,6 @@ Direct Connectの物理経路と暗号化要件を分けて確認します。接
 - [Transit Gatewayとは](https://docs.aws.amazon.com/ja_jp/vpc/latest/tgw/what-is-transit-gateway.html)
 
 ---
-
-## まとめ
-
-ネットワーク性能は、配信場所、名前解決、接続経路で改善します。
-
-- <Marker>静的コンテンツやグローバル配信の高速化にはCloudFrontを使う</Marker>
-- DNS制御はRoute 53
-- グローバルな入口最適化はGlobal Accelerator
-- AWSサービスへの閉域アクセスはVPC Endpoint
-- オンプレ連携はDirect Connect、VPN、Transit Gateway
-- 2つのVPCを直接つなぐならVPCピアリング、多数のネットワークを集約するならTransit Gateway
-- HTTPの条件分岐はALB、TCP・UDPと固定IPはNLB、仮想アプライアンスはGWLB
 
 Kinesis、Glue、Athena、DataSyncなどによるデータの取り込みと変換は、[データ取り込みと分析](/books/aws-saa-c03/data-ingestion-and-analytics)で扱います。
 

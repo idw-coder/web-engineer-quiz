@@ -5,12 +5,6 @@ order: 13.5
 chapterLabel: '13-1'
 ---
 
-<Figure src="/images/walking_woman_color.png" alt="引っ越しの準備をする人のイラスト" maxWidth="320px" />
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-社内のサーバーをAWSへ移すことになりました。ファイル、データベース、サーバーそのもの……と移すものがいろいろあって、どのサービスを使えばいいのかわかりません。
-</SpeechBubble>
-
 AWSには移行と転送のためのサービスが複数あります。どれを選ぶかは、**何を移すか**と、**一度だけ移すのか、転送を続けるのか**で決まります。
 
 <Marker>ファイルはDataSync、サーバーはAWS Transform MGN、データベースはAWS DMS、取引先とのファイルのやり取りはTransfer Familyを選びます。</Marker>
@@ -23,7 +17,7 @@ AWSには移行と転送のためのサービスが複数あります。どれ�
 | データベース | AWS DMS | 全データを移したあと、変更を継続的に反映する |
 | 回線では期限内に送れない大容量データ | Snow Family（新規の利用者には提供終了） | 物理デバイスにデータを入れて輸送する |
 
-この章では、これらのサービスを順に扱います。オンプレミスのアプリケーションがAWSのストレージを使い続ける場合は、移行ではなく[Storage Gateway](/books/aws-saa-c03/storage-gateway)を選びます。
+オンプレミスのアプリケーションがAWSのストレージを使い続ける場合は、移行ではなく[Storage Gateway](/books/aws-saa-c03/storage-gateway)を選びます。
 
 ---
 
@@ -62,8 +56,6 @@ flowchart LR
 ---
 
 ## AWS Transfer Family — SFTPなどの受け口をAWSに用意する
-
-<Figure src="/images/phone_check.png" alt="取引先とのやり取りを確認する人のイラスト" maxWidth="280px" />
 
 AWS Transfer Familyは、SFTP、FTPS、FTP、AS2のファイル転送サーバーをマネージドで提供するサービスです。受け取ったファイルはS3またはEFSに保存されます。
 
@@ -162,13 +154,7 @@ AWS DMSの構成はAWS公式の[AWS Database Migration Serviceとは](https://do
 
 ## Snow Family — 物理デバイスでデータを運ぶ
 
-<Figure src="/images/running_man_color-1.png" alt="荷物を運ぶ人のイラスト" maxWidth="300px" />
-
 AWS Snow Familyは、AWSから届く物理デバイス（Snowball Edge）にデータをコピーし、AWSへ送り返してS3に取り込むサービスです。回線が細い、データが大きすぎるなどの理由で、ネットワーク経由では期限内に送れない場合に使います。
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-回線で送るか、デバイスで運ぶかは、どうやって判断するんですか？
-</SpeechBubble>
 
 まず、回線で送るとどのくらいかかるかを計算します。たとえば、100 TBのデータを実効1 Gbpsの回線で送ると、次のようになります。
 
@@ -233,8 +219,6 @@ flowchart LR
 | 数百TBのデータがあり、回線では期限内に送れない | Snow Family | 物理デバイスで運べる（新規の利用者には提供終了） |
 | オンプレミスのアプリケーションを動かしたまま、保存先をS3にしたい | Storage Gateway | 移行ではなく、ストレージを使い続けるためのサービス |
 
-この表は、要件から第一候補を絞るための筆者の整理です。実際にはデータ量、回線の帯域、許容できる停止時間、移行の期限、移行後の構成を確認します。
-
 ---
 
 ## 移行サービスで起きやすい選択の誤り
@@ -261,16 +245,6 @@ DataSyncが転送するのはファイルとオブジェクトです。OSやア�
 - [AWS Database Migration Serviceとは](https://docs.aws.amazon.com/ja_jp/dms/latest/userguide/Welcome.html)
 
 ---
-
-## まとめ
-
-- <Marker>ファイルはDataSync、サーバーはAWS Transform MGN、データベースはAWS DMS、SFTPなどでの受け取りはTransfer Family</Marker>
-- DataSyncは、オンプレミスとの転送ではエージェントを置き、増分転送、検証、スケジュールを管理する
-- Transfer Familyは、取引先などが既存のSFTPクライアントのままAWSへファイルを送れるようにする
-- MGNは、ディスクをブロック単位で継続的に複製し、短い停止時間でEC2へ切り替える
-- AWS DMSは、全ロードとCDCで停止時間を抑えてデータベースを移す。異種エンジンではスキーマの変換も必要
-- 回線では期限内に送れないデータはSnow Familyで運ぶ。ただしSnowball Edgeは新規の利用者に提供されていない
-- アプリケーションがオンプレミスでAWSのストレージを使い続けるなら、移行ではなくStorage Gateway
 
 CloudFront、Route 53、Global Accelerator、VPC Endpointなどの選択は、[ネットワーク性能](/books/aws-saa-c03/network-performance)で扱います。
 

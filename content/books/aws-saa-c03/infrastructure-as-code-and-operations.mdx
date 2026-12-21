@@ -4,15 +4,7 @@ description: 'AWS CloudFormation、テンプレート、スタック、Change Se
 order: 20
 ---
 
-<Figure src="/images/creative_color.png" alt="インフラ構成をコードとして設計している人のイラスト" maxWidth="320px" />
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-CloudFormationって、AWSのリソースを作るYAMLを書くサービス、くらいの理解で止まっています。
-</SpeechBubble>
-
 CloudFormationは、AWSリソースをテンプレートとして定義し、スタックという単位で作成・更新・削除するサービスです。
-
-SAA-C03では、CloudFormationの細かいテンプレート記法を暗記するよりも、**どんな要件でInfrastructure as Codeを選ぶか**、**Change SetやDrift Detectionをどう使うか**、**複数アカウント・複数リージョンへどう展開するか**を判断できることが重要です。
 
 <Marker>CloudFormationは、AWS構成をコードで再現可能にし、変更履歴を追跡しながら、複数リソースをスタックとしてまとめて管理するためのAWSネイティブなInfrastructure as Codeサービスです。</Marker>
 
@@ -32,8 +24,6 @@ flowchart LR
     S --> L["Lambda"]
 `}
 />
-
-テンプレートは「設計図」、スタックは「その設計図から作られたAWSリソースのまとまり」と考えると分かりやすいです。
 
 | 用語 | 意味 |
 |---|---|
@@ -81,8 +71,6 @@ Outputs:
 | `Outputs` | 作成したリソース名やARNなどを出力する |
 | `Mappings` | リージョンや環境ごとの対応表を持つ |
 | `Conditions` | 条件に応じてリソース作成やプロパティを切り替える |
-
-試験では、細かい構文よりも「テンプレートを使うと、同じ構成を何度も再現できる」「スタック単位で変更・削除できる」という判断が問われます。
 
 <Callout type="warning">
 ### スタック削除はリソース削除につながる
@@ -173,8 +161,6 @@ StackSetsが向いている例:
 - AWS Organizations配下の新規アカウントへ共通設定を配布する
 - セキュリティ基準を複数アカウントへ揃える
 
-<Figure src="/images/meeting_color.png" alt="複数アカウントへの展開方針を相談しているイラスト" maxWidth="320px" />
-
 SAA-C03では、「複数アカウント・複数リージョンに同じCloudFormation構成を展開したい」という要件があれば、StackSetsを候補にします。
 
 ---
@@ -210,17 +196,11 @@ export class AppStack extends cdk.Stack {
 
 このようなCDKコードは、内部的にはCloudFormationテンプレートへ変換され、CloudFormationスタックとしてデプロイされます。
 
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-試験ではCDKとCloudFormationをどう見分ければいいですか？
-</SpeechBubble>
-
 問題文が「プログラミング言語でインフラを定義したい」「再利用可能な構成部品を作りたい」と言っていればCDKが候補です。一方で、「AWSネイティブにテンプレートでリソースをプロビジョニングしたい」「Change SetやStackSetsを使いたい」という文脈ではCloudFormationが中心になります。
 
 ---
 
 ## CloudFormationを選ぶ問題文
-
-SAA-C03では、CloudFormationは「AWSリソースをコードで一貫して管理したい」要件で出てきます。
 
 | 問題文の表現 | 選ぶ候補 |
 |---|---|
@@ -258,7 +238,7 @@ VPC、アプリ、DB、監視、IAMをすべて1つのスタックにすると�
 
 ### データを持つリソースの削除ポリシーを考えない
 
-RDS、DynamoDB、S3、EFSのようにデータを持つリソースは、スタック削除時の扱いが重要です。試験でも実務でも、「簡単に作れる」だけでなく「安全に更新・削除できる」設計が求められます。
+RDS、DynamoDB、S3、EFSのようにデータを持つリソースは、スタック削除時の扱いが重要です。
 
 ---
 
@@ -272,17 +252,7 @@ RDS、DynamoDB、S3、EFSのようにデータを持つリソースは、スタ�
 
 ---
 
-## まとめ
-
-CloudFormationは、AWS構成を再現可能にし、変更を追跡し、複数リソースを一貫して管理するための土台です。
-
-- <Marker>CloudFormationはAWSネイティブなInfrastructure as Codeサービス。テンプレートからスタックを作り、複数リソースをまとめて管理する</Marker>
-- 本番更新ではChange Setで差分を見てから実行する
-- 手動変更によるズレはDrift Detectionで検出する
-- 複数アカウント・複数リージョンへ同じ構成を配るならStackSetsを使う
-- CDKはプログラミング言語でインフラを定義し、CloudFormation経由でデプロイする
-
-サービス名から解説箇所を探して復習するときは、[AWSサービス別リンク集](/books/aws-saa-c03/aws-service-link-cheatsheet)を使えます。模擬問題を解きながら「なぜそのサービスが正解で、なぜ他が不正解か」を言語化していきましょう。
+サービス名から解説箇所を探して復習するときは、[AWSサービス別リンク集](/books/aws-saa-c03/aws-service-link-cheatsheet)を使えます。
 
 <QuizLink
   href="/quiz/aws-basic"

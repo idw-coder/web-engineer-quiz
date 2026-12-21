@@ -5,19 +5,7 @@ order: 12.3
 chapterLabel: '12-3'
 ---
 
-<Figure src="/images/planning_suit_man_color.png" alt="コンテナの実行環境を設計する人のイラスト" maxWidth="320px" />
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-ECS、Fargate、タスク定義、サービス、クラスター……。どれがどれの一部なのかがわかりません。
-</SpeechBubble>
-
 ECSでコンテナを動かすか、EKSやLambdaを使うかは[コンピューティング選択](/books/aws-saa-c03/compute-selection)で比べました。このページでは、ECSを使うと決めたあとに設計するものを扱います。
-
-- ECSの構成要素（クラスター、サービス、タスク、タスク定義）
-- タスクを動かす場所（Fargate、EC2、ECSマネージドインスタンス）
-- タスク定義のリビジョン
-- タスクロールとタスク実行ロール
-- Fargateのネットワーク
 
 コンテナイメージを置くECRは[ECR](/books/aws-saa-c03/ecr)、Dockerイメージそのものは[Docker入門](/books/docker/what-is-docker)で扱います。
 
@@ -121,8 +109,6 @@ my-app:3  ← イメージを v1.2.4 に変えた
 
 ## タスクロールとタスク実行ロール
 
-<Figure src="/images/surprise_pc_woman_color.png" alt="似た名前の設定に戸惑う人のイラスト" maxWidth="280px" />
-
 タスク定義には、IAMロールを2種類設定できます。名前は似ていますが、権限を使う主体が違います。
 
 | | タスク実行ロール（`executionRoleArn`） | タスクロール（`taskRoleArn`） |
@@ -178,14 +164,6 @@ CloudWatch Logs以外のAWSサービスやパートナーのツールへ送り�
 - [Fargate タスクネットワーク](https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/fargate-task-networking.html)
 
 ---
-
-## まとめ
-
-- ECSはタスクを配置・管理するサービスで、Fargateはタスクを動かす場所の1つ
-- EC2の管理をしたくないならFargate、特殊なハードウェアやカスタムAMIが必要ならEC2
-- タスク定義は書き換えず、新しいリビジョンを登録してサービスを更新する
-- アプリケーションの権限はタスクロール、イメージのpullやログ送信、秘密情報の取得はタスク実行ロール
-- Fargateのタスクは `awsvpc` でタスクごとにENIを持つ。ターゲットグループは `ip` タイプにする
 
 <QuizLink
   href="/quiz/aws-basic"

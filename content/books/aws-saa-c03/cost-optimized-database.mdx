@@ -4,16 +4,6 @@ description: 'RDS Reserved Instances、Aurora Serverless、DynamoDB On-Demand/Pr
 order: 18
 ---
 
-<Figure src="/images/deskwork_check_woman_color.png" alt="データベースコストを確認する人のイラスト" maxWidth="320px" />
-
-<SpeechBubble character="/images/question_woman_04_color.png" name="学習者">
-データベースは性能を落とすと怖いので、コスト最適化してよい範囲が分かりません。
-</SpeechBubble>
-
-データベースは性能と可用性を重視する一方で、過剰なスペックや読み取り設計の不足でコストが膨らみやすい領域です。
-
-[SAA-C03試験ガイドのタスク4.3](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain4.html)では、キャパシティ計画、接続、キャッシュ、保持ポリシー、レプリケーション、データベースの種類を要件に合わせて選ぶ力が対象です。
-
 <Marker>データベースのコストは、エンジン、計算容量、ストレージ、I/O、バックアップ、データ転送を分けて測り、可用性と復旧要件を満たす範囲で最適化します。</Marker>
 
 データモデルとアクセスパターンからRDS、Aurora、DynamoDBなどを選ぶ手順は[データベース選択](/books/aws-saa-c03/database-selection)で扱います。本章では、選んだデータベースの容量と利用方法を費用面から見直します。
@@ -35,14 +25,6 @@ order: 18
 ---
 
 ## RDSとAuroraのコスト
-
-見るポイント:
-
-- インスタンスサイズが過剰ではないか
-- Multi-AZが必要な環境か
-- Read Replicaが過剰ではないか
-- ストレージタイプと容量は適切か
-- 長期利用ならReserved Instancesを使えるか
 
 本番ではMulti-AZが必要でも、開発環境では停止スケジュールや小さいインスタンスタイプで十分なことがあります。
 
@@ -74,16 +56,6 @@ RDSストレージの増加を予測しにくい場合はストレージ自動�
 
 ## Aurora Serverless
 
-Aurora Serverlessは、負荷変動が大きいワークロードで有効な場合があります。
-
-向いている例:
-
-- 開発・検証環境
-- 利用時間が限られるアプリ
-- 急な負荷変動があるが常時最大性能は不要
-
-ただし、常時高負荷ならプロビジョンド構成の方が読みやすく、安くなることもあります。
-
 Aurora Serverlessは需要に応じて容量を調整するAuroraの構成です。最小容量と最大容量を設定し、実際にスケールした範囲を測定して見直します。変動が大きい開発・テストや予測しにくいアプリケーションが候補であり、常時安定した高負荷ではプロビジョンドDBインスタンスも比較します（[Aurora Serverless](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html)）。
 
 ---
@@ -101,13 +73,6 @@ DynamoDBでは、テーブル設計が悪いと不要なGSI（グローバルセ
 オンデマンドモードは読み書きリクエストに応じた料金で容量管理を減らせます。プロビジョンドモードは読み込みキャパシティユニットと書き込みキャパシティユニットを指定し、Auto Scalingで使用率に追従できます。アクセスが予測しにくい新規ワークロードはオンデマンドから始め、安定した利用量と費用実績が得られたらプロビジョンドと比較します。判断材料はAWS公式の[DynamoDBテーブルのキャパシティモードの評価](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/CostOptimization_TableCapacityMode.html)で確認できます。
 
 GSIは独自のキーとキャパシティを持つため、実際に必要なアクセスパターンに限って作ります。Projectionへ不要な属性を含めず、テーブルと各GSIの消費キャパシティ、スロットリング、保存量を別々に確認します。キャパシティモードとデータベース選択軸の詳細は[データベース選択](/books/aws-saa-c03/database-selection)で扱います。
-
-<Callout type="note">
-### キャッシュはDBコスト削減にも効く
-
-ElastiCacheやDAXを使うと、DBへの読み取り負荷を下げられます。ただしキャッシュ自体のコストと、キャッシュ整合性の設計も必要です。
-
-</Callout>
 
 キャッシュは元データの保存先ではありません。TTL、更新時の無効化、キャッシュミス、障害時に古い値を許容できるかを決めます。ElastiCacheのノードまたはサーバーレス利用料、DAXクラスターの費用と、削減できるDB読み取り・DBサイズを同じ期間で比較します。サービスの役割は[Amazon ElastiCache](https://docs.aws.amazon.com/ja_jp/AmazonElastiCache/latest/dg/WhatIs.html)と[Amazon DynamoDB Accelerator](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/DAX.html)で確認できます。
 
@@ -178,7 +143,7 @@ AWS DMSタスクのフェーズと構成要素は[AWS DMSタスク](https://docs
 5. 旧DBからの移行はAWS DMSのフルロードとCDCで検証し、切り替え前に件数と遅延を確認する
 6. AWS Budgetsで予測コストを監視し、変更後の性能と費用を再測定する
 
-この手順は公式ドキュメントの機能を組み合わせた、筆者の整理です。可用性や復旧目標を満たす構成を先に決め、その範囲で不要な容量を減らします。
+可用性や復旧目標を満たす構成を先に決め、その範囲で不要な容量を減らします。
 
 ---
 
@@ -195,8 +160,6 @@ AWS DMSタスクのフェーズと構成要素は[AWS DMSタスク](https://docs
 | RDSを指定した保持期間内の時点へ戻したい | 自動バックアップとPITR | 継続的な復旧点を利用できる |
 | ソースDBを稼働させながら移行したい | AWS DMSのフルロード + CDC | 既存データと継続変更を移行できる |
 
-この表は[SAA-C03試験ガイドのタスク4.3](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain4.html)と各サービスの公式ドキュメントをもとにした、筆者の整理です。
-
 <Callout type="note">
 ### コスト最適化で混同しやすい点
 
@@ -210,16 +173,6 @@ AWS DMSタスクのフェーズと構成要素は[AWS DMSタスク](https://docs
 </Callout>
 
 ---
-
-## まとめ
-
-DBコストは、性能要件、可用性要件、アクセスパターンに合わせて最適化します。
-
-- <Marker>RDS/Auroraはサイズ、Multi-AZ、Read Replica、RIを見直す</Marker>
-- 変動が大きいならAurora Serverlessを検討する
-- DynamoDBはOn-DemandとProvisionedを使い分ける
-- ElastiCacheやDAXで読み取り負荷を下げる
-- 開発環境と本番環境で同じ構成にしない
 
 NAT Gateway、CloudFront、VPC Endpoint、データ転送の費用判断は[ネットワークのコスト最適化](/books/aws-saa-c03/cost-optimized-network-and-checklist)で扱います。
 

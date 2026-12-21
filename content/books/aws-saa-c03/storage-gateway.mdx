@@ -5,19 +5,7 @@ order: 11.3
 chapterLabel: '11-3'
 ---
 
-<Figure src="/images/calling_suit_man_color.png" alt="オンプレミスとクラウドをつなぐ相談をする人のイラスト" maxWidth="320px" />
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-社内のファイルサーバーの容量が足りなくなってきました。全部AWSへ移すのはまだ無理なんですが、社内のサーバーはそのままで、保存先だけAWSにできませんか？
-</SpeechBubble>
-
 AWS Storage Gatewayは、オンプレミスのサーバーやアプリケーションに、ファイル共有、ディスク、テープの接続口を提供し、データをAWSのストレージに保存するサービスです。オンプレミスのアプリケーションは今までと同じNFS、SMB、iSCSIで接続するため、アプリケーションを変更せずに保存先をAWSに移せます。
-
-この章では次の内容を扱います。
-
-- Storage Gatewayを置く場所と、ローカルキャッシュの役割
-- S3 File Gateway、Volume Gateway、Tape Gatewayの違い
-- データを移すためのDataSyncとの使い分け
 
 S3・EBS・EFS・FSxの選び方は[S3とストレージの大分類](/books/aws-saa-c03/storage-selection)、[EBSとは？ボリュームタイプとスナップショットの選び方](/books/aws-saa-c03/ebs-volumes)、[EFSとFSx](/books/aws-saa-c03/efs-and-fsx)で扱います。
 
@@ -92,8 +80,6 @@ S3 File Gatewayは、オンプレミスのサーバーにNFSまたはSMBのフ�
 
 ## Volume Gateway — iSCSIのディスクとして使う
 
-<Figure src="/images/deskwork_check_woman_color.png" alt="ディスクの設定を確認する人のイラスト" maxWidth="300px" />
-
 Volume Gatewayは、オンプレミスのサーバーにiSCSIのディスク（ボリューム）を提供します。サーバーからは普通のディスクとして見え、データはAWSに保存されます。ボリュームのある時点の状態はEBSスナップショットとして保存でき、そこからEBSボリュームを作ってEC2で使うこともできます。
 
 Volume Gatewayには、データの主な置き場所が異なる2つの方式があります。
@@ -156,24 +142,6 @@ DataSyncのほか、Transfer Family、AWS Transform MGN、AWS DMSなどの移行
 | 長期間保管するバックアップテープの費用を最も安くしたい | Tape GatewayからS3 Glacier Deep Archiveへアーカイブ | Glacierのストレージクラスに仮想テープを保管できる |
 | オンプレミスのファイルサーバーのデータを一度AWSへ移行したい | DataSync | 転送、検証、スケジュールを管理できる |
 
-この表は、要件から第一候補を絞るための筆者の整理です。実際には接続プロトコル、レイテンシーの要件、回線の帯域、データ量、移行後にどこでデータを使うかを確認します。
-
----
-
-## Storage Gatewayで起きやすい選択の誤り
-
-### 一度きりの移行にStorage Gatewayを選ぶ
-
-Storage Gatewayでもデータは最終的にAWSへ送られますが、ゲートウェイを動かし続けることが前提のサービスです。データを移して終わりにしたいなら、DataSyncを選びます。
-
-### キャッシュ型と保管型を逆に覚える
-
-キャッシュ型はデータの本体がAWS（S3）にあり、オンプレミスにはキャッシュだけを置きます。保管型はデータの本体がオンプレミスにあり、AWSにはバックアップのスナップショットを送ります。「オンプレミスのディスク容量を増やしたくない」ならキャッシュ型です。
-
-### S3で直接変更したファイルがすぐ見えると思う
-
-S3 File Gatewayを経由せずにS3のオブジェクトを追加・変更すると、ゲートウェイのキャッシュには自動で反映されない場合があります。他のシステムがS3へ直接書き込む構成では、キャッシュの更新を実行する仕組みを用意します。
-
 ---
 
 ## 参考リンク
@@ -183,14 +151,6 @@ S3 File Gatewayを経由せずにS3のオブジェクトを追加・変更する
 - [Tape Gatewayとは](https://docs.aws.amazon.com/ja_jp/storagegateway/latest/tgw/WhatIsStorageGateway.html)
 
 ---
-
-## まとめ
-
-- <Marker>Storage Gatewayは、オンプレミスのアプリケーションにNFS、SMB、iSCSIの接続口を提供し、データをAWSへ保存し続けるサービス</Marker>
-- ファイル共有をS3に保存するならS3 File Gateway
-- iSCSIのディスクならVolume Gateway。データの本体がAWSならキャッシュ型、オンプレミスなら保管型
-- 物理テープを置き換えるならTape Gateway。長期保管はS3 Glacier Flexible RetrievalやDeep Archiveへアーカイブする
-- 使い続けるならStorage Gateway、データを移すならDataSync
 
 EC2、Lambda、ECS、Fargateなどの実行基盤は、[コンピューティング選択](/books/aws-saa-c03/compute-selection)で扱います。
 

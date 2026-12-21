@@ -5,18 +5,7 @@ order: 12.4
 chapterLabel: '12-4'
 ---
 
-<Figure src="/images/readingbook_woman_color.png" alt="コンテナイメージの保管場所を調べる人のイラスト" maxWidth="320px" />
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-Fargateのタスクをプライベートサブネットに置いたら、イメージのpullで失敗しました。ECRにはpushできているのに……
-</SpeechBubble>
-
 Amazon ECR（Elastic Container Registry）は、コンテナイメージを保管するAWSのマネージドなレジストリです。イメージのタグの付け方、Gitリポジトリとの違い、`docker push` の手順は[イメージのタグとレジストリ](/books/docker/registry-and-tags)で扱いました。このページでは、AWSの設計としてECRで決めることを扱います。
-
-- 誰がpullするかによる権限の置き場所
-- タグのイミュータビリティ、ライフサイクルポリシー、イメージスキャン
-- プライベートサブネットからpullするためのVPCエンドポイント
-- 別のリージョンや別のアカウントへのレプリケーション
 
 ---
 
@@ -52,8 +41,6 @@ ECSのタスクがアプリケーションの権限を使うタスクロール�
 
 ## タグの上書き防止・古いイメージの削除・脆弱性の検出
 
-<Figure src="/images/deskwork_check_woman_color.png" alt="設定を確認する人のイラスト" maxWidth="280px" />
-
 リポジトリには、運用で使う設定が3つあります。
 
 | 設定 | 動き | 使う場面 |
@@ -78,7 +65,7 @@ ECSのタスクがアプリケーションの権限を使うタスクロール�
 
 ## プライベートサブネットからpullする
 
-冒頭の失敗は、プライベートサブネットのタスクからECRへの通信経路がないことが原因です。NATゲートウェイを置くか、次のVPCエンドポイントを作ります。
+Fargateのタスクをプライベートサブネットに置いてイメージのpullに失敗するときは、ECRへの通信経路がないことが原因の1つです。NATゲートウェイを置くか、次のVPCエンドポイントを作ります。
 
 | エンドポイント | 種類 | 用途 |
 |---|---|---|
@@ -120,14 +107,6 @@ Docker Hubなど外部のレジストリのイメージを使う場合は、**�
 - [Amazon ECR でのプライベートリポジトリポリシー](https://docs.aws.amazon.com/ja_jp/AmazonECR/latest/userguide/repository-policies.html)
 
 ---
-
-## まとめ
-
-- リポジトリはデフォルトで作成したアカウントだけが使える。別のアカウントにはリポジトリポリシーで許可する
-- ECSのタスクはタスク実行ロールでpullする
-- タグのイミュータビリティで同じタグの上書きを防ぎ、ライフサイクルポリシーで古いイメージを期限切れまたはアーカイブにする
-- 言語のパッケージまで継続的に調べるなら、Inspectorと連携する拡張スキャン
-- プライベートサブネットからpullするには、`ecr.dkr`・`ecr.api` のインターフェイスエンドポイントとS3のゲートウェイエンドポイントが必要
 
 <QuizLink
   href="/quiz/aws-basic"

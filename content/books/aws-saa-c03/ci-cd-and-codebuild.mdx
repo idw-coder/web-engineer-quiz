@@ -5,14 +5,6 @@ order: 20.5
 chapterLabel: '20-1'
 ---
 
-<Figure src="/images/surprise_pc_woman_color.png" alt="CIのエラー画面を見て驚いている人のイラスト" maxWidth="300px" />
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-GitHub Actionsを動かしたら、CodeBuildと書かれたステップでエラーになりました。そもそもCodeBuildが何をしているのか分からないので、どこを直せばいいのかも分かりません。
-</SpeechBubble>
-
-この章では、AWS CodeBuildが何をするサービスなのか、GitHub Actionsとどうつながっているのか、エラーになったときにどこを見ればよいのかを順に説明します。
-
 <Callout type="info" title="この章の位置づけ">
 
 CodeBuild・CodePipeline・CodeDeployは、**SAA-C03の試験範囲外**です。AWS公式の[試験範囲のサービス一覧](https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/saa-03-in-scope-services.html)では、「Developer Tools」の分類に載っているのはAWS X-Rayだけです。
@@ -129,12 +121,8 @@ artifacts:
 6. `phases.post_build` — ビルド後の処理を書く
 7. `artifacts` — 成果物として出力するファイルを指定する。この例では `dist` ディレクトリの中身すべて
 
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-GitHub Actionsのワークフローファイルとよく似ていますね。`steps` に `run:` を並べるのと同じに見えます。
-</SpeechBubble>
-
 <SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
-やっていることはほぼ同じです。違いは、どのマシンでコマンドが動くかです。ワークフローのコマンドはGitHubのランナーで動き、buildspecのコマンドはCodeBuildがAWSアカウント内に用意したコンテナで動きます。
+GitHub Actionsのワークフローと、やっていることはほぼ同じです。違いは、どのマシンでコマンドが動くかです。ワークフローのコマンドはGitHubのランナーで動き、buildspecのコマンドはCodeBuildがAWSアカウント内に用意したコンテナで動きます。
 </SpeechBubble>
 
 ### 押さえておきたい動きのルール
@@ -191,8 +179,6 @@ flowchart LR
 4. CodePipelineがCodeDeployを呼び、成果物をEC2やECSへ配置させる
 
 CodeDeployには、CodeBuildの `buildspec.yml` にあたる設定ファイルとして `appspec.yml`（AppSpecファイル）があります。デプロイ時にどのファイルをどこへ置き、どのスクリプトを実行するかを書きます。
-
-<Figure src="/images/idea_drawing_woman.png" alt="サービスの役割分担を図に描いて整理している人のイラスト" maxWidth="300px" />
 
 3つは必ずセットで使うものではありません。CodeBuildだけを単体で使うこともでき、その代表的な使い方が、次に説明するGitHub Actionsとの組み合わせです。
 
@@ -326,11 +312,7 @@ jobs:
 
 値の形式は[GitHub公式のAWS向けOIDC設定ガイド](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)に基づいています。
 
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-`sub` に `main` と書いてあると、別のブランチから実行したときはどうなるんですか？
-</SpeechBubble>
-
-条件に合わないので、ロールを引き受けられずに失敗します。これは意図どおりの動きで、「mainブランチのワークフローだけがAWSを操作できる」という制限になっています。逆にいうと、**作業ブランチやプルリクエストから動かしたら認証エラーになった**ときは、まず `sub` の条件を疑います。
+`sub` で `main` に限定している場合、別のブランチからの実行は条件に合わず、ロールを引き受けられずに失敗します。これは意図どおりの動きで、「mainブランチのワークフローだけがAWSを操作できる」という制限になっています。逆にいうと、**作業ブランチやプルリクエストから動かしたら認証エラーになった**ときは、まず `sub` の条件を疑います。
 
 ### IAMロールは2つある
 
@@ -365,12 +347,8 @@ flowchart LR
 | OIDC | GitHub ActionsからAWSへ | ワークフローからCodeBuildのビルドを開始する |
 | CodeConnections | AWSからGitHubへ | CodeBuildのソースプロバイダーにGitHubを指定する |
 
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-接続というリソースを作るだけで、CodeBuildからGitHubにアクセスできるようになるんですか？
-</SpeechBubble>
-
 <SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
-いいえ、接続を作るだけでは足りません。接続を作り、サービスロールに権限を付け、ビルドプロジェクトで接続を指定する、という3つの設定が必要です。順番に見ていきましょう。
+接続を作るだけでは、CodeBuildからGitHubにアクセスできません。接続を作り、サービスロールに権限を付け、ビルドプロジェクトで接続を指定する、という3つの設定が必要です。順番に見ていきましょう。
 </SpeechBubble>
 
 ### CodeConnectionsとは
@@ -507,10 +485,6 @@ flowchart LR
 
 ## エラーが出たらどこを見るか
 
-<Figure src="/images/readingbook_woman_color.png" alt="ログを順に確認して原因を探している人のイラスト" maxWidth="280px" />
-
-エラーの切り分けは、次の順で進めると迷いにくくなります。
-
 ### ステップ1: GitHub Actionsのどのステップで落ちたかを見る
 
 | 落ちたステップ | 起きていること | 見る場所 |
@@ -539,10 +513,6 @@ flowchart LR
 | `UPLOAD_ARTIFACTS` | `Failed to upload artifacts: Invalid arn` | 成果物の出力先S3バケットが、ビルドプロジェクトと別リージョンにある |
 
 `INSTALL` から `POST_BUILD` で落ちている場合は、AWSの設定より先に、`buildspec.yml` に書いたコマンド（テストやビルド）の失敗を疑います。ログの最後のほうにある、失敗したコマンドの出力を読みます。
-
-<SpeechBubble character="/images/relief_man_color.png" name="先生" side="right">
-最初の質問の「CodeBuildのあたりでエラー」は、まずこの2段階で場所を絞り込みます。GitHub Actionsのステップ名でAWSへ入れたかどうかを判断し、入れていればCodeBuildのフェーズ名を見る。この順番で読めば大丈夫です。
-</SpeechBubble>
 
 ---
 
@@ -579,8 +549,6 @@ GitHub Actions用ロールに `s3:PutObject` を足しても、ビルド中の�
 
 信頼ポリシーの `sub` を `ref:refs/heads/main` に限定していると、ほかのブランチやプルリクエストからの実行は認証に失敗します。制限を外すのではなく、どのブランチやenvironmentから実行を許すかを決めて、`sub` の条件を書き直します。
 
-<Figure src="/images/walking_woman_color.png" alt="一歩ずつ原因を確かめながら進む人のイラスト" maxWidth="280px" />
-
 ---
 
 ## 参考リンク
@@ -593,17 +561,6 @@ GitHub Actions用ロールに `s3:PutObject` を足しても、ビルド中の�
 - [CodeBuild の GitHub アプリ接続](https://docs.aws.amazon.com/ja_jp/codebuild/latest/userguide/connections-github-app.html)
 
 ---
-
-## まとめ
-
-- <Marker>CodeBuildは、AWSが用意したコンテナで `buildspec.yml` のコマンドを実行し、テストやビルドをするサービス</Marker>
-- ビルドは `PROVISIONING` → `DOWNLOAD_SOURCE` → `INSTALL` → `PRE_BUILD` → `BUILD` → `POST_BUILD` → `UPLOAD_ARTIFACTS` の順に進み、失敗したフェーズ名が原因を絞る手がかりになる
-- CodeBuildはビルド、CodeDeployはデプロイ、CodePipelineはそれらをつなぐ役割
-- GitHub Actionsとの組み合わせには、CodeBuildを呼ぶ構成（`aws-codebuild-run-build`）と、CodeBuildをランナーにする構成（`runs-on: codebuild-...`）がある
-- GitHub ActionsからAWSへはOIDCで入り、IAMロールの信頼ポリシーの `sub` で実行元のリポジトリやブランチを制限する
-- IAMロールは「ビルドを開始するロール」と「ビルド中に使うサービスロール」の2つがある
-- CodeBuildからGitHubへのアクセスにはCodeConnectionsの接続を使い、サービスロールのポリシーで `GetConnection` と `GetConnectionToken` を許可する
-- SAA-C03では試験範囲外。選択肢に出たときに役割を見分けられれば十分
 
 サービス名から解説箇所を探して復習するときは、[AWSサービス別リンク集](/books/aws-saa-c03/aws-service-link-cheatsheet)を使えます。
 

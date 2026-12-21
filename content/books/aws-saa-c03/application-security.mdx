@@ -4,23 +4,7 @@ description: 'AWS WAF、AWS Shield、Amazon Cognito、Secrets Manager、Systems 
 order: 5
 ---
 
-<Figure
-  src="/images/search_woman_color.png"
-  alt="セキュリティ上の問題を探す人のイラスト"
-  maxWidth="320px"
-/>
-
-<SpeechBubble character="/images/question_woman_04_color.png" name="学習者">
-  Security Groupで通信を絞っていれば、WAFやShieldまでは不要ではないですか？
-</SpeechBubble>
-
-Security GroupやNACLは、IPアドレス、ポート、プロトコルを中心に通信を制御します。しかしWebアプリケーションには、HTTPリクエストの中身を悪用する攻撃、DDoS、認証情報漏洩、不正ログイン、証明書管理、脅威検知など、ネットワーク制御だけでは防げないリスクが残ります。
-
-SAA-C03では、問題文の「守りたい対象」と「脅威の種類」から、AWS WAF、AWS Shield、Amazon Cognito、Secrets Manager、ACM、GuardDuty、Macieなどを選ぶ力が問われます。
-
-<Marker>
-  アプリケーション保護は、通信の入口、ユーザー認証、シークレット管理、証明書、脅威検知を分けて考えると整理しやすいです。
-</Marker>
+Security GroupとNACLはIPアドレス・ポート・プロトコルで通信を許可・拒否し、HTTPリクエストの中身は検査しません。SQLインジェクションやXSSを含むリクエストの遮断にはAWS WAFを使います。
 
 ---
 
@@ -36,8 +20,6 @@ SAA-C03では、問題文の「守りたい対象」と「脅威の種類」か�
 | AWS Certificate Manager         | TLS証明書の発行・管理・更新                                          | HTTPS、SSL/TLS証明書、CloudFront、ALB                  |
 | Amazon GuardDuty                | AWS環境の脅威検知                                                    | 不審なAPI、侵害された認証情報、マルウェア、脅威検出    |
 | Amazon Macie                    | S3内の機密データ検出                                                 | 個人情報、PII、S3の機密データ                          |
-
-試験では、「セキュリティサービス」とひとまとめにせず、**入口で止めるのか、認証するのか、秘密値を守るのか、検知するのか**を切り分けます。
 
 ---
 
@@ -56,11 +38,6 @@ flowchart LR
     ALB -.->|Security Group| SG["Security Group"]
 `}
 />
-
-<SpeechBubble character="/images/fork_suit_man_color.png" name="先生" side="right">
-  Security
-  Groupは「通信を通すか」、WAFは「HTTPリクエストの中身を許可するか」、Shieldは「大量攻撃に耐えるか」を担当します。
-</SpeechBubble>
 
 ---
 
@@ -131,11 +108,7 @@ Shield Standardは自動で有効です。試験で「DDoSからより高度に�
 | HTTPリクエスト洪水やWeb攻撃を制御したい                      | AWS WAF                    |
 | グローバルなWebアプリを総合的に守りたい                      | CloudFront + WAF + Shield  |
 
-<SpeechBubble character="/images/question_woman_04_color.png" name="学習者">
-  DDoSならいつもWAFですか？
-</SpeechBubble>
-
-必ずしもそうではありません。ネットワークやトランスポート層のDDoSにはShield、HTTPリクエストの条件で制御したい場合はWAFを使います。CloudFrontを前段に置くと、エッジでトラフィックを受け、オリジンへの直接負荷も減らせます。
+CloudFrontを前段に置くと、エッジでトラフィックを受け、オリジンへの直接負荷も減らせます。
 
 ---
 
@@ -285,12 +258,6 @@ WAFやShieldは入口で攻撃を減らすサービスです。一方で、Guard
 | Security Hub | 複数サービスの検出結果を集約し、セキュリティ標準に照らして評価 | GuardDuty、Macie、Inspectorなどの集約                                                          |
 | Detective    | 検出結果の調査と原因分析                                       | 関連するAPI、IP、ユーザー、リソースの関係分析                                                  |
 
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-  GuardDutyとMacieはどちらもセキュリティ検知ですよね。どう見分けますか？
-</SpeechBubble>
-
-「不審な動き」ならGuardDuty、「S3の中に個人情報や機密情報があるか」ならMacieです。MacieはS3のデータ分類、GuardDutyはAWS環境の脅威検知と覚えると判断しやすいです。
-
 ---
 
 ## 典型構成で理解する
@@ -314,14 +281,6 @@ flowchart TB
 `}
 />
 
-| 層          | 主なサービス                     | 設計の観点                                    |
-| ----------- | -------------------------------- | --------------------------------------------- |
-| DNS・エッジ | Route 53、CloudFront、Shield     | 可用性、DDoS耐性、オリジン保護                |
-| Web入口     | WAF、ALB、API Gateway            | HTTP攻撃対策、レート制限、TLS終端             |
-| 認証        | Cognito                          | アプリ利用者のログイン、MFA、フェデレーション |
-| 秘密値      | Secrets Manager、Parameter Store | DBパスワード、APIキー、設定値                 |
-| 検知        | GuardDuty、Macie、Security Hub   | 脅威検知、S3機密データ検出、検出結果の集約    |
-
 ---
 
 ## 試験での見分け方
@@ -340,13 +299,6 @@ flowchart TB
 | 侵害された認証情報や不審なAPI呼び出しを検知したい  | GuardDuty               |
 | S3に個人情報が含まれていないか検出したい           | Macie                   |
 
-<Callout type="note">
-### 「防ぐ」と「検知する」を分ける
-
-WAF、Shield、Cognito、Secrets Manager、ACMは、攻撃や漏洩を防ぐ・減らすための設計に近いサービスです。GuardDutyやMacieは、問題の兆候や機密データを検知するサービスです。
-
-</Callout>
-
 ---
 
 ## 参考リンク
@@ -363,20 +315,6 @@ WAF、Shield、Cognito、Secrets Manager、ACMは、攻撃や漏洩を防ぐ・�
 - [Amazon Macie ユーザーガイド](https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html)
 
 ---
-
-## まとめ
-
-アプリケーション保護では、脅威の種類からサービスを選びます。
-
-- <Marker>SQLインジェクションやXSSなどのWeb攻撃にはAWS WAFを選ぶ</Marker>
-- DDoSにはAWS Shield、グローバル公開アプリではCloudFrontとの組み合わせを考える
-- アプリ利用者の認証にはCognito User Pools、一時AWS認証情報にはCognito Identity Pools
-- シークレット管理にはSecrets Manager、設定値管理にはParameter Store
-- TLS証明書にはACM
-- 脅威検知にはGuardDuty、S3の機密データ検出にはMacie
-- 検出結果をまとめて見るにはSecurity Hub、深掘り調査にはDetective
-
-次の章では、KMS、S3暗号化、バックアップ、レプリケーションなどのデータ保護を扱います。
 
 <QuizLink
   href="/quiz/aws-basic"

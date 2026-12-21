@@ -4,15 +4,7 @@ description: 'Amazon API Gateway、SQS、SNS、EventBridge、Step Functions、DL
 order: 8
 ---
 
-<Figure src="/images/creative_color.png" alt="処理のつながりを考えるイラスト" maxWidth="320px" />
-
-<SpeechBubble character="/images/question_woman_04_color.png" name="学習者">
-APIで直接呼び出せばシンプルなのに、なぜわざわざSQSやSNSを挟むんですか？
-</SpeechBubble>
-
 システム同士を直接呼び合う構成は、片方の障害や負荷がもう片方へ伝わりやすくなります。SQS、SNS、EventBridge、Step Functionsを使い、送信側と受信側が同時に動いていなくても連携できる構成へ変えます。
-
-[SAA-C03試験ガイドのタスク2.1](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain2.html)では、APIの作成と管理、キャッシュ、マイクロサービス、イベント駆動、スケーリング、エッジアクセラレーターを組み合わせた疎結合設計が対象です。
 
 <Marker>疎結合では、呼び出し元が呼び出し先の処理速度や一時障害へ直接依存しない境界を作ります。</Marker>
 
@@ -174,15 +166,11 @@ flowchart TB
 
 各キャッシュの役割はAWS公式の[Amazon CloudFrontとは](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/Introduction.html)、[API GatewayのREST APIキャッシュ](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/api-gateway-caching.html)、[Amazon ElastiCacheとは](https://docs.aws.amazon.com/ja_jp/AmazonElastiCache/latest/dg/WhatIs.html)、[DynamoDB Accelerator](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/DAX.html)で確認できます。
 
-<SpeechBubble character="/images/fork_suit_man_color.png" name="先生" side="right">
-キャッシュは「どこに置くか」だけでなく、「いつ古い値を捨てるか」と「キャッシュが空でも耐えられるか」まで決めると設計になります。
-</SpeechBubble>
-
 ---
 
 ## DLQとリトライ
 
-非同期処理では、失敗したメッセージをどう扱うかが重要です。SQSでは **DLQ**（Dead Letter Queue）を設定し、何度も失敗したメッセージを退避できます。
+SQSでは **DLQ**（Dead Letter Queue）を設定し、何度も失敗したメッセージを退避できます。
 
 実務で見るべき項目:
 
@@ -266,8 +254,6 @@ flowchart TB
 | DynamoDBの結果整合性読み込みを高速化したい | DAX | DynamoDB互換のインメモリキャッシュを使える |
 | 共有セッションやDB照会結果をキャッシュしたい | ElastiCache | アプリケーションから共有できるインメモリストアを使える |
 
-この表は、要件から第一候補を絞るための筆者の整理です。実際の設計では、順序、配信特性、整合性、保持、レイテンシー、費用を確認します。
-
 ---
 
 ## よくあるハマりどころ
@@ -306,19 +292,6 @@ DLQは失敗メッセージを隔離する場所です。原因調査、アラ�
 - [Amazon SQS FIFOキュー](https://docs.aws.amazon.com/ja_jp/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html)
 
 ---
-
-## まとめ
-
-疎結合設計では、同期呼び出しを減らし、キューやイベントで依存を弱めます。
-
-- <Marker>処理の順番待ちや非同期化にはSQSを使う</Marker>
-- SNSは通知のfan-out
-- EventBridgeはイベントルーティング
-- Step Functionsはワークフロー制御
-- DLQ、リトライ、冪等性をセットで設計する
-- API Gatewayでクライアントとバックエンドを分離する
-- CloudFront、API Gateway、ElastiCache、DAXをキャッシュ対象に合わせて選ぶ
-- ワーカーをステートレスにし、キューの滞留へ水平スケールで対応する
 
 ELB、Auto Scaling、Multi-AZによる水平スケーリングと冗長化は、[スケーラビリティと高可用性](/books/aws-saa-c03/scalability-and-ha)で扱います。
 

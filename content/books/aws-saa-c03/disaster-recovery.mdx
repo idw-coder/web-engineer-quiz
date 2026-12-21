@@ -1,18 +1,10 @@
 ---
 title: '災害対策と復旧設計 — RTO・RPO・Backup・Multi-Region'
-description: 'RTO、RPO、AWS Backup、RDS Snapshot、S3 Replication、Route 53 Failover、Elastic Disaster Recovery、Multi-Region構成を整理します。'
+description: 'RTO、RPO、AWS Backup、RDS Snapshot、S3 Replication、Route 53 Failover、Application Recovery Controller、Elastic Disaster Recovery、Multi-Region構成を整理します。'
 order: 10
 ---
 
-<Figure src="/images/relief_man_color.png" alt="復旧して安心する人のイラスト" maxWidth="300px" />
-
-<SpeechBubble character="/images/question_woman_04_color.png" name="学習者">
-Multi-AZにしていれば、災害対策もできていると考えていいですか？
-</SpeechBubble>
-
 高可用性はAZ障害などに備える設計ですが、**災害対策**（Disaster Recovery、DR）はリージョン障害や大規模障害からどう復旧するかを考える設計です。
-
-[SAA-C03試験ガイドのタスク2.2](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain2.html)では、RTOとRPO、バックアップ、データレプリケーション、復旧方式、マルチリージョン構成を要件に合わせて選ぶ力が対象です。
 
 <Marker>Multi-AZは同一リージョン内の可用性を高めます。リージョン規模の障害へ備えるには、別リージョンに何を複製し、どの順序で復旧するかを別に設計します。</Marker>
 
@@ -23,9 +15,9 @@ Multi-AZにしていれば、災害対策もできていると考えていいで
 | 指標 | 意味 | 確認する問い |
 |---|---|---|
 | RTO | 障害発生からサービス復旧までに許容できる時間 | 何分・何時間以内に業務を再開するか |
-| RPO | 復旧時点からさかのぼって許容できるデータ損失の時間 | 何分・何時間前までのデータへ戻ってよいか |
+| RPO | 最後の復旧ポイントからサービス中断までに許容できる最大時間（失ってよいデータの範囲） | 何分・何時間前までのデータへ戻ってよいか |
 
-RTOとRPOは、技術方式を決める前に業務側と合意します。AWSのDRホワイトペーパーでは、RTOとRPOを災害発生後のダウンタイムとデータ損失に関する目標として定義しています。詳細はAWS公式の[DR目標](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-dr-objectives.html)で確認できます。
+RTOとRPOは、技術方式を決める前に業務側と合意します。AWSのDRホワイトペーパーでは、RTOを許容できるサービス中断時間の目標、RPOを許容できるデータ損失の目標として定義しています。詳細はAWS公式の[事業継続計画（BCP）](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/disaster-recovery-workloads-on-aws/business-continuity-plan-bcp.html)で確認できます。
 
 RTOとRPOを短くするほど、別リージョンで常時稼働させるリソース、継続的なレプリケーション、自動化、試験が増えます。すべての機能を同じ値にせず、決済、参照画面、分析バッチなど業務ごとに目標を分けます。
 
@@ -64,7 +56,7 @@ flowchart TB
 `}
 />
 
-AWS公式の[Backup and Restore](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/disaster-recovery-workloads-on-aws/backup-and-restore.html)では、データのバックアップに加えて、Infrastructure as Codeでインフラストラクチャを再構築する構成を示しています。
+AWS公式の[Backup and Restore](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html#backup-and-restore)では、データのバックアップに加えて、Infrastructure as Codeでインフラストラクチャを再構築する構成を示しています。
 
 ### Pilot Light
 
@@ -80,7 +72,7 @@ flowchart TB
 `}
 />
 
-Pilot Lightの構成と復旧手順はAWS公式の[Pilot Light](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/disaster-recovery-workloads-on-aws/pilot-light.html)で確認できます。
+Pilot Lightの構成と復旧手順はAWS公式の[Pilot Light](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html#pilot-light)で確認できます。
 
 ### Warm Standby
 
@@ -97,7 +89,7 @@ flowchart TB
 `}
 />
 
-縮小版を常時稼働させる考え方はAWS公式の[Warm Standby](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/disaster-recovery-workloads-on-aws/warm-standby.html)で確認できます。
+縮小版を常時稼働させる考え方はAWS公式の[Warm Standby](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html#warm-standby)で確認できます。
 
 ### Multi-Site Active/Active
 
@@ -115,7 +107,7 @@ flowchart TB
 `}
 />
 
-AWS公式の[Multi-Site Active/Active](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/disaster-recovery-workloads-on-aws/multi-site-active-active.html)では、複数リージョンから利用者へサービスを提供する構成と復旧上の考慮事項を説明しています。
+AWS公式の[Multi-Site Active/Active](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html#multi-site-activeactive)では、複数リージョンから利用者へサービスを提供する構成と復旧上の考慮事項を説明しています。
 
 ---
 
@@ -155,6 +147,16 @@ RDSの自動バックアップを有効にすると、保持期間内の指定�
 Route 53のフェイルオーバールーティングでは、プライマリとセカンダリのレコードを作り、ヘルスチェック結果に基づいて応答先を切り替えます。DNSレスポンスはクライアントやリゾルバーにキャッシュされるため、切り替え後の再接続とTTLを含めてRTOを評価します。
 
 Route 53のヘルスチェックとフェイルオーバーの動作はAWS公式の[DNSフェイルオーバーの設定](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/dns-failover.html)で確認できます。
+
+### 切り替えを人が判断するならARCのルーティングコントロール
+
+ヘルスチェックやアラームで自動的に始まるフェイルオーバーは、誤ったアラームで不要な切り替えを起こすことがあります。Pilot Lightのようなアクティブ/パッシブ構成では、復旧時間も復旧ポイントも0より大きいため、不要な切り替えでもダウンタイムとデータ損失が生じます。そのためAWSのDRホワイトペーパーは、手動で開始するフェイルオーバーが多く使われると説明しています。
+
+手動フェイルオーバーを実装する手段として、ホワイトペーパーは **Amazon Application Recovery Controller**（ARC）を挙げています。ARCの**ルーティングコントロール**はOnかOffの状態を持ち、その状態で、Route 53のDNSフェイルオーバーレコードに関連付けたヘルスチェックの正常・異常を決めます。このヘルスチェックはエンドポイントを監視しません。状態はAWS CLIやSDKからデータプレーンのAPIで変更できるので、切り替え手順をスクリプト化できます。
+
+ARCには、同じリージョン内で障害のあるAZから正常なAZへトラフィックを移す**ゾーンシフト**もあります。ゾーンオートシフトを有効にすると、顧客に影響を与える可能性のあるAZの障害を内部テレメトリで検知したときに、AWSがシフトを開始します。
+
+手動フェイルオーバーとARCの位置づけはAWS公式の[パイロットライトのAWSサービス](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html#aws-services-1)、各機能は[ルーティングコントロール](https://docs.aws.amazon.com/ja_jp/r53recovery/latest/dg/routing-control.html)、[ゾーンシフト](https://docs.aws.amazon.com/ja_jp/r53recovery/latest/dg/arc-zonal-shift.html)、[ゾーンオートシフト](https://docs.aws.amazon.com/ja_jp/r53recovery/latest/dg/arc-zonal-autoshift.html)で確認できます。
 
 <Callout type="note">
 ### DRは復旧演習まで含めて設計
@@ -210,7 +212,7 @@ Global Tablesを選ぶときは、利用可能な整合性モードとリージ�
 | 通常の書き込み構成 | プライマリリージョンのWriter | 複数リージョンのレプリカを利用可能 |
 | 主な判断軸 | SQL、トランザクション、昇格手順 | アクセスパターン、整合性、競合 |
 
-この比較は、DR方式を絞るための筆者の整理です。データモデルを変えてまでDR機能だけを採用せず、アプリケーション要件と運用手順を含めて選びます。
+データモデルを変えてまでDR機能だけを採用せず、アプリケーション要件と運用手順を含めて選びます。
 
 ---
 
@@ -257,8 +259,6 @@ flowchart TB
 | オンプレミスのサーバー群をAWSへ継続複製して復旧する | AWS Elastic Disaster Recovery | ブロックレベルで複製しAWS上で復旧できる |
 | 複数サービスの復旧ポイントを別リージョンへ保管する | AWS Backup | バックアッププランとコピーを一元管理できる |
 
-この表は、要件から第一候補を絞るための筆者の整理です。実際の選択ではRTO、RPO、依存関係、データ整合性、リージョンごとのサービス提供状況、費用を確認します。
-
 ---
 
 ## よくあるハマりどころ
@@ -289,16 +289,6 @@ Multi-AZは同一リージョン内のAZ障害へ備える構成です。リー�
 - [DynamoDB Global Tables](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/GlobalTables.html)
 
 ---
-
-## まとめ
-
-DR設計では、RTO/RPOに応じてコストと復旧速度のバランスを取ります。
-
-- <Marker>RTOは復旧時間、RPOは許容データ損失</Marker>
-- Backup and Restoreは低コストだが復旧に時間がかかる
-- Warm StandbyやActive/Activeは速いが高コスト
-- Aurora Global DatabaseやDynamoDB Global Tablesでデータを別リージョンへ配置する
-- Route 53、S3 Replication、AWS Backup、Elastic Disaster Recoveryを使い分ける
 
 S3の使い分けは[S3とストレージの大分類](/books/aws-saa-c03/storage-selection)、EBSのスナップショットは[EBSとは？ボリュームタイプとスナップショットの選び方](/books/aws-saa-c03/ebs-volumes)、EFSとFSxの使い分けは[EFSとFSx](/books/aws-saa-c03/efs-and-fsx)で扱います。
 

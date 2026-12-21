@@ -5,17 +5,7 @@ order: 21
 chapterLabel: '付録'
 ---
 
-<Figure src="/images/phone_check.png" alt="AWSサービスの解説ページを確認する人のイラスト" maxWidth="280px" />
-
-AWSサービス名は分かっていても、「この本のどの章で説明していたか」を探すのは大変です。このチートシートでは、この本で扱う主要AWSサービスをカテゴリ別に整理し、詳しい解説がある章へリンクします。
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-ECR、ECS、Fargateの違いを確認したいときや、CloudWatchとEventBridgeの説明へ戻りたいときに使えますか？
-</SpeechBubble>
-
-はい。サービス名のリンクから、目的の説明がある見出しへ直接移動できます。
-
-<Marker>サービス名の暗記ではなく、「何を解決するサービスか」と「似たサービスとの違い」を確認するために使います。</Marker>
+このチートシートでは、この本で扱う主要AWSサービスをカテゴリ別に整理し、詳しい解説がある章へリンクします。
 
 ---
 
@@ -24,6 +14,7 @@ ECR、ECS、Fargateの違いを確認したいときや、CloudWatchとEventBrid
 | AWSサービス・機能 | 主な役割 | 解説見出し |
 |---|---|---|
 | AWS Identity and Access Management（IAM） | ユーザー、ロール、ポリシーによる認証・認可 | [IAMの基本構成](/books/aws-saa-c03/iam-and-least-privilege#iamの基本構成) |
+| IAM Access Analyzer | 外部からアクセスできるリソースと、使われていない権限を検出 | [IAM Access Analyzerで外部アクセスと未使用の権限を見つける](/books/aws-saa-c03/iam-and-least-privilege#iam-access-analyzerで外部アクセスと未使用の権限を見つける) |
 | AWS Security Token Service（STS） | 期限付きの一時認証情報を発行 | [IAMロールの仕組み](/books/aws-saa-c03/iam-and-least-privilege#iamロールの仕組み--信頼する相手と許可する操作) |
 | IAM Identity Center | 社員のAWSアカウントアクセスを一元管理 | [IAM Identity Center](/books/aws-saa-c03/multi-account-and-federation#iam-identity-center) |
 | AWS Organizations | 複数のAWSアカウントを組織として管理 | [OrganizationsとSCP](/books/aws-saa-c03/multi-account-and-federation#organizationsとscp) |
@@ -33,6 +24,8 @@ ECR、ECS、Fargateの違いを確認したいときや、CloudWatchとEventBrid
 | Amazon Cognito | Web・モバイルアプリケーション利用者の認証 | [Cognitoを使う場面](/books/aws-saa-c03/application-security#cognitoを使う場面) |
 | AWS WAF | Webリクエストをルールで検査・遮断 | [AWS WAFを使う場面](/books/aws-saa-c03/application-security#aws-wafを使う場面) |
 | AWS Shield | DDoS攻撃からAWSリソースを保護 | [AWS Shieldを使う場面](/books/aws-saa-c03/application-security#aws-shieldを使う場面) |
+| Amazon GuardDuty | AWSアカウントやワークロードへの脅威を検知 | [GuardDutyとMacieで検知する](/books/aws-saa-c03/application-security#guarddutyとmacieで検知する) |
+| Amazon Macie | S3内の個人情報などの機密データを検出 | [GuardDutyとMacieで検知する](/books/aws-saa-c03/application-security#guarddutyとmacieで検知する) |
 | AWS Secrets Manager | パスワードやAPIキーなどのシークレットを保管・ローテーション | [Secrets Manager](/books/aws-saa-c03/application-security#secrets-manager) |
 | AWS Key Management Service（KMS） | 暗号鍵を作成・管理し、暗号化を制御 | [KMSの判断軸](/books/aws-saa-c03/data-security#kmsの判断軸) |
 | AWS Certificate Manager（ACM） | AWS統合サービスで使うTLS証明書を発行・更新 | [転送中の暗号化とACM証明書の更新](/books/aws-saa-c03/data-security#転送中の暗号化とacm証明書の更新) |
@@ -74,15 +67,6 @@ ECR、ECS、Fargateの違いを確認したいときや、CloudWatchとEventBrid
 | Amazon Elastic Container Registry（ECR） | コンテナイメージを保管・配布 | [リポジトリとイメージURI](/books/aws-saa-c03/ecr#リポジトリとイメージuri) |
 | AWS Elastic Beanstalk | アプリケーションの実行環境を構築・運用 | [Elastic Beanstalkが作って管理するもの](/books/aws-saa-c03/elastic-beanstalk#elastic-beanstalkが作って管理するもの) |
 | AWS Batch | バッチジョブのキューイングと実行基盤を管理 | [ジョブはキューに入り、コンピューティング環境で動く](/books/aws-saa-c03/aws-batch#ジョブはキューに入りコンピューティング環境で動く) |
-
-<Callout type="note">
-### ECR・ECS・Fargateの最短整理
-
-- **ECR**はコンテナイメージの保管庫
-- **ECS**はコンテナを配置・管理するオーケストレーター
-- **Fargate**はEC2を管理せずにコンテナを実行する起動方式
-
-</Callout>
 
 ---
 
@@ -130,16 +114,6 @@ ECR、ECS、Fargateの違いを確認したいときや、CloudWatchとEventBrid
 | Amazon EventBridge | イベント内容に応じて送信先を振り分け | [Amazon EventBridge](/books/aws-saa-c03/monitoring-and-cloudwatch#amazon-eventbridge) |
 | EventBridge Scheduler | 1回限り・定期・cronのスケジュールでターゲットを実行 | [EventBridge Scheduler](/books/aws-saa-c03/monitoring-and-cloudwatch#eventbridge-scheduler) |
 | AWS Step Functions | 処理の順序、分岐、再試行、状態遷移を管理 | [Step Functionsで処理手順を見える化する](/books/aws-saa-c03/decoupled-architecture#step-functionsで処理手順を見える化する) |
-
-<Callout type="info">
-### SQS・SNS・EventBridge・Step Functionsの最短整理
-
-- **SQS**は処理をためる
-- **SNS**は同じ通知を複数へ配る
-- **EventBridge**はイベント内容で振り分ける
-- **Step Functions**は複数処理の順序と状態を管理する
-
-</Callout>
 
 ---
 
@@ -202,13 +176,6 @@ CloudWatchは状態を監視し、CloudTrailは操作を記録し、AWS Config�
 | Kinesis Data Streams / Data Firehose | ストリーム保持・処理 / 配信先へのマネージド配信 | [Kinesisの使い分け](/books/aws-saa-c03/data-ingestion-and-analytics#kinesisの使い分け) |
 
 ---
-
-## 使い方
-
-1. 問題文や設計書に出てきたAWSサービスをこのページで探す
-2. 「主な役割」で、そのサービスが解決する課題を確認する
-3. 「解説見出し」から、比較表・構成図・試験問題での判断パターンを読む
-4. 似たサービスがある場合は「混同しやすいサービスの早見表」で違いを確認する
 
 <Callout type="warning">
 このリンク集は、この本で扱う主要サービスの索引です。AWSが提供する全サービスの一覧ではありません。サービスの最新仕様、対応リージョン、料金、クォータはAWS公式ドキュメントで確認してください。

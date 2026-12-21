@@ -4,16 +4,6 @@ description: 'Amazon S3の基本用語、バケットポリシー、ストレー
 order: 11
 ---
 
-<Figure src="/images/boomerang_woman_color.png" alt="保存先の選択に迷う人のイラスト" maxWidth="320px" />
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-S3、EBS、EFSは全部データを保存するサービスですよね。問題文ではどう見分ければいいですか？
-</SpeechBubble>
-
-AWSのストレージ選択では、オブジェクト、ブロック、ファイルの違いを理解することが重要です。
-
-[SAA-C03試験ガイドのタスク3.1](https://docs.aws.amazon.com/ja_jp/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03-domain3.html)では、アクセスパターン、共有範囲、性能、可用性、ハイブリッド接続を要件に合わせて選ぶ力が対象です。
-
 <Marker>ストレージは、接続方式、共有するサーバー数、必要なIOPS・スループット・レイテンシー、データ保持期間から選びます。容量だけで選びません。</Marker>
 
 **IOPS**（Input/Output Operations Per Second）は1秒あたりの入出力回数、**スループット**は単位時間あたりに転送できるデータ量、**レイテンシー**は1回の入出力にかかる時間です。小さなランダムI/OはIOPS、大きな連続I/Oはスループットが重要になります。
@@ -24,13 +14,7 @@ AWSのストレージ選択では、オブジェクト、ブロック、ファ�
 
 Amazon S3（Simple Storage Service）は、AWSが提供するオブジェクトストレージサービスです。ファイルを「オブジェクト」として保存し、容量を事前にプロビジョニングせず、高い耐久性を持つストレージとして利用できます。S3 Standardなどの耐久性目標はAWS公式の[Amazon S3](https://aws.amazon.com/jp/s3/)で確認できます。
 
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-オブジェクトストレージって、普通のファイルシステムと何が違うんですか？
-</SpeechBubble>
-
 EBS上に構成したファイルシステムやEFSは、ディレクトリ構造でファイルを管理します。一方、オブジェクトストレージはフラットな構造で、各オブジェクトに一意のキーとメタデータを付けて管理します。フォルダのように見える `/images/photo.jpg` も、実際にはフォルダが存在するのではなく、`images/photo.jpg` という1つのキーです。
-
-<Figure src="/images/deta_man_color.png" alt="データの管理方法を考える人のイラスト" maxWidth="320px" />
 
 ### S3の基本用語
 
@@ -62,15 +46,9 @@ flowchart TB
 `}
 />
 
-バケットの中にオブジェクトがフラットに並び、各オブジェクトはキー・データ本体・メタデータ・バージョンIDで構成されます。ディレクトリ構造に見える `/` はキー名の一部にすぎません。
-
 ### バケットポリシーの実務と試験
 
 バケットポリシーはS3バケットに付けるリソースベースポリシーです。JSON形式でPrincipal（誰が）、Action（何を）、Resource（どのバケットまたはオブジェクトに）、Effect（許可または拒否）を指定します。
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-IAMポリシーでもS3のアクセス制御はできますよね。バケットポリシーとどう使い分けるんですか？
-</SpeechBubble>
 
 IAMポリシーは「ユーザーやロールに対して何を許可するか」、バケットポリシーは「バケットに対して誰のアクセスを許可するか」という視点の違いがあります。
 
@@ -96,10 +74,6 @@ S3 Object OwnershipのBucket owner enforcedではACLが無効になり、バケ�
 
 </Callout>
 
-<SpeechBubble character="/images/fork_suit_man_color.png" name="先生" side="right">
-バケットポリシーの具体的な書き方は [S3 バケットポリシーの例（公式）](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/example-bucket-policies.html) を参照してください。構文の暗記よりも「どの主体へ、どの操作を、どの条件で許可するか」を判断できるようにしましょう。
-</SpeechBubble>
-
 ### 参考リンク
 
 - [Amazon S3（公式）](https://aws.amazon.com/jp/s3/)
@@ -122,8 +96,6 @@ S3はファイルシステムではなくオブジェクトストレージです
 ---
 
 ## S3の設計判断
-
-S3は可用性、耐久性、スケーラビリティに優れたマネージドストレージです。
 
 よく使う機能:
 
@@ -209,8 +181,6 @@ flowchart TB
 
 EBSのボリュームタイプ、EFSとFSxの細かな使い分け、Storage Gatewayの種類ごとの判断パターンは、それぞれの章の表で扱います。
 
-この表は、要件から第一候補を絞るための筆者の整理です。実際にはアクセス頻度、共有範囲、性能、可用性、保持、転送時間、料金を確認します。
-
 ---
 
 ## S3をファイルシステムと同じように扱わない
@@ -228,17 +198,6 @@ S3をファイルシステムのようにマウントするツールもありま
 - [オブジェクトのライフサイクル管理](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/object-lifecycle-mgmt.html)
 
 ---
-
-## まとめ
-
-ストレージ選択では、データの形とアクセスパターンを見ます。
-
-- <Marker>画像・ログ・バックアップなどのオブジェクトデータはS3を選ぶ</Marker>
-- S3はファイルシステムではなく、オブジェクトをキーで操作する
-- アクセス制御はバケットポリシーで行い、ACLは無効にする
-- 低頻度アクセスやアーカイブのデータは、S3 Lifecycleでストレージクラスを移す
-- EC2のディスクならEBS、複数サーバーでの共有ならEFSやFSx
-- オンプレミスから使い続けるならStorage Gateway、データを移すならDataSyncなどの移行サービス
 
 EBSのボリュームタイプとスナップショットは、[EBSとは？ボリュームタイプとスナップショットの選び方](/books/aws-saa-c03/ebs-volumes)で扱います。
 
