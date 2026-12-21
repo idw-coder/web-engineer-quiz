@@ -122,7 +122,29 @@ flowchart TB
 
 VPCピアリングは、VPC AとB、BとCが接続されていても、AからB経由でCへ通信する推移的ルーティングを提供しません。VPCが増えるとピアリング接続と各ルートテーブルの管理が増えます。
 
+<Figure
+  src="/images/aws-saa-c03-vpc-peering.drawio.svg"
+  alt="4つのVPCを2つずつVPCピアリングでつなぎ、接続が6本になる図"
+  caption="4つのVPCを相互に通信させるには、ピアリング接続が6本必要"
+  width={682}
+  height={422}
+  maxWidth="682px"
+  maxHeight="none"
+/>
+
 Transit GatewayはVPCやVPN接続を中央のハブへアタッチし、Transit Gatewayルートテーブルで通信可能なネットワークを分離・集約します。
+
+<Figure
+  src="/images/aws-saa-c03-transit-gateway.drawio.svg"
+  alt="4つのVPCをそれぞれTransit Gatewayに接続し、接続が4本になる図"
+  caption="同じ4つのVPCでも、Transit Gatewayへの接続は4本で済む"
+  width={682}
+  height={422}
+  maxWidth="682px"
+  maxHeight="none"
+/>
+
+オンプレミスとの接続もTransit Gatewayに集約すると、次の構成になります。
 
 <MermaidDiagram
   chart={`
@@ -166,6 +188,26 @@ flowchart TB
 VPC Endpointを使うとInternet GatewayやNAT Gatewayを経由せず、対応サービスへプライベートに到達できます。ただし、Interface Endpointの時間・データ処理料金、NAT Gatewayの料金、通信量、サービス対応状況を比較します。仕様はAWS公式の[AWS PrivateLinkの概念](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/concepts.html)と[Gateway Endpoint](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/gateway-endpoints.html)で確認できます。
 
 Direct Connectは専用のネットワーク接続を使い、オンプレミスからAWSへ一貫した経路が必要な場合に検討します。Site-to-Site VPNはIPsec（Internet Protocol Security）で暗号化したトンネルをインターネット上に作り、比較的短期間で接続を用意する場合やDirect Connectのバックアップ経路に使えます。
+
+<Figure
+  src="/images/aws-saa-c03-direct-connect.drawio.svg"
+  alt="オンプレミスのルーターからDirect Connectロケーションを経由してVPCの仮想プライベートゲートウェイにつなぐ図"
+  caption="Direct Connectはインターネットを通らない。通信は標準では暗号化されない"
+  width={662}
+  height={352}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+<Figure
+  src="/images/aws-saa-c03-site-to-site-vpn.drawio.svg"
+  alt="オンプレミスのルーターとVPCの仮想プライベートゲートウェイを、インターネット上の2本のIPsecトンネルでつなぐ図"
+  caption="Site-to-Site VPNはインターネット上に暗号化したトンネルを2本作る"
+  width={662}
+  height={352}
+  maxWidth="662px"
+  maxHeight="none"
+/>
 
 Direct Connectの接続方式はAWS公式の[AWS Direct Connectとは](https://docs.aws.amazon.com/ja_jp/directconnect/latest/UserGuide/Welcome.html)、Site-to-Site VPNの構成は[AWS Site-to-Site VPNとは](https://docs.aws.amazon.com/ja_jp/vpn/latest/s2svpn/VPC_VPN.html)で確認できます。
 
