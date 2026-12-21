@@ -1,0 +1,136 @@
+---
+title: 'ECRとは？pullの権限・タグのイミュータビリティ・イメージスキャン・VPCエンドポイント'
+description: 'Amazon ECRのリポジトリとイメージURI、ECS・Lambda・別アカウントからpullするときの権限、タグのイミュータビリティ、ライフサイクルポリシー、基本スキャンと拡張スキャン、プライベートサブネットからpullするためのVPCエンドポイント、レプリケーションを、SAA-C03の判断に沿って整理します。'
+order: 12.4
+chapterLabel: '12-4'
+---
+
+<Figure src="/images/readingbook_woman_color.png" alt="コンテナイメージの保管場所を調べる人のイラスト" maxWidth="320px" />
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+Fargateのタスクをプライベートサブネットに置いたら、イメージのpullで失敗しました。ECRにはpushできているのに……
+</SpeechBubble>
+
+Amazon ECR（Elastic Container Registry）は、コンテナイメージを保管するAWSのマネージドなレジストリです。イメージのタグの付け方、Gitリポジトリとの違い、`docker push` の手順は[イメージのタグとレジストリ](/books/docker/registry-and-tags)で扱いました。このページでは、AWSの設計としてECRで決めることを扱います。
+
+- 誰がpullするかによる権限の置き場所
+- タグのイミュータビリティ、ライフサイクルポリシー、イメージスキャン
+- プライベートサブネットからpullするためのVPCエンドポイント
+- 別のリージョンや別のアカウントへのレプリケーション
+
+---
+
+## リポジトリとイメージURI
+
+各AWSアカウントにはデフォルトのプライベートレジストリがあり、そのURLにはアカウントIDとリージョンが入ります。レジストリの中にアプリケーションごとのリポジトリを作り、イメージをpushします。ECSのタスク定義やLambdaの関数には、次の形式のイメージURIを書きます。
+
+```
+123456789012.dkr.ecr.ap-northeast-1.amazonaws.com/my-app:v1.2.3
+（アカウントID）.dkr.ecr.（リージョン）.amazonaws.com/（リポジトリ名）:（タグ）
+```
+
+ECRはDockerイメージのほか、OCI（Open Container Initiative）形式のイメージも保管できます。パブリックに公開するリポジトリは、別の仕組みのAmazon ECR Publicを使います。
+
+---
+
+## pullする側の権限を確認する
+
+<Marker>リポジトリにアクセスできるのは、デフォルトではリポジトリを作成したAWSアカウントだけです。</Marker>同じアカウントの中では、pullする主体のIAMロールに権限を付けます。
+
+| pullする主体 | 権限を付ける場所 |
+|---|---|
+| ECSのタスク（Fargate） | タスク実行ロール |
+| EC2のDockerやECSのコンテナインスタンス | インスタンスプロファイルのIAMロール |
+| Lambda（コンテナイメージで定義した関数） | 実行ロールのポリシーか、ECRのリポジトリポリシーのどちらか。リポジトリは関数と同じリージョンに置く |
+| 別のAWSアカウント | pullする側のIAMロールのポリシーと、ECRの**リポジトリポリシー**（リソースベースのポリシー）の両方で許可する |
+
+ECSのタスクがアプリケーションの権限を使うタスクロールではなく、タスク実行ロールでpullする理由は[ECS](/books/aws-saa-c03/ecs)で扱います。
+
+`docker` コマンドでpushやpullをするときは、`aws ecr get-login-password` で取得した認証トークンでログインします。このトークンは発行したリージョンで12時間有効です。トークン自体は権限を追加しないので、操作に必要なIAMの権限は別に必要です。
+
+---
+
+## タグの上書き防止・古いイメージの削除・脆弱性の検出
+
+<Figure src="/images/deskwork_check_woman_color.png" alt="設定を確認する人のイラスト" maxWidth="280px" />
+
+リポジトリには、運用で使う設定が3つあります。
+
+| 設定 | 動き | 使う場面 |
+|---|---|---|
+| タグのイミュータビリティ | 既に存在するタグでpushすると `ImageTagAlreadyExistsException` エラーになる。除外するタグを指定すると、そのタグだけは上書きできる | `v1.2.3` の中身が後から入れ替わるのを防ぐ |
+| ライフサイクルポリシー | ルールに合うイメージを、24時間以内に期限切れまたはアーカイブにする | 使わなくなったイメージのストレージ料金を減らす |
+| イメージスキャン | イメージの既知の脆弱性を検出する | 本番に出す前に脆弱性を確認する |
+
+イメージスキャンには2種類あります。
+
+| | 基本スキャン | 拡張スキャン |
+|---|---|---|
+| 仕組み | ECRの機能で、CVEのデータベースと照合する | Amazon Inspectorと連携する |
+| 対象 | OSのパッケージ | OSのパッケージとプログラミング言語のパッケージ |
+| タイミング | push時、または手動 | 継続的。新しい脆弱性が見つかると結果が更新され、EventBridgeにイベントが送られる |
+
+<SpeechBubble character="/images/oksign_man_color.png" name="先生">
+「pushした後に見つかった脆弱性も検出したい」「アプリケーションのライブラリも調べたい」とあれば、拡張スキャンです。
+</SpeechBubble>
+
+---
+
+## プライベートサブネットからpullする
+
+冒頭の失敗は、プライベートサブネットのタスクからECRへの通信経路がないことが原因です。NATゲートウェイを置くか、次のVPCエンドポイントを作ります。
+
+| エンドポイント | 種類 | 用途 |
+|---|---|---|
+| `com.amazonaws.region.ecr.dkr` | インターフェイス型 | Dockerクライアントのpush・pull |
+| `com.amazonaws.region.ecr.api` | インターフェイス型 | ECRのAPI呼び出し |
+| Amazon S3 | ゲートウェイ型 | イメージのレイヤーの取得 |
+| CloudWatch Logs | インターフェイス型 | `awslogs` でログを送る場合 |
+
+<Marker>ECRはイメージのレイヤーをS3に保存しているため、ECRのエンドポイントだけではpullできず、S3のゲートウェイエンドポイントも必要です。</Marker>pullするときは、まずECRからイメージマニフェストを取得し、次にS3からレイヤーをダウンロードします。
+
+<MermaidDiagram
+  chart={`
+flowchart LR
+    TASK["Fargate Task<br/>Private Subnet"] -->|manifest| DKR["ecr.dkr / ecr.api<br/>Interface Endpoint"]
+    TASK -->|layers| S3EP["S3<br/>Gateway Endpoint"]
+    TASK -->|awslogs| LOGS["CloudWatch Logs<br/>Interface Endpoint"]
+`}
+/>
+
+Fargateのプラットフォームバージョン1.4.0以降では、`ecr.dkr` と `ecr.api` の両方とS3のゲートウェイエンドポイントが必要です。インターフェイス型とゲートウェイ型の違いは[VPCネットワークセキュリティ](/books/aws-saa-c03/vpc-network-security)で扱います。
+
+---
+
+## 別のリージョン・アカウントへ複製する
+
+ECRは、イメージを別のリージョンや別のアカウントへ**レプリケーション**できます。設定はリポジトリごとではなく、リージョンごとのレジストリの設定として行います。別のアカウントへ複製するときは、複製先のアカウントで、複製元からの書き込みを許可するレジストリのアクセス許可ポリシーを設定します。
+
+複数のリージョンでECSを動かす構成では、各リージョンのECRへ複製しておくと、タスクは同じリージョンのレジストリからpullできます。
+
+Docker Hubなど外部のレジストリのイメージを使う場合は、**プルスルーキャッシュ**のルールを作ると、ECRのプライベートレジストリにキャッシュして同期できます。
+
+---
+
+## 参考リンク
+
+- [Amazon ECR インターフェイス VPC エンドポイント](https://docs.aws.amazon.com/ja_jp/AmazonECR/latest/userguide/vpc-endpoints.html)
+- [Amazon ECR でのイメージタグの上書きの防止](https://docs.aws.amazon.com/ja_jp/AmazonECR/latest/userguide/image-tag-mutability.html)
+- [Amazon ECR でイメージをスキャンする](https://docs.aws.amazon.com/ja_jp/AmazonECR/latest/userguide/image-scanning.html)
+- [Amazon ECR でのプライベートリポジトリポリシー](https://docs.aws.amazon.com/ja_jp/AmazonECR/latest/userguide/repository-policies.html)
+
+---
+
+## まとめ
+
+- リポジトリはデフォルトで作成したアカウントだけが使える。別のアカウントにはリポジトリポリシーで許可する
+- ECSのタスクはタスク実行ロールでpullする
+- タグのイミュータビリティで同じタグの上書きを防ぎ、ライフサイクルポリシーで古いイメージを消す
+- 言語のパッケージまで継続的に調べるなら、Inspectorと連携する拡張スキャン
+- プライベートサブネットからpullするには、`ecr.dkr`・`ecr.api` のインターフェイスエンドポイントとS3のゲートウェイエンドポイントが必要
+
+<QuizLink
+  href="/quiz/aws-basic"
+  title="AWSクイズに挑戦する"
+  description="この章で学んだAWSの知識を、4択クイズでアウトプットして定着させよう"
+/>

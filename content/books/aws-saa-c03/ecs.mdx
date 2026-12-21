@@ -1,0 +1,192 @@
+---
+title: 'ECSとFargateとは？タスク定義・サービス・タスクロールとタスク実行ロールの違い'
+description: 'Amazon ECSのクラスター・サービス・タスク・タスク定義、FargateとEC2とECSマネージドインスタンスの選び方、タスク定義のリビジョン、タスクロールとタスク実行ロールの違い、Fargateのawsvpcネットワークを、SAA-C03の判断に沿って整理します。'
+order: 12.3
+chapterLabel: '12-3'
+---
+
+<Figure src="/images/planning_suit_man_color.png" alt="コンテナの実行環境を設計する人のイラスト" maxWidth="320px" />
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+ECS、Fargate、タスク定義、サービス、クラスター……。どれがどれの一部なのかがわかりません。
+</SpeechBubble>
+
+ECSでコンテナを動かすか、EKSやLambdaを使うかは[コンピューティング選択](/books/aws-saa-c03/compute-selection)で比べました。このページでは、ECSを使うと決めたあとに設計するものを扱います。
+
+- ECSの構成要素（クラスター、サービス、タスク、タスク定義）
+- タスクを動かす場所（Fargate、EC2、ECSマネージドインスタンス）
+- タスク定義のリビジョン
+- タスクロールとタスク実行ロール
+- Fargateのネットワーク
+
+コンテナイメージを置くECRは[ECR](/books/aws-saa-c03/ecr)、Dockerイメージそのものは[Docker入門](/books/docker/what-is-docker)で扱います。
+
+---
+
+## ECSの構成要素
+
+Amazon ECSは、コンテナをデプロイし、動かし続け、台数を増減するフルマネージドのコンテナオーケストレーションサービスです。
+
+| 構成要素 | 役割 |
+|---|---|
+| タスク定義 | 使うイメージ、CPU・メモリ、ポート、環境変数、ログ、IAMロールを書いたJSON |
+| タスク | タスク定義から起動された、1つ以上のコンテナのまとまり |
+| サービス | 指定した数のタスクを動かし続ける。止まったタスクを置き換え、ロードバランサーと連携する |
+| クラスター | タスクやサービスを論理的にまとめる単位 |
+
+<Figure
+  src="/images/aws-saa-c03-ecs-components.drawio.svg"
+  alt="ECSクラスターの中のサービスが、クラスターの外にあるタスク定義を参照して、3つのタスクを起動する図"
+  caption="サービスがタスク定義を参照し、指定した数のタスクを起動する"
+  width={833}
+  height={322}
+  maxWidth="833px"
+  maxHeight="none"
+/>
+
+ECRのイメージとロードバランサー（ALB）も含めると、次の構成になります。
+
+<MermaidDiagram
+  chart={`
+flowchart LR
+    IMG["Image<br/>Amazon ECR"] --> TD["Task Definition<br/>revision 3"]
+    TD --> SVC["Service<br/>desired count 2"]
+    SVC --> T1["Task<br/>AZ-a"]
+    SVC --> T2["Task<br/>AZ-c"]
+    ALB["ALB"] --> T1
+    ALB --> T2
+`}
+/>
+
+---
+
+## タスクを動かす場所を選ぶ
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+「ECSとFargateのどちらを使うか」という比べ方は合っていますか？
+</SpeechBubble>
+
+<SpeechBubble character="/images/oksign_man_color.png" name="先生">
+比べる対象が違います。ECSはタスクの配置と状態を管理するサービスで、Fargateはそのタスクを動かす場所の1つです。ECSを使うと決めたうえで、動かす場所としてFargateかEC2かを選びます。
+</SpeechBubble>
+
+ECSでは、タスクを動かすインフラを次の3つから選びます。タスク定義ではこれを「起動タイプ」と呼びます。
+
+| 動かす場所 | 管理する範囲 | 向く要件 |
+|---|---|---|
+| Fargate | サーバーの管理が不要。タスクが使うリソース分だけ支払う | 負荷が変動する、予測しにくい。すぐに始めたい |
+| EC2 | インスタンスの選択、設定、パッチ適用を利用者が行う | GPUなど特殊なハードウェア、キャパシティ予約、特定のインスタンスタイプ、特権機能やカスタムAMIが必要 |
+| ECSマネージドインスタンス | AWSがEC2インスタンスのプロビジョニング、パッチ適用、スケーリングを管理する | 特定のインスタンスタイプやGPUを使いつつ、インスタンスの運用はAWSに任せたい |
+
+<Marker>「EC2の管理をせずにコンテナを動かしたい」という要件ならFargateを選びます。</Marker>
+
+中断されてもよいタスクは、**Fargate Spot**で割引料金で動かせます。AWSが容量を戻す必要があるときは、2分前に通知されてタスクが中断されます。
+
+---
+
+## タスク定義はリビジョンで更新する
+
+タスク定義を変更するときは、既存のものを書き換えるのではなく、新しい**リビジョン**を登録します。リビジョンは現在のタスク定義をコピーし、変更した値だけを置き換えたものです。
+
+```
+my-app:1  ← 最初の登録
+my-app:2  ← メモリを増やした
+my-app:3  ← イメージを v1.2.4 に変えた
+```
+
+サービスは特定のリビジョンを参照して動きます。新しいリビジョンを登録しただけでは動いているタスクは変わらず、サービスを更新して新しいリビジョンを指定する必要があります。
+
+古いリビジョンを登録解除すると **INACTIVE** になります。INACTIVEのリビジョンを使っている既存のタスクやサービスはそのまま動き、既存のサービスは `desiredCount` を変えてスケールもできます。ただし、そのリビジョンで新しいタスクを起動すること、新しいサービスを作ること、既存のサービスをそのリビジョンへ更新することはできません。
+
+<Callout type="note">
+### ECRのタグとリビジョンは別のもの
+
+`my-app:3` という表記は、ECRのイメージタグ（`my-app:v1.2.4`）と似ていますが別物です。イメージタグは**どのイメージか**、タスク定義のリビジョンは**そのイメージをどのCPU・メモリ・環境変数で動かすかの設定の版**を指します。新しいイメージをデプロイするときは、新しいイメージURIを書いたリビジョンを登録し、サービスをそのリビジョンに更新します。
+
+</Callout>
+
+---
+
+## サービスがタスクの数を保つ
+
+サービスは、指定した数（`desiredCount`）のタスクを動かし続けます。タスクが失敗・停止したり、コンテナのヘルスチェックやロードバランサーのターゲットグループのヘルスチェックで異常と判定されたりすると、新しいタスクを起動して置き換えます。
+
+タスク数を負荷に合わせて増減するには、Application Auto Scalingによる**サービスの自動スケーリング**を設定します。ターゲット追跡やステップ、スケジュール、予測のほか、ECSではSQSキューのバックログ（タスクあたりの未処理メッセージ数）に応じてタスク数を変える方法も使えます。キューからメッセージを読み取って処理するワーカーのタスクに向いています。
+
+最小値を0にすると、処理がないときにタスクを0まで減らせます。各方式の動きとメトリクスの選び方は[スケーラビリティと高可用性](/books/aws-saa-c03/scalability-and-ha)で扱います。
+
+---
+
+## タスクロールとタスク実行ロール
+
+<Figure src="/images/surprise_pc_woman_color.png" alt="似た名前の設定に戸惑う人のイラスト" maxWidth="280px" />
+
+タスク定義には、IAMロールを2種類設定できます。名前は似ていますが、権限を使う主体が違います。
+
+| | タスク実行ロール（`executionRoleArn`） | タスクロール（`taskRoleArn`） |
+|---|---|---|
+| 権限を使う主体 | ECSのコンテナエージェントとFargateのエージェント | コンテナの中のアプリケーションコード |
+| 使う場面 | タスクを起動して動かすための準備 | アプリケーションがAWSのサービスを呼ぶとき |
+| 代表的な権限 | ECRのプライベートリポジトリからのpull、`awslogs`でCloudWatch Logsへのログ送信、Secrets ManagerやSystems Manager Parameter Storeからの秘密情報の取得 | S3への保存、DynamoDBの読み書き、SQSへの送信 |
+
+タスク実行ロールの権限はエージェントが使うもので、コンテナの中からは直接使えません。
+
+<Marker>アプリケーションがS3にアクセスできないならタスクロール、イメージをpullできない・ログが出ないならタスク実行ロールを確認します。</Marker>
+
+データベースのパスワードなどは、タスク定義の `secrets` パラメータでSecrets ManagerやParameter Storeを参照すると、コンテナの起動時に環境変数として渡されます。このとき値を取りに行くのはタスク実行ロールです。
+
+---
+
+## Fargateのタスクはawsvpcネットワークで動く
+
+Fargateのタスクは、ネットワークモードが常に `awsvpc` です。タスクごとにENIが1つ付き、プライベートIPアドレスを持ちます。
+
+- タスク単位でセキュリティグループを適用できる
+- VPCフローログでタスクごとの通信を記録できる
+- ロードバランサーのターゲットグループは、ターゲットタイプを `instance` ではなく `ip` にする
+
+タスクの通信経路は、置くサブネットで決まります。
+
+| タスクを置く場所 | 外部への通信 |
+|---|---|
+| パブリックサブネット | タスクのENIにパブリックIPアドレスを付けられる。付けない場合はプライベートサブネットと同じ方法が必要 |
+| プライベートサブネット | NATゲートウェイを経由する。ECRやCloudWatch LogsへはVPCエンドポイントでも届く |
+
+タスクが1つ増えるたびにサブネットのIPアドレスを1つ使います。タスク数を大きく増やす構成では、サブネットのCIDRに十分な空きを用意します。
+
+プライベートサブネットからECRのイメージを取得するのに必要なVPCエンドポイントは、[ECR](/books/aws-saa-c03/ecr)で扱います。
+
+---
+
+## ログはawslogsでCloudWatch Logsへ送る
+
+コンテナの標準出力と標準エラー出力は、タスク定義の `logConfiguration` で `awslogs` ログドライバーを指定すると、CloudWatch Logsに送られます。送信にはタスク実行ロールの権限を使います。
+
+CloudWatch Logs以外のAWSサービスやパートナーのツールへ送りたい場合は、**FireLens**を使います。FireLensはFluent BitやFluentdのコンテナをタスクに加えてログを転送する機能で、送信先のサービスへの権限はタスクロールに付けます。
+
+ログの検索や保持期間は[監視と運用](/books/aws-saa-c03/monitoring-and-cloudwatch)で扱います。
+
+---
+
+## 参考リンク
+
+- [Amazon ECS のソリューションの構築](https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/ecs-configuration.html)
+- [Amazon ECS タスク実行 IAM ロール](https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/task_execution_IAM_role.html)
+- [Amazon ECS タスクの IAM ロール](https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/task-iam-roles.html)
+- [Fargate タスクネットワーク](https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/fargate-task-networking.html)
+
+---
+
+## まとめ
+
+- ECSはタスクを配置・管理するサービスで、Fargateはタスクを動かす場所の1つ
+- EC2の管理をしたくないならFargate、特殊なハードウェアやカスタムAMIが必要ならEC2
+- タスク定義は書き換えず、新しいリビジョンを登録してサービスを更新する
+- アプリケーションの権限はタスクロール、イメージのpullやログ送信、秘密情報の取得はタスク実行ロール
+- Fargateのタスクは `awsvpc` でタスクごとにENIを持つ。ターゲットグループは `ip` タイプにする
+
+<QuizLink
+  href="/quiz/aws-basic"
+  title="AWSクイズに挑戦する"
+  description="この章で学んだAWSの知識を、4択クイズでアウトプットして定着させよう"
+/>
