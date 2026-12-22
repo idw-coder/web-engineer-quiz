@@ -1,6 +1,6 @@
 ---
 title: 'EC2とは？インスタンスタイプ・プレイスメントグループ・テナンシーの選び方'
-description: 'Amazon EC2を選ぶ場面、インスタンスファミリーとサイズ、T系のCPUクレジット、Cluster・Partition・Spreadのプレイスメントグループ、インスタンスプロファイル、ハードウェア専有インスタンスと専有ホストの違いを、SAA-C03の判断に沿って整理します。'
+description: 'Amazon EC2を選ぶ場面、インスタンスファミリーとサイズ、T系のCPUクレジット、Cluster・Partition・Spreadのプレイスメントグループ、インスタンスプロファイル、Session Managerでの接続、ハードウェア専有インスタンスと専有ホストの違いを、SAA-C03の判断に沿って整理します。'
 order: 9
 ---
 
@@ -108,6 +108,22 @@ EC2上のアプリケーションがS3やDynamoDBを呼ぶとき、アクセス�
 
 ---
 
+## Systems Manager Session Managerで接続する
+
+**AWS Systems Manager Session Manager**は、EC2インスタンスにブラウザやAWS CLIから接続してコマンドを実行する機能です。インバウンドポートの開放、踏み台サーバー、SSHキーの管理が不要になり、パブリックIPアドレスのないプライベートサブネットのインスタンスにも接続できます。
+
+| 必要なもの | 内容 |
+|---|---|
+| SSM Agent | インスタンス上で動かす。Amazon Linux 2023などのAMIには最初から入っている |
+| インスタンスの権限 | AWS管理ポリシー `AmazonSSMManagedInstanceCore` を付けたIAMロールなど |
+| 通信経路 | Systems ManagerへのアウトバウンドHTTPS（443）。インターネットへ出さない場合は、`ssm` や `ssmmessages` などのインターフェイスVPCエンドポイントを使う |
+
+誰がどのインスタンスに接続できるかは、IAMポリシーで決めます。接続の開始や終了はCloudTrailに記録されます。操作の内容は、設定すればS3やCloudWatch Logsに保存できます。
+
+<Marker>SSHのポートを開けず、踏み台も置かずにEC2へ接続する要件ならSession Managerを選びます。</Marker>
+
+---
+
 ## ハードウェアを他のアカウントと共有しないテナンシー
 
 EC2は、デフォルトでは**共有テナンシー**のハードウェアで動きます。複数のAWSアカウントのインスタンスが同じ物理サーバーに載る可能性があります。ライセンスやコンプライアンスの要件で物理サーバーを分けたい場合は、次の2つを比べます。
@@ -128,6 +144,8 @@ EC2は、デフォルトでは**共有テナンシー**のハードウェアで�
 - [バーストパフォーマンスインスタンス](https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/burstable-performance-instances.html)
 - [プレイスメントグループのプレイスメント戦略](https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/placement-strategies.html)
 - [Amazon EC2 の IAM ロール](https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/iam-roles-for-amazon-ec2.html)
+- [AWS Systems Manager Session Manager](https://docs.aws.amazon.com/ja_jp/systems-manager/latest/userguide/session-manager.html)
+- [Session Managerの前提条件](https://docs.aws.amazon.com/ja_jp/systems-manager/latest/userguide/session-manager-prerequisites.html)
 
 ---
 
