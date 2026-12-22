@@ -1,0 +1,217 @@
+export interface BookIndexItem {
+  /** 目次に出す名前。読者が探す言葉（サービス名）を書く */
+  label: string;
+  chapter: string;
+  /** 飛び先の見出しの文言。省略すると章の先頭を開く */
+  heading?: string;
+}
+
+/**
+ * 章名ではなくサービス名で引く目次（本のslug → グループ）。ここに無い本は章の一覧を出す。
+ * 見出しの文言を変えたら `heading` も直す。食い違いと、目次から漏れた章は
+ * scripts/tests/bookIndex.test.mjs で検出する。
+ */
+export const BOOK_INDEX: Record<string, readonly { label: string; items: readonly BookIndexItem[] }[]> = {
+  'aws-saa-c03': [
+    {
+      label: 'はじめに',
+      items: [
+        { label: '試験範囲と申し込み', chapter: 'exam-and-design-overview' },
+      ],
+    },
+    {
+      label: 'IAM・アカウント',
+      items: [
+        { label: 'IAM', chapter: 'iam-and-least-privilege' },
+        { label: 'IAMポリシー', chapter: 'iam-policy-types-and-evaluation' },
+        { label: 'IAM Access Analyzer', chapter: 'iam-and-least-privilege', heading: 'IAM Access Analyzerで外部アクセスと未使用の権限を見つける' },
+        { label: 'Organizations・SCP', chapter: 'multi-account-and-federation', heading: 'OrganizationsとSCP' },
+        { label: 'Control Tower', chapter: 'multi-account-and-federation', heading: 'AWS Control Towerでマルチアカウント環境を構築する' },
+        { label: 'IAM Identity Center', chapter: 'multi-account-and-federation', heading: 'IAM Identity Center' },
+        { label: 'Directory Service', chapter: 'multi-account-and-federation', heading: 'AWS Directory Serviceを使ったフェデレーション' },
+      ],
+    },
+    {
+      label: 'ネットワーク',
+      items: [
+        { label: 'VPC', chapter: 'vpc-network-security' },
+        { label: 'Security Group・NACL', chapter: 'vpc-network-security', heading: 'Security GroupとNACL' },
+        { label: 'NAT Gateway', chapter: 'vpc-network-security', heading: 'NAT GatewayとVPC Endpoint' },
+        { label: 'VPC Endpoint', chapter: 'vpc-network-security', heading: 'NAT GatewayとVPC Endpoint' },
+        { label: 'PrivateLink', chapter: 'vpc-network-security', heading: 'AWS PrivateLink' },
+        { label: 'VPCピアリング', chapter: 'vpc-network-security', heading: 'VPCピアリング' },
+        { label: 'Transit Gateway', chapter: 'network-performance', heading: 'VPCピアリングとTransit Gateway' },
+        { label: 'VPN', chapter: 'vpc-network-security', heading: 'VPNとDirect Connectで外部ネットワークへ接続する' },
+        { label: 'Direct Connect', chapter: 'vpc-network-security', heading: 'VPNとDirect Connectで外部ネットワークへ接続する' },
+        { label: 'Route 53', chapter: 'network-performance', heading: 'Route 53のルーティング' },
+        { label: 'CloudFront', chapter: 'network-performance', heading: 'グローバル配信' },
+        { label: 'Global Accelerator', chapter: 'network-performance', heading: 'CloudFrontとGlobal Accelerator' },
+        { label: 'ネットワークのコスト', chapter: 'cost-optimized-network-and-checklist' },
+      ],
+    },
+    {
+      label: 'コンピューティング',
+      items: [
+        { label: 'コンピューティングの選び方', chapter: 'compute-selection' },
+        { label: 'EC2', chapter: 'ec2' },
+        { label: 'ELB', chapter: 'scalability-and-ha', heading: 'ELBの使い分け' },
+        { label: 'Auto Scaling', chapter: 'scalability-and-ha', heading: 'Auto Scaling' },
+        { label: 'Lambda', chapter: 'lambda' },
+        { label: 'ECS', chapter: 'ecs' },
+        { label: 'Fargate', chapter: 'ecs', heading: 'タスクを動かす場所を選ぶ' },
+        { label: 'ECR', chapter: 'ecr' },
+        { label: 'EKS', chapter: 'eks' },
+        { label: 'Elastic Beanstalk', chapter: 'elastic-beanstalk' },
+        { label: 'AWS Batch', chapter: 'aws-batch' },
+        { label: 'Savings Plans・スポット', chapter: 'cost-optimized-compute', heading: '購入方式の使い分け' },
+        { label: 'コンピューティングのコスト', chapter: 'cost-optimized-compute' },
+      ],
+    },
+    {
+      label: 'ストレージ',
+      items: [
+        { label: 'S3', chapter: 'storage-selection' },
+        { label: 'S3ストレージクラス', chapter: 'cost-optimized-storage', heading: 'S3ストレージクラス' },
+        { label: 'EBS', chapter: 'ebs-volumes' },
+        { label: 'EFS', chapter: 'efs-and-fsx', heading: 'Amazon EFS — Linux向けのマネージドNFS' },
+        { label: 'FSx', chapter: 'efs-and-fsx', heading: 'Amazon FSx — 特定のファイルシステムをマネージドで使う' },
+        { label: 'Storage Gateway', chapter: 'storage-gateway' },
+        { label: 'ストレージのコスト', chapter: 'cost-optimized-storage' },
+      ],
+    },
+    {
+      label: 'データベース',
+      items: [
+        { label: 'RDS・Aurora', chapter: 'database-selection', heading: 'RDSとAurora' },
+        { label: 'RDS Proxy', chapter: 'database-selection', heading: 'RDS Proxyで接続を共有する' },
+        { label: 'DynamoDB', chapter: 'database-selection', heading: 'DynamoDB' },
+        { label: 'ElastiCache', chapter: 'database-selection', heading: 'キャッシュと分析' },
+        { label: 'Redshift', chapter: 'database-selection', heading: 'キャッシュと分析' },
+        { label: 'データベースのコスト', chapter: 'cost-optimized-database' },
+      ],
+    },
+    {
+      label: 'アプリケーション統合',
+      items: [
+        { label: 'SQS', chapter: 'decoupled-architecture', heading: 'SQSの標準キューとFIFOキュー' },
+        { label: 'SNS', chapter: 'decoupled-architecture', heading: '「1対1でためる」ならSQS、「1対多で配る」ならSNS' },
+        { label: 'EventBridge', chapter: 'monitoring-and-cloudwatch', heading: 'Amazon EventBridge' },
+        { label: 'EventBridge Scheduler', chapter: 'monitoring-and-cloudwatch', heading: 'EventBridge Scheduler' },
+        { label: 'Step Functions', chapter: 'decoupled-architecture', heading: 'Step Functionsで処理手順を見える化する' },
+        { label: 'API Gateway', chapter: 'decoupled-architecture', heading: 'Amazon API GatewayでAPIの入口を分離する' },
+      ],
+    },
+    {
+      label: '分析',
+      items: [
+        { label: 'Kinesis Data Streams', chapter: 'data-ingestion-and-analytics', heading: 'Kinesisの使い分け' },
+        { label: 'Data Firehose', chapter: 'data-ingestion-and-analytics', heading: 'Amazon Data Firehose' },
+        { label: 'Athena', chapter: 'data-ingestion-and-analytics', heading: 'AthenaはS3スキャン量がコストに直結する' },
+        { label: 'Glue', chapter: 'data-ingestion-and-analytics', heading: 'GlueでカタログとETLを管理する' },
+        { label: 'Lake Formation', chapter: 'data-ingestion-and-analytics', heading: 'Lake Formationでデータレイクを保護する' },
+        { label: 'EMR', chapter: 'data-ingestion-and-analytics', heading: 'Amazon EMRで分散処理する' },
+        { label: 'QuickSight', chapter: 'data-ingestion-and-analytics', heading: 'QuickSightで可視化する' },
+        { label: 'OpenSearch Service', chapter: 'data-ingestion-and-analytics', heading: 'Amazon OpenSearch Service' },
+      ],
+    },
+    {
+      label: 'セキュリティ',
+      items: [
+        { label: 'WAF', chapter: 'application-security', heading: 'AWS WAFを使う場面' },
+        { label: 'Shield', chapter: 'application-security', heading: 'AWS Shieldを使う場面' },
+        { label: 'GuardDuty', chapter: 'application-security', heading: 'GuardDutyとMacieで検知する' },
+        { label: 'Macie', chapter: 'application-security', heading: 'GuardDutyとMacieで検知する' },
+        { label: 'Cognito', chapter: 'application-security', heading: 'Cognitoを使う場面' },
+        { label: 'KMS', chapter: 'data-security', heading: 'KMSの判断軸' },
+        { label: 'Secrets Manager', chapter: 'application-security', heading: 'Secrets Manager' },
+        { label: 'Parameter Store', chapter: 'application-security', heading: 'Systems Manager Parameter Store' },
+        { label: 'ACM', chapter: 'application-security', heading: 'ACMでTLS証明書を管理する' },
+      ],
+    },
+    {
+      label: '管理',
+      items: [
+        { label: 'CloudWatch', chapter: 'monitoring-and-cloudwatch' },
+        { label: 'CloudWatch Logs', chapter: 'monitoring-and-cloudwatch', heading: 'CloudWatch Logs' },
+        { label: 'CloudTrail', chapter: 'monitoring-and-cloudwatch', heading: 'CloudTrailとAWS Configで変更を追跡する' },
+        { label: 'AWS Config', chapter: 'monitoring-and-cloudwatch', heading: 'CloudTrailとAWS Configで変更を追跡する' },
+        { label: 'X-Ray', chapter: 'monitoring-and-cloudwatch', heading: 'AWS X-Rayで分散トレーシングする' },
+        { label: 'CloudFormation', chapter: 'infrastructure-as-code-and-operations' },
+        { label: 'CDK', chapter: 'infrastructure-as-code-and-operations', heading: 'AWS CDKとの違い' },
+        { label: 'CodeBuild', chapter: 'ci-cd-and-codebuild' },
+        { label: 'Cost Explorer・Budgets', chapter: 'cost-optimized-compute', heading: 'Cost ExplorerとAWS Budgetsで費用を把握する' },
+      ],
+    },
+    {
+      label: 'バックアップ・災害対策',
+      items: [
+        { label: 'AWS Backup', chapter: 'data-security', heading: 'AWS Backupで複数サービスを一元管理する' },
+        { label: '災害対策（RTO・RPO）', chapter: 'disaster-recovery' },
+        { label: 'Elastic Disaster Recovery', chapter: 'disaster-recovery', heading: 'AWS Elastic Disaster Recoveryでサーバーを復旧する' },
+      ],
+    },
+    {
+      label: '移行と転送',
+      items: [
+        { label: 'DataSync', chapter: 'migration-and-transfer', heading: 'AWS DataSync — ファイルをオンラインで転送する' },
+        { label: 'Transfer Family', chapter: 'migration-and-transfer', heading: 'AWS Transfer Family — SFTPなどの受け口をAWSに用意する' },
+        { label: 'MGN', chapter: 'migration-and-transfer', heading: 'AWS Transform MGN — サーバーをそのままAWSへ移す' },
+        { label: 'DMS', chapter: 'migration-and-transfer', heading: 'AWS DMS — データベースを止める時間を抑えて移す' },
+        { label: 'Snow Family', chapter: 'migration-and-transfer', heading: 'Snow Family — 物理デバイスでデータを運ぶ' },
+      ],
+    },
+    {
+      label: '付録',
+      items: [
+        { label: 'サービス別リンク集', chapter: 'aws-service-link-cheatsheet' },
+      ],
+    },
+  ],
+};
+
+/**
+ * 検索結果に出す章の短い名前（本のslug → 章のslug → 名前）。ページの見出しと <title> は変えない。
+ * サービスの章はサービス名だけにする。検索中はグループ見出しが出ないので、名前だけで章が分かるようにする。
+ */
+const CHAPTER_NAV_TITLES: Record<string, Record<string, string>> = {
+  'aws-saa-c03': {
+    'exam-and-design-overview': '試験範囲と申し込み',
+    'iam-and-least-privilege': 'IAMと最小権限',
+    'iam-policy-types-and-evaluation': 'IAMポリシー',
+    'multi-account-and-federation': 'Organizations・SCP',
+    'vpc-network-security': 'VPC・Security Group・NACL',
+    'application-security': 'WAF・Shield・Cognito・GuardDuty',
+    'data-security': 'KMS・データ保護',
+    'monitoring-and-cloudwatch': 'CloudWatch',
+    'decoupled-architecture': 'SQS・SNS・Step Functions',
+    'scalability-and-ha': 'ELB・Auto Scaling',
+    'disaster-recovery': '災害対策（Backup・DRS）',
+    'storage-selection': 'S3',
+    'ebs-volumes': 'EBS',
+    'efs-and-fsx': 'EFS・FSx',
+    'storage-gateway': 'Storage Gateway',
+    'compute-selection': 'コンピューティングの選び方',
+    ec2: 'EC2',
+    lambda: 'Lambda',
+    ecs: 'ECS・Fargate',
+    ecr: 'ECR',
+    eks: 'EKS',
+    'elastic-beanstalk': 'Elastic Beanstalk',
+    'aws-batch': 'AWS Batch',
+    'database-selection': 'RDS・Aurora・DynamoDB',
+    'migration-and-transfer': 'DataSync・DMS・Snowball',
+    'network-performance': 'CloudFront・Route 53',
+    'data-ingestion-and-analytics': 'Kinesis・Glue・Athena',
+    'cost-optimized-storage': 'ストレージのコスト',
+    'cost-optimized-compute': 'コンピューティングのコスト',
+    'cost-optimized-database': 'データベースのコスト',
+    'cost-optimized-network-and-checklist': 'ネットワークのコスト',
+    'infrastructure-as-code-and-operations': 'CloudFormation・CDK',
+    'ci-cd-and-codebuild': 'CodeBuild',
+    'aws-service-link-cheatsheet': 'サービス別リンク集',
+  },
+};
+
+export function getChapterNavTitle(bookSlug: string, chapterSlug: string): string | undefined {
+  return CHAPTER_NAV_TITLES[bookSlug]?.[chapterSlug];
+}

@@ -5,6 +5,7 @@ import {
   BookSidebarMobile,
 } from "../_components/BookSidebar";
 import { BookSearchProvider } from "../_components/BookSearchContext";
+import { BOOK_INDEX } from "../_constants/bookIndex";
 import { SearchHighlighter } from "../_components/SearchHighlighter";
 
 interface BookLayoutProps {
@@ -30,6 +31,18 @@ export default async function BookLayout({
     draft: c.draft,
   }));
 
+  // 見出しの文言を id に直して渡す。見つからない見出しは章の先頭を開く
+  const index = BOOK_INDEX[book.bookSlug]?.map((group) => ({
+    label: group.label,
+    items: group.items.map(({ label, chapter, heading }) => ({
+      label,
+      chapterSlug: chapter,
+      headingId: heading
+        ? chapters.find((c) => c.chapterSlug === chapter)?.toc.find((t) => t.text === heading)?.id
+        : undefined,
+    })),
+  }));
+
   return (
     <BookSearchProvider bookSlug={book.bookSlug}>
       <div className="max-w-6xl mx-auto px-4 md:px-6">
@@ -38,6 +51,7 @@ export default async function BookLayout({
             bookTitle={book.title}
             bookSlug={book.bookSlug}
             chapters={sidebarChapters}
+            index={index}
           />
           <div className="min-w-0 flex-1">{children}</div>
         </div>
@@ -45,6 +59,7 @@ export default async function BookLayout({
           bookTitle={book.title}
           bookSlug={book.bookSlug}
           chapters={sidebarChapters}
+          index={index}
         />
         <SearchHighlighter />
       </div>

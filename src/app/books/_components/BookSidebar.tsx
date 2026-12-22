@@ -5,11 +5,11 @@ import { usePathname } from 'next/navigation';
 import { ChevronUp, ChevronDown, Menu, Search, X, BookOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, type RefObject } from 'react';
 import { useBookSearch } from './BookSearchContext';
 import { BOOK_SEARCH_SUGGESTIONS } from '../_constants/searchSuggestions';
 import { getChapterListLabel } from '@/lib/chapter-label';
-import { BOOK_PARTS, getBookPartLabel, getChapterNavTitle, splitChapterTitle } from '../_constants/bookParts';
+import { getChapterNavTitle } from '../_constants/bookIndex';
 
 interface Chapter {
   title: string;
@@ -20,10 +20,23 @@ interface Chapter {
   draft?: boolean;
 }
 
+interface IndexItem {
+  label: string;
+  chapterSlug: string;
+  headingId?: string;
+}
+
+interface IndexGroup {
+  label: string;
+  items: IndexItem[];
+}
+
 interface BookSidebarProps {
   bookTitle: string;
   bookSlug: string;
   chapters: Chapter[];
+  /** サービス名で引く目次。無い本は章の一覧を出す */
+  index?: IndexGroup[];
 }
 
 function SearchMatchNav({ className }: { className?: string }) {
@@ -74,7 +87,8 @@ function SidebarSearch({ bookSlug }: { bookSlug: string }) {
   const showSuggestions = isFocused && trimmedLength === 0 && suggestions.length > 0;
 
   return (
-    <div className="mb-3">
+    // 目次を下まで送っても検索できるように、枠の上端に残す
+    <div className="sticky top-0 z-10 mb-1 bg-white pb-2">
       <div className="relative">
         <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
         <input
@@ -144,23 +158,112 @@ function SidebarSearch({ bookSlug }: { bookSlug: string }) {
   );
 }
 
+/** 今の章の項目のうち、読んでいる見出しに当たるものを返す */
+function useActiveIndexItem(index: IndexGroup[] | undefined, chapterSlug: string | undefined) {
+  const [headingId, setHeadingId] = useState<string | null>(null);
+  // 同じ見出しを指す項目が複数あるとき（GuardDuty と Macie など）、押したほうを光らせる
+  const [clicked, setClicked] = useState<IndexItem | null>(null);
+
+  useEffect(() => {
+    const ids = new Set(
+      index?.flatMap((g) => g.items).flatMap((i) => (i.chapterSlug === chapterSlug && i.headingId ? [i.headingId] : [])),
+    );
+    // 目次に無い見出しへ進んだら、手前の項目を光らせたままにする
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setHeadingId(entry.target.id);
+        }
+      },
+      { rootMargin: '-80px 0px -70% 0px' },
+    );
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    return () => {
+      observer.disconnect();
+      setHeadingId(null);
+    };
+  }, [index, chapterSlug]);
+
+  const items = index?.flatMap((g) => g.items).filter((i) => i.chapterSlug === chapterSlug) ?? [];
+  const active =
+    clicked && items.includes(clicked) && (headingId === null || clicked.headingId === headingId)
+      ? clicked
+      : (items.find((i) => i.headingId === (headingId ?? undefined)) ?? items[0]);
+  return { active, setClicked };
+}
+
+function BookIndexList({
+  bookSlug,
+  groups,
+  active,
+  activeItemRef,
+  onSelect,
+}: {
+  bookSlug: string;
+  groups: IndexGroup[];
+  active: IndexItem | undefined;
+  activeItemRef: RefObject<HTMLAnchorElement | null>;
+  onSelect: (item: IndexItem) => void;
+}) {
+  return groups.map((group, i) => (
+    <section key={group.label} className={cn(i > 0 && 'mt-2 border-t border-gray-100 pt-2')}>
+      <p className="px-2 py-1 text-xs font-bold text-gray-900">{group.label}</p>
+      <ul aria-label={group.label}>
+        {group.items.map((item) => {
+          const isActive = item === active;
+          return (
+            <li key={item.label}>
+              <Link
+                ref={isActive ? activeItemRef : undefined}
+                href={`/books/${bookSlug}/${item.chapterSlug}${item.headingId ? `#${item.headingId}` : ''}`}
+                aria-current={isActive ? 'location' : undefined}
+                onClick={() => onSelect(item)}
+                className={cn(
+                  // 指で押すスマホでは行を高くする
+                  'block rounded-xs px-2 py-2.5 text-sm leading-5 transition-colors lg:py-1 lg:text-[13px]',
+                  isActive
+                    ? 'bg-primary/10 font-medium text-primary'
+                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
+                )}
+              >
+                {item.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ));
+}
+
 function SidebarContent({
   bookTitle,
   bookSlug,
   chapters,
+  index,
   onNavigate,
 }: BookSidebarProps & { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const { results, isPending, markScrollOnNavigate } = useBookSearch();
+  const { query, results, isPending, markScrollOnNavigate } = useBookSearch();
+  const { active, setClicked } = useActiveIndexItem(index, pathname.split('/')[3]);
   const activeItemRef = useRef<HTMLAnchorElement>(null);
 
   const isSearching = results !== null;
-  const hasParts = BOOK_PARTS[bookSlug] !== undefined;
+  const q = query.trim().toLowerCase();
+  // 目次の名前は手元にあるので、1文字目からその場で絞る
+  const visibleIndex = index?.flatMap((group) => {
+    const items = q ? group.items.filter((i) => i.label.toLowerCase().includes(q)) : group.items;
+    return items.length > 0 ? [{ ...group, items }] : [];
+  });
+  const showChapters = !index || isSearching;
   // 検索中は、章順ではなく検索結果の順に並べる
   const visibleChapters = isSearching
     ? results.flatMap((r) => chapters.find((c) => c.chapterSlug === r.chapterSlug) ?? [])
     : chapters;
-  const snippetMap = isSearching
+  const snippetMap = isSearching && !index
     ? new Map(results.filter((r) => r.snippet).map((r) => [r.chapterSlug, r.snippet]))
     : null;
 
@@ -171,7 +274,8 @@ function SidebarContent({
     const container = item?.closest<HTMLElement>('[data-sidebar-scroll]');
     if (!item || !container) return;
     const itemTop = item.getBoundingClientRect().top - container.getBoundingClientRect().top;
-    if (itemTop < 0 || itemTop + item.offsetHeight > container.clientHeight) {
+    // 上端に残る検索欄の下に隠れた項目も、見えていないものとして扱う
+    if (itemTop < 48 || itemTop + item.offsetHeight > container.clientHeight) {
       container.scrollTop += itemTop - container.clientHeight / 2 + item.offsetHeight / 2;
     }
   }, [pathname]);
@@ -189,42 +293,48 @@ function SidebarContent({
       <p aria-live="polite" className="sr-only">
         {isSearching && !isPending ? `${results.length}章が一致しました` : ''}
       </p>
-      {isSearching && results.length === 0 ? (
-        <p className="px-2.5 py-2 text-xs text-gray-400">一致する章が見つかりませんでした</p>
-      ) : (
-        <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-gray-400">
-          <BookOpen className="h-3.5 w-3.5" />
-          {isSearching
-            ? `検索結果 ${results.length}章（全${chapters.length}章中）`
-            : `本の目次（全${chapters.length}章）`}
-        </p>
+      {visibleIndex && (
+        <BookIndexList
+          bookSlug={bookSlug}
+          groups={visibleIndex}
+          active={active}
+          activeItemRef={activeItemRef}
+          onSelect={(item) => {
+            setClicked(item);
+            onNavigate?.();
+          }}
+        />
       )}
+      {isSearching && results.length === 0
+        ? !visibleIndex?.length && (
+            <p className="px-2.5 py-2 text-xs text-gray-500">一致する章が見つかりませんでした</p>
+          )
+        : showChapters && (
+            <p
+              className={cn(
+                'mb-1.5 flex items-center gap-1.5 text-xs font-bold text-gray-500',
+                visibleIndex?.length && 'mt-3 border-t border-gray-100 pt-3',
+              )}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              {!isSearching
+                ? `本の目次（全${chapters.length}章）`
+                : index
+                  ? `「${query.trim()}」が出てくる章（${results.length}）`
+                  : `検索結果 ${results.length}章（全${chapters.length}章中）`}
+            </p>
+          )}
+      {showChapters && (
       <ol className="flex flex-col gap-0.5">
-        {visibleChapters.map((chapter, i) => {
+        {visibleChapters.map((chapter) => {
           const href = `/books/${bookSlug}/${chapter.chapterSlug}`;
           const isActive = pathname === href;
           const snippet = snippetMap?.get(chapter.chapterSlug);
-          // グループ見出しは、検索で絞り込んでいないときだけ出す
-          const partLabel = hasParts && !isSearching ? getBookPartLabel(bookSlug, chapter.order) : undefined;
-          const prevPartLabel =
-            i > 0 && partLabel ? getBookPartLabel(bookSlug, visibleChapters[i - 1].order) : undefined;
-          const showPart = partLabel !== undefined && partLabel !== prevPartLabel;
-          // 長い題名は目次では前半だけ見せる。リンクの文言は題名全体のまま残す
           const navTitle = getChapterNavTitle(bookSlug, chapter.chapterSlug);
-          const { short, rest } = navTitle
-            ? { short: navTitle, rest: `（${chapter.title}）` }
-            : hasParts
-              ? splitChapterTitle(chapter.title)
-              : { short: chapter.title, rest: '' };
           return (
             <li key={chapter.chapterSlug}>
-              {showPart && (
-                <p className={cn('px-2.5 pb-1 text-xs font-bold text-gray-500', i > 0 ? 'mt-3 border-t border-gray-100 pt-3' : 'pt-1')}>
-                  {partLabel}
-                </p>
-              )}
               <Link
-                ref={isActive ? activeItemRef : undefined}
+                ref={isActive && !index ? activeItemRef : undefined}
                 href={href}
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => {
@@ -239,12 +349,13 @@ function SidebarContent({
                 )}
               >
                 <span className="flex items-start gap-2.5">
-                  <span className="mt-0.5 min-w-4 shrink-0 text-right font-mono text-xs text-gray-400">
-                    {getChapterListLabel(chapter)}
-                  </span>
+                  {!index && (
+                    <span className="mt-0.5 min-w-4 shrink-0 text-right font-mono text-xs text-gray-400">
+                      {getChapterListLabel(chapter)}
+                    </span>
+                  )}
                   <span className="line-clamp-2">
-                    {short}
-                    {rest && <span className="sr-only">{rest}</span>}
+                    {navTitle ?? chapter.title}
                     {chapter.draft && (
                       <span className="ml-1.5 inline-block rounded-full bg-gray-200 px-1.5 py-px align-middle text-[10px] font-medium text-gray-500">
                         執筆中
@@ -262,6 +373,7 @@ function SidebarContent({
           );
         })}
       </ol>
+      )}
     </nav>
   );
 }
@@ -317,7 +429,7 @@ export function BookSidebarMobile(props: BookSidebarProps) {
           <SheetHeader className="border-b">
             <SheetTitle className="text-sm">本の目次</SheetTitle>
           </SheetHeader>
-          <div data-sidebar-scroll className="overflow-y-auto p-4">
+          <div data-sidebar-scroll className="min-h-0 flex-1 overflow-y-auto p-4">
             <SidebarContent {...props} onNavigate={() => setOpen(false)} />
           </div>
         </SheetContent>

@@ -1,7 +1,7 @@
 'use server';
 
 import { getChaptersByBook } from '@/lib/books';
-import { getChapterNavTitle } from '../_constants/bookParts';
+import { getChapterNavTitle } from '../_constants/bookIndex';
 
 export interface InBookSearchResult {
   chapterSlug: string;
