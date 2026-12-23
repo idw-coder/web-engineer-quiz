@@ -1,0 +1,128 @@
+---
+title: 'Route 53 — ルーティングポリシー・ホストゾーン・VPC Resolver'
+description: 'Amazon Route 53のホストゾーン、エイリアスレコードとCNAMEの違い、ルーティングポリシー、ヘルスチェックとDNSフェイルオーバー、Route 53 VPC Resolver（旧Route 53 Resolver）のエンドポイントとResolverルールを、SAA-C03の判断に沿って整理します。'
+order: 5.1
+chapterLabel: '5-1'
+---
+
+## ホストゾーン
+
+ホストゾーンは、1つのドメインとそのサブドメインのレコードをまとめて管理する単位です。
+
+| 種類 | 応答する相手 |
+|---|---|
+| パブリックホストゾーン | インターネット |
+| プライベートホストゾーン | 関連付けたVPCの中。オンプレミスから引くには、後述のインバウンドエンドポイントを使う |
+
+プライベートホストゾーンを使うVPCでは、`enableDnsHostnames` と `enableDnsSupport` を有効にします。同じドメイン名でパブリックとプライベートの両方を作ると、社内と社外で違う応答を返せます（スプリットビューDNS）。
+
+---
+
+## エイリアスレコードとCNAME
+
+| | エイリアスレコード | CNAMEレコード |
+|---|---|---|
+| 向き先 | ELB、CloudFront、S3の静的ウェブサイトなど特定のAWSリソースか、同じホストゾーンのレコード | 任意のDNS名 |
+| `example.com` のようなドメインの頂点（Zone Apex） | 作れる | 作れない |
+| クエリ料金 | AWSリソース向けは無料 | かかる |
+
+<Marker>ドメインの頂点をALBやCloudFrontに向けるならエイリアスレコードを選びます。</Marker>
+
+S3の静的ウェブサイトに向けるときは、レコード名とバケット名を同じにします。
+
+---
+
+## ルーティングポリシー
+
+| ポリシー | 選ぶ要件 |
+|---|---|
+| シンプル | 1つのリソースへ向ける |
+| 加重 | 指定した割合で振り分ける（段階移行、A/Bテスト） |
+| レイテンシー | レイテンシーが最も低いリージョンへ向ける |
+| フェイルオーバー | 正常な間はプライマリ、異常ならセカンダリへ向ける |
+| 位置情報 | 利用者のいる国や大陸で振り分ける（言語、配信地域の制限） |
+| 地理的近接性 | 利用者とリソースの距離で振り分け、バイアス値で範囲を広げたり狭めたりする |
+| 複数値回答 | 正常なレコードを最大8個、ランダムに返す。ロードバランサーの代わりにはならない |
+| IPベース | 送信元のIPアドレス範囲で振り分ける |
+| AZアフィニティ | VPC Resolverを通るクエリを、クエリ元と同じAZのリソースへ優先して向ける |
+
+---
+
+## ヘルスチェックとDNSフェイルオーバー
+
+ヘルスチェックは、エンドポイント、ほかのヘルスチェックの結果、CloudWatchアラームの状態を監視できます。フェイルオーバールーティングでは、プライマリが異常になるとセカンダリのレコードを返します。
+
+<MermaidDiagram
+  chart={`
+flowchart TB
+    USERS["Users"] --> R53["Route 53<br/>Failover Routing"]
+    HC1["Primary Health Check"] --> R53
+    HC2["Secondary Health Check"] --> R53
+    R53 -->|"Primary healthy"| PRIMARY["Primary Endpoint"]
+    R53 -->|"Primary unhealthy"| SECONDARY["Secondary Endpoint"]
+`}
+/>
+
+ELBに向けたエイリアスレコードでは、ヘルスチェックを作らずに「ターゲットのヘルスを評価」を有効にします。
+
+パブリックエンドポイントのヘルスチェックは、VPCの外からインターネット経由で確認します。プライベートIPだけのリソースは、CloudWatchアラームを監視するヘルスチェックか、VPC内から確認するプライベートエンドポイントのヘルスチェックを使います。
+
+ALBのヘルスチェックは配下のターゲットを振り分け先から外し、Route 53のヘルスチェックはDNSで返す応答を変えます。
+
+<Callout type="warning">
+### 切り替えは全利用者へ同時に反映されない
+
+DNSの応答はTTLの間キャッシュされるため、Route 53が応答先を変えても、古い接続先へ通信する利用者が残ります。復旧時間には、ヘルスチェックの間隔、TTL、クライアントの再試行が含まれます。DNSキャッシュに左右されずにリージョンを切り替えたい場合は、IPアドレスが変わらない[Global Accelerator](/books/aws-saa-c03/network-performance#cloudfrontとglobal-accelerator)を使います。
+
+</Callout>
+
+リージョンをまたぐ復旧の設計は[災害復旧](/books/aws-saa-c03/disaster-recovery)で扱います。
+
+---
+
+## Route 53 VPC Resolver
+
+**Route 53 VPC Resolver**（旧Route 53 Resolver）は、VPC内からのDNSクエリに応答するリゾルバーで、すべてのVPCで最初から使えます。AWSが管理するサービスで、VPC内からは、プライマリIPv4 CIDRの先頭に2を足したIPアドレス（`10.0.0.0/16` なら `10.0.0.2`）か `169.254.169.253` で使います。VPNやDirect Connectでつないだオンプレミスとの間で名前解決するときは、VPC内にエンドポイント（ENI）を作ります。オンプレミスから `10.0.0.2` のようなアドレスへ直接クエリを転送する構成は、サポートされていません。
+
+<Figure
+  src="/images/aws-saa-c03-route-53-resolver.drawio.svg"
+  alt="青の経路は、オンプレミスのDNSサーバーからVPC内のインバウンドエンドポイントを通ってVPC Resolverへ届く。オレンジの経路は、VPC内のEC2からVPC Resolverへ届き、アウトバウンドエンドポイントを通ってオンプレミスのDNSサーバーへ転送される。VPC ResolverはAWSリージョンの中、VPCの外にある"
+  caption="青はオンプレミスからAWSの名前を引くクエリ、オレンジはVPC内のEC2からオンプレミスの名前を引くクエリ"
+  width={902}
+  height={452}
+  maxWidth="902px"
+  maxHeight="none"
+/>
+
+| 名前解決の向き | 使うもの |
+|---|---|
+| オンプレミス → AWS | インバウンドエンドポイント。オンプレミスのDNSサーバーから、このエンドポイントのIPアドレスへクエリを転送する |
+| VPC → オンプレミス | アウトバウンドエンドポイントとResolverルール |
+
+### Resolverルール
+
+**Resolverルール**は、VPCからのクエリのうち、どのドメイン名をどこへ転送するかを決めます。転送ルールには、ドメイン名（例: `corp.example.com`）、転送先のDNSサーバーのIPアドレス、使うアウトバウンドエンドポイントを指定します。
+
+- ルールはVPCに関連付けて使う
+- サブドメインにも適用される。一部のサブドメインだけ転送しない場合は、システムルールを作る
+- 同じドメイン名のプライベートホストゾーンがあれば、転送ルールが優先される
+- AWS RAMでほかのアカウントと共有できる
+
+---
+
+## 参考リンク
+
+- [ルーティングポリシーの選択](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/routing-policy.html)
+- [エイリアスレコードと非エイリアスレコードの選択](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/resource-record-sets-choosing-alias-non-alias.html)
+- [プライベートホストゾーンの使用](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/hosted-zones-private.html)
+- [DNSフェイルオーバーの設定](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/dns-failover.html)
+- [Route 53 VPC Resolverとは](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/resolver.html)
+- [転送するクエリをルールで制御する](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/resolver-overview-forward-vpc-to-network-using-rules.html)
+
+---
+
+<QuizLink
+  href="/quiz/aws-basic"
+  title="AWSクイズに挑戦する"
+  description="この章で学んだAWSの知識を、4択クイズでアウトプットして定着させよう"
+/>

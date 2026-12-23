@@ -1,6 +1,6 @@
 ---
-title: 'ネットワーク性能 — CloudFront・Route 53・Global Accelerator・VPC Endpoint'
-description: 'CloudFront、Route 53、Global Accelerator、VPC Endpoint、Direct Connect、Site-to-Site VPN、Transit Gatewayで高性能なネットワークを設計します。'
+title: 'ネットワーク性能 — CloudFront・Global Accelerator・Transit Gateway・Direct Connect'
+description: 'CloudFront、Global Accelerator、VPC Endpoint、Direct Connect、Site-to-Site VPN、Transit Gatewayで高性能なネットワークを設計します。'
 order: 6
 ---
 
@@ -13,7 +13,6 @@ order: 6
 | サービス | 用途 |
 |---|---|
 | CloudFront | 静的・動的コンテンツをエッジで配信するContent Delivery Network（CDN） |
-| Route 53 | Domain Name System（DNS）による名前解決、ヘルスチェック、ルーティング |
 | Global Accelerator | 固定IPでグローバルな入口を最適化 |
 
 CDNは、利用者に近い拠点からコンテンツを配信する仕組みです。CloudFrontはS3、ALB、API Gatewayなどをオリジンにして、キャッシュ可能なレスポンスをエッジロケーションから返します。キャッシュヒット率、TTL（キャッシュ保持時間）、キャッシュキー、無効化、オリジン保護を設計します。
@@ -23,8 +22,7 @@ Global Acceleratorは、Anycast（同じIPアドレスを複数拠点で広告�
 <MermaidDiagram
   chart={`
 flowchart TB
-    USERS["Global Users"] --> DNS["Route 53<br/>DNS Routing"]
-    USERS --> CF["CloudFront<br/>HTTP/HTTPS + Cache"]
+    USERS["Global Users"] --> CF["CloudFront<br/>HTTP/HTTPS + Cache"]
     USERS --> GA["Global Accelerator<br/>Static Anycast IP"]
     CF --> ORIGIN["S3 / ALB / API Origin"]
     GA --> ENDPOINT["ALB / NLB / EC2 / EIP"]
@@ -36,35 +34,7 @@ CloudFrontの配信動作はAWS公式の[Amazon CloudFrontとは](https://docs.a
 <Callout type="note">
 ### CloudFrontとGlobal Accelerator
 
-CloudFrontはHTTP/HTTPSコンテンツ配信とエッジキャッシュ、Global Acceleratorは固定Anycast IPとTCP・UDP経路の最適化、Route 53はDNS応答による接続先の選択を担当します。HTTPアプリケーションでも、キャッシュが目的ならCloudFront、固定IPとリージョン間フェイルオーバーが目的ならGlobal Acceleratorというように要件を分けます。
-
-</Callout>
-
----
-
-## Route 53のルーティング
-
-Route 53はDNSサービスです。単なる名前解決だけでなく、複数のルーティングポリシーがあります。
-
-| ポリシー | 用途 |
-|---|---|
-| Simple | 単純な名前解決 |
-| Weighted | 重み付きで段階移行やA/B |
-| Latency | レイテンシが低いリージョンへ誘導 |
-| Failover | ヘルスチェックに応じて切り替え |
-| Geolocation | 地理条件で振り分け |
-| Geoproximity | リソースの場所とバイアス値に基づいて振り分け |
-| Multivalue Answer | 正常な複数レコードから複数の値を返す |
-| IP-based | 送信元IP範囲に基づいて振り分け |
-
-ルーティングポリシーの仕様はAWS公式の[ルーティングポリシーの選択](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/routing-policy.html)で確認できます。
-
-ヘルスチェックとDNSフェイルオーバーは[スケーラビリティと高可用性](/books/aws-saa-c03/scalability-and-ha)、RTO・RPOを含むリージョン切り替えは[災害復旧](/books/aws-saa-c03/disaster-recovery)で扱います。
-
-<Callout type="warning">
-### DNSの切り替えは全利用者へ同時反映されない
-
-DNS応答はTTLの間キャッシュされるため、Route 53が応答先を変更しても、利用者の再接続には時間差が生じます。ヘルスチェック間隔だけでなく、TTLとクライアントの再試行を含めて復旧時間を評価します。動作はAWS公式の[DNSフェイルオーバーの設定](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/dns-failover.html)で確認できます。
+CloudFrontはHTTP/HTTPSコンテンツ配信とエッジキャッシュ、Global Acceleratorは固定Anycast IPとTCP・UDP経路の最適化、[Route 53](/books/aws-saa-c03/route-53)はDNS応答による接続先の選択を担当します。HTTPアプリケーションでも、キャッシュが目的ならCloudFront、固定IPとリージョン間フェイルオーバーが目的ならGlobal Acceleratorというように要件を分けます。
 
 </Callout>
 
@@ -243,7 +213,7 @@ flowchart TB
 |---|---|---|
 | 静的・動的なHTTPコンテンツをエッジで配信し、オリジン負荷を減らしたい | CloudFront | CDNキャッシュとエッジ配信を使える |
 | TCP・UDPアプリケーションへ固定グローバルIPで接続したい | Global Accelerator | Anycast IPからAWSグローバルネットワークへ入れる |
-| DNSで利用者を低遅延なAWSリージョンへ誘導したい | Route 53 Latency Routing | DNS応答で低遅延なリージョンを選べる |
+| DNSで利用者を低遅延なAWSリージョンへ誘導したい | [Route 53のレイテンシールーティング](/books/aws-saa-c03/route-53#ルーティングポリシー) | DNS応答で低遅延なリージョンを選べる |
 | HTTPのパスやホスト名でターゲットを振り分けたい | ALB | レイヤー7のルーティングを使える |
 | TCP・UDP、固定IP、高スループットが必要 | NLB | レイヤー4で接続を分散できる |
 | 2つのVPCだけをプライベートに直接接続したい | VPCピアリング | 1対1の接続を構成できる |

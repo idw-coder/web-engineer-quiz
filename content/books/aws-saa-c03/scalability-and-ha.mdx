@@ -1,6 +1,6 @@
 ---
 title: 'スケーラビリティと高可用性 — ELB・Auto Scaling・Multi-AZ'
-description: 'ALB、NLB、EC2 Auto Scalingのスケーリングポリシー、RDS Multi-AZ、RDS Proxy、Route 53ヘルスチェックで高可用性を設計します。'
+description: 'ALB、NLB、EC2 Auto Scalingのスケーリングポリシー、RDS Multi-AZ、RDS Proxyで高可用性を設計します。'
 order: 10
 ---
 
@@ -179,34 +179,6 @@ Read Replicaは読み取り処理を増やし、RDS Proxyは接続を効率化�
 
 ---
 
-## Route 53のヘルスチェックとDNSフェイルオーバー
-
-Route 53のヘルスチェックは、指定したエンドポイント、別のヘルスチェックの状態、CloudWatch Alarmの状態を監視できます。フェイルオーバールーティングでは、プライマリが異常なときにセカンダリのDNSレコードを返します。
-
-<MermaidDiagram
-  chart={`
-flowchart TB
-    USERS["Users"] --> R53["Route 53<br/>Failover Routing"]
-    HC1["Primary Health Check"] --> R53
-    HC2["Secondary Health Check"] --> R53
-    R53 -->|"Primary healthy"| PRIMARY["Primary Endpoint"]
-    R53 -->|"Primary unhealthy"| SECONDARY["Secondary Endpoint"]
-`}
-/>
-
-Route 53のDNSフェイルオーバーは、別リージョンや外部エンドポイントなど、DNS名の解決先を切り替える場合に使います。ALBのヘルスチェックはロードバランサー配下のターゲットを外し、Route 53のヘルスチェックはDNS応答で返すエンドポイントを選ぶため、担当する層が異なります。
-
-DNSレスポンスはリゾルバーやクライアントへTTLの間キャッシュされるため、Route 53が切り替えてもすべてのクライアントが即座に新しい接続先へ移るとは限りません。ヘルスチェックとDNSフェイルオーバーの動作はAWS公式の[Route 53ヘルスチェック](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/dns-failover.html)で確認できます。
-
-<Callout type="warning">
-### 待機系のサービスクォータも事前に確認する
-
-別リージョンへフェイルオーバーしても、EC2、Elastic IP、ロードバランサーなどのサービスクォータが必要容量を下回れば復旧できません。待機先リージョンのクォータを棚卸しし、必要な引き上げを障害発生前に申請します。申請方法はAWS公式の[クォータ引き上げのリクエスト](https://docs.aws.amazon.com/ja_jp/servicequotas/latest/userguide/request-quota-increase.html)で確認できます。
-
-</Callout>
-
----
-
 ## 実務での構成例 — アクセス急増とAZ障害へ備える
 
 キャンペーン時にアクセスが急増するWebアプリケーションを、1つのリージョン内で複数AZへ配置します。
@@ -255,7 +227,7 @@ flowchart TB
 | RDSの可用性を高め、自動フェイルオーバーしたい | RDS Multi-AZ | 別AZのスタンバイへ切り替えられる |
 | RDSの読み取り負荷を分散したい | Read Replica | 読み取り専用の複製へ問い合わせを分散できる |
 | Lambda急増時のDB接続数を抑えたい | RDS Proxy | 接続をプールして共有できる |
-| 異常なリージョンのエンドポイントからDNSを切り替えたい | Route 53フェイルオーバールーティング | ヘルスチェック結果で応答先を切り替えられる |
+| 異常なリージョンのエンドポイントからDNSを切り替えたい | [Route 53フェイルオーバールーティング](/books/aws-saa-c03/route-53#ヘルスチェックとdnsフェイルオーバー) | ヘルスチェック結果で応答先を切り替えられる |
 
 ---
 
@@ -280,10 +252,6 @@ flowchart TB
 ### RDS Proxyで遅いSQLも速くなると思う
 
 RDS Proxyが改善する中心は接続の再利用とフェイルオーバー時の接続管理です。SQL、インデックス、DBインスタンスの処理能力は別に改善します。
-
-### Route 53の切り替えが全利用者へ即時反映されると思う
-
-DNSキャッシュがTTLまで残る場合があります。TTL、ヘルスチェック間隔、アプリケーションの再接続動作を含めて復旧時間を評価します。
 
 ---
 

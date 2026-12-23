@@ -314,7 +314,12 @@ const sectionTagMap: Record<string, SectionTagConfig[]> = {
         {
           bookSlug: 'aws-saa-c03',
           chapterSlug: 'network-performance',
-          title: 'ネットワーク性能 — CloudFront・Route 53・Global Accelerator・VPC Endpoint',
+          title: 'ネットワーク性能 — CloudFront・Global Accelerator・Transit Gateway・Direct Connect',
+        },
+        {
+          bookSlug: 'aws-saa-c03',
+          chapterSlug: 'route-53',
+          title: 'Route 53 — ルーティングポリシー・ホストゾーン・VPC Resolver',
         },
       ],
     },

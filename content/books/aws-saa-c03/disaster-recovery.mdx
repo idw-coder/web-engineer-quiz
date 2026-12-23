@@ -144,9 +144,14 @@ RDSの自動バックアップを有効にすると、保持期間内の指定�
 
 ### Route 53で復旧先へ通信を切り替える
 
-Route 53のフェイルオーバールーティングでは、プライマリとセカンダリのレコードを作り、ヘルスチェック結果に基づいて応答先を切り替えます。DNSレスポンスはクライアントやリゾルバーにキャッシュされるため、切り替え後の再接続とTTLを含めてRTOを評価します。
+Route 53のフェイルオーバールーティングで、プライマリが異常なときに復旧先を返します。DNSのキャッシュが残る時間も含めてRTOを評価します。設定と動作は[Route 53のヘルスチェックとDNSフェイルオーバー](/books/aws-saa-c03/route-53#ヘルスチェックとdnsフェイルオーバー)で扱います。
 
-Route 53のヘルスチェックとフェイルオーバーの動作はAWS公式の[DNSフェイルオーバーの設定](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/dns-failover.html)で確認できます。
+<Callout type="warning">
+### 待機系のサービスクォータも事前に確認する
+
+別リージョンへフェイルオーバーしても、EC2、Elastic IP、ロードバランサーなどのサービスクォータが必要容量を下回れば復旧できません。待機先リージョンのクォータを棚卸しし、必要な引き上げを障害発生前に申請します。申請方法はAWS公式の[クォータ引き上げのリクエスト](https://docs.aws.amazon.com/ja_jp/servicequotas/latest/userguide/request-quota-increase.html)で確認できます。
+
+</Callout>
 
 ### 切り替えを人が判断するならARCのルーティングコントロール
 
