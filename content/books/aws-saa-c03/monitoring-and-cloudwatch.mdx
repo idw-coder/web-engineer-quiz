@@ -653,6 +653,7 @@ flowchart TB
 | 誰がSecurity Groupを変更したか調べたい | CloudTrail | APIを呼び出した主体と操作を記録する |
 | Security Groupが過去にどの設定だったか調べたい | AWS Config | リソース設定と関係の履歴を確認できる |
 | 設定が組織の基準に準拠するか評価したい | AWS Config Rules | 設定をルールで評価できる |
+| 基準に準拠していない設定を自動で直したい | AWS Config Rules + [Systems Manager Automation](/books/aws-saa-c03/infrastructure-as-code-and-operations#systems-manager-automationで運用作業を自動化する) | Configの修復アクションが、手順を書いたランブックを実行する |
 | マイクロサービス間の遅延箇所を追いたい | AWS X-Ray / Application Signals | リクエスト経路と依存先をトレースできる |
 | AWSリソースの状態変化に反応したい | EventBridge Rule | イベントパターンで選び、ターゲットを呼べる |
 | 指定日時やcronで処理を実行したい | EventBridge Scheduler | タイムゾーン、1回限り、rate、cronを扱える |

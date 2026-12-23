@@ -1,6 +1,6 @@
 ---
 title: 'Infrastructure as Codeと運用自動化 — CloudFormation・CDK・StackSets'
-description: 'AWS CloudFormation、テンプレート、スタック、Change Set、Drift Detection、StackSets、AWS CDKをSAA-C03と実務設計の観点で整理します。'
+description: 'AWS CloudFormation、テンプレート、スタック、Change Set、Drift Detection、StackSets、AWS CDK、Systems Manager AutomationをSAA-C03と実務設計の観点で整理します。'
 order: 30
 ---
 
@@ -242,6 +242,24 @@ RDS、DynamoDB、S3、EFSのようにデータを持つリソースは、スタ�
 
 ---
 
+## Systems Manager Automationで運用作業を自動化する
+
+**AWS Systems Manager Automation**は、EC2インスタンスの再起動やAMIの作成といった運用作業を、**ランブック**に書いた手順どおりに実行する機能です。EC2のほか、RDS、Redshift、S3などのリソースも操作できます。ランブックはYAMLまたはJSONで書きます。AWSが用意したものも、自分で作ったものも使えます。
+
+| 始め方 | 例 |
+|---|---|
+| 手動 | コンソールやAWS CLIから、`AWS-RestartEC2Instance` でEC2を再起動する |
+| [EventBridge](/books/aws-saa-c03/monitoring-and-cloudwatch#amazon-eventbridge) | ルールのターゲットにランブックを指定し、イベントの発生時に実行する |
+| [AWS Config](/books/aws-saa-c03/monitoring-and-cloudwatch#cloudtrailとaws-configで変更を追跡する) | ルールで非準拠と評価されたリソースを、修復アクションに指定したランブックで直す。手動と自動を選べる |
+
+Automationに引き受けさせるIAMロールを指定すると、そのロールの権限で動きます。手動で始めるときにロールを指定しなければ、開始したユーザーの権限で動きます。AWS Configの自動修復では、ロールの指定が必須です。
+
+同じサービスの**Run Command**は、Systems Managerの管理対象にしたEC2などのサーバーの中で、コマンドを実行する機能です。複数のサーバーで同じシェルスクリプトを動かすならRun Command、AWSリソースの操作を手順としてつなげるならAutomationを使います。
+
+<Marker>AWS Configで非準拠になったリソースを自動で直す要件なら、修復アクションにSystems Manager Automationのランブックを指定します。</Marker>
+
+---
+
 ## 参考リンク
 
 - [AWS CloudFormation ユーザーガイド](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html)
@@ -249,6 +267,9 @@ RDS、DynamoDB、S3、EFSのようにデータを持つリソースは、スタ�
 - [Change Sets](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html)
 - [Drift Detection](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-stack-drift.html)
 - [AWS CDK v2 Developer Guide](https://docs.aws.amazon.com/cdk/v2/guide/home.html)
+- [AWS Systems Manager Automation](https://docs.aws.amazon.com/ja_jp/systems-manager/latest/userguide/systems-manager-automation.html)
+- [AWS Systems Manager Run Command](https://docs.aws.amazon.com/ja_jp/systems-manager/latest/userguide/run-command.html)
+- [AWS Configによる非準拠リソースの修復](https://docs.aws.amazon.com/ja_jp/config/latest/developerguide/remediation.html)
 
 ---
 

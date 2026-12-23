@@ -140,6 +140,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'X-Ray', chapter: 'monitoring-and-cloudwatch', heading: 'AWS X-Rayで分散トレーシングする' },
         { label: 'CloudFormation', chapter: 'infrastructure-as-code-and-operations' },
         { label: 'CDK', chapter: 'infrastructure-as-code-and-operations', heading: 'AWS CDKとの違い' },
+        { label: 'Systems Manager Automation', chapter: 'infrastructure-as-code-and-operations', heading: 'Systems Manager Automationで運用作業を自動化する' },
         { label: 'CodeBuild', chapter: 'ci-cd-and-codebuild' },
         { label: 'Cost Explorer・Budgets', chapter: 'cost-optimized-compute', heading: 'Cost ExplorerとAWS Budgetsで費用を把握する' },
       ],
