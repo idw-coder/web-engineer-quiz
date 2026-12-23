@@ -55,6 +55,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
       items: [
         { label: 'コンピューティングの選び方', chapter: 'compute-selection' },
         { label: 'EC2', chapter: 'ec2' },
+        { label: 'ENI・ENA・EFA', chapter: 'ec2', heading: 'ENI・ENA・EFA' },
         { label: 'Session Manager', chapter: 'ec2', heading: 'Systems Manager Session Managerで接続する' },
         { label: 'ELB', chapter: 'scalability-and-ha', heading: 'ELBの使い分け' },
         { label: 'Auto Scaling', chapter: 'scalability-and-ha', heading: 'Auto Scaling' },
@@ -85,6 +86,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
       label: 'データベース',
       items: [
         { label: 'RDS・Aurora', chapter: 'database-selection', heading: 'RDSとAurora' },
+        { label: 'Aurora Serverless', chapter: 'database-selection', heading: 'Aurora Serverless' },
         { label: 'RDS Proxy', chapter: 'database-selection', heading: 'RDS Proxyで接続を共有する' },
         { label: 'DynamoDB', chapter: 'database-selection', heading: 'DynamoDB' },
         { label: 'ElastiCache', chapter: 'database-selection', heading: 'キャッシュと分析' },

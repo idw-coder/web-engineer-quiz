@@ -56,7 +56,7 @@ RDSストレージの増加を予測しにくい場合はストレージ自動�
 
 ## Aurora Serverless
 
-Aurora Serverlessは需要に応じて容量を調整するAuroraの構成です。最小容量と最大容量を設定し、実際にスケールした範囲を測定して見直します。変動が大きい開発・テストや予測しにくいアプリケーションが候補であり、常時安定した高負荷ではプロビジョンドDBインスタンスも比較します（[Aurora Serverless](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html)）。
+負荷の変動が大きいデータベースでは、使ったACUに応じてコンピューティング料金がかかる[Aurora Serverless](/books/aws-saa-c03/database-selection#aurora-serverless)を検討します。最小容量が0より大きいと、使っていない間も最小容量分の料金がかかります。常に高い負荷が続く場合は、プロビジョンドのDBインスタンスとリザーブドDBインスタンスの費用も比べます。
 
 ---
 

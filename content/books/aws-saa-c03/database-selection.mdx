@@ -1,6 +1,6 @@
 ---
 title: 'データベース選択 — RDS・Aurora・DynamoDB・ElastiCache・Redshift'
-description: 'RDS、Aurora、DynamoDB、ElastiCache、Redshift、RDS Proxy、Aurora Global Database、AWS DMSを要件別に比較します。'
+description: 'RDS、Aurora、Aurora Serverless、DynamoDB、ElastiCache、Redshift、RDS Proxy、Aurora Global Database、AWS DMSを要件別に比較します。'
 order: 23
 ---
 
@@ -52,6 +52,16 @@ RDSは一般的なリレーショナルデータベースをマネージドで�
 | コストを抑えた小規模RDB | RDS |
 
 RDS Multi-AZは可用性、Read Replicaは読み取りスケールです。単一スタンバイ型のRDS Multi-AZでは、スタンバイを読み取り負荷の分散に使いません。動作はAWS公式の[RDS Multi-AZ DBインスタンス](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html)、RDS Multi-AZ、Read Replica、Aurora Replicaの構成は[スケーラビリティと高可用性](/books/aws-saa-c03/scalability-and-ha)で詳しく扱います。
+
+### Aurora Serverless
+
+**Aurora Serverless**は、負荷に応じてDBインスタンスのコンピューティング容量を自動で増減するAuroraの構成です。容量は**ACU**（Aurora Capacity Unit）で表し、1 ACUは約2 GiBのメモリと、それに見合うCPU・ネットワークです。クラスターに最小と最大のACUを設定すると、各インスタンスがその範囲で増減します。増減の最小単位は0.5 ACUです。
+
+- 開発・テスト環境や、負荷の変動が大きく予測しにくいアプリケーションに向く
+- 最小を0 ACUにすると、利用者からの接続がない状態が続いたときに自動で一時停止し、その間はインスタンスの容量に料金がかからない。次の接続で再開するが、通常15秒ほどかかる
+- 同じクラスターに、容量を固定したプロビジョンドのインスタンスと混在できる
+
+仕様はAWS公式の[Aurora Serverless](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html)と[自動一時停止](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html)で確認できます。
 
 ### RDS Proxyで接続を共有する
 
@@ -197,6 +207,7 @@ flowchart TB
 |---|---|---|
 | SQL、結合、トランザクション、既存商用DBエンジンが必要 | Amazon RDS | 一般的なリレーショナルDBエンジンをマネージドで使える |
 | MySQL・PostgreSQL互換で高可用なクラウドネイティブRDBが必要 | Amazon Aurora | 分散ストレージとAurora Replicaを使える |
+| 負荷が予測しにくく変動するリレーショナルDB | Aurora Serverless | 負荷に応じて容量を自動で増減できる |
 | Lambda急増時のRDS接続数を抑えたい | RDS Proxy | 接続をプールして共有できる |
 | 主キー中心のアクセスで急増するNoSQLワークロード | DynamoDB | キーバリュー・ドキュメントをサーバーレスで扱える |
 | DynamoDBの読み取りをマイクロ秒単位へ高速化したい | DAX | DynamoDB互換のインメモリキャッシュを使える |

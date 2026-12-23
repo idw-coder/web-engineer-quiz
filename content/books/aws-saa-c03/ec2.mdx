@@ -1,6 +1,6 @@
 ---
 title: 'EC2とは？インスタンスタイプ・プレイスメントグループ・テナンシーの選び方'
-description: 'Amazon EC2を選ぶ場面、インスタンスファミリーとサイズ、T系のCPUクレジット、Cluster・Partition・Spreadのプレイスメントグループ、インスタンスプロファイル、Session Managerでの接続、ハードウェア専有インスタンスと専有ホストの違いを、SAA-C03の判断に沿って整理します。'
+description: 'Amazon EC2を選ぶ場面、インスタンスファミリーとサイズ、T系のCPUクレジット、Cluster・Partition・Spreadのプレイスメントグループ、ENI・ENA・EFA、インスタンスプロファイル、Session Managerでの接続、ハードウェア専有インスタンスと専有ホストの違いを、SAA-C03の判断に沿って整理します。'
 order: 9
 ---
 
@@ -97,6 +97,24 @@ Clusterは性能のために1つのAZへ集めます。AZ障害に備えるな�
 
 ---
 
+## ENI・ENA・EFA
+
+**ENI**（Elastic Network Interface）は、VPC内の仮想ネットワークインターフェイスです。プライベートIPアドレス、Elastic IP、MACアドレス、セキュリティグループは、ENIに設定されます。
+
+- サブネットに作り、同じAZのインスタンスにだけ付けられる
+- 最初から付いているプライマリENIは取り外せない
+- 追加したセカンダリENIは別のインスタンスに付け替えられ、IPアドレスやMACアドレスなどの設定も一緒に移る
+
+どのインスタンスにもENIが付きます。ENAとEFAはENIの代わりに選ぶものではなく、ネットワーク性能を上げるために使います。
+
+| 名前 | 使う要件 |
+|---|---|
+| ENI | 固定のプライベートIPアドレスやMACアドレスを、別のインスタンスに引き継ぐ |
+| ENA（Elastic Network Adapter） | 拡張ネットワーキングで、帯域幅と1秒あたりのパケット数を上げ、レイテンシーを下げる。追加料金なし |
+| EFA（Elastic Fabric Adapter） | MPIを使うHPCや機械学習で、OSのカーネルを経由せずにインスタンス間で通信し、レイテンシーを下げる。追加料金なし |
+
+---
+
 ## アプリケーションへの権限はインスタンスプロファイルで渡す
 
 EC2上のアプリケーションがS3やDynamoDBを呼ぶとき、アクセスキーをサーバーに置くのではなく、IAMロールを使います。EC2はIAMロールを**インスタンスプロファイル**に入れてインスタンスに関連付けます。アプリケーションはそのロールの一時的な認証情報を取得して、APIリクエストに署名します。アクセスキーを作って各インスタンスへ配る作業が要らなくなります。
@@ -143,6 +161,9 @@ EC2は、デフォルトでは**共有テナンシー**のハードウェアで�
 - [Amazon EC2 インスタンスタイプ](https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/instance-types.html)
 - [バーストパフォーマンスインスタンス](https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/burstable-performance-instances.html)
 - [プレイスメントグループのプレイスメント戦略](https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/placement-strategies.html)
+- [Elastic Network Interface](https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/using-eni.html)
+- [拡張ネットワーキング](https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/enhanced-networking.html)
+- [Elastic Fabric Adapter](https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/efa.html)
 - [Amazon EC2 の IAM ロール](https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/iam-roles-for-amazon-ec2.html)
 - [AWS Systems Manager Session Manager](https://docs.aws.amazon.com/ja_jp/systems-manager/latest/userguide/session-manager.html)
 - [Session Managerの前提条件](https://docs.aws.amazon.com/ja_jp/systems-manager/latest/userguide/session-manager-prerequisites.html)
