@@ -59,6 +59,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'ELB', chapter: 'scalability-and-ha', heading: 'ELBの使い分け' },
         { label: 'Auto Scaling', chapter: 'scalability-and-ha', heading: 'Auto Scaling' },
         { label: 'Lambda', chapter: 'lambda' },
+        { label: 'Lambda SnapStart', chapter: 'lambda', heading: 'Lambda SnapStart' },
         { label: 'ECS', chapter: 'ecs' },
         { label: 'Fargate', chapter: 'ecs', heading: 'タスクを動かす場所を選ぶ' },
         { label: 'ECR', chapter: 'ecr' },
