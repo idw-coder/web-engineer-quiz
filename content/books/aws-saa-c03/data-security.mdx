@@ -1,6 +1,6 @@
 ---
 title: 'データ保護 — KMS・暗号化・バックアップ・レプリケーション'
-description: 'AWS KMS、ACM、データ分類、暗号化、保持、バックアップ、レプリケーション、コンプライアンス対応をSAA-C03の判断軸で整理します。'
+description: 'AWS KMS、CloudHSM、ACM、データ分類、暗号化、保持、バックアップ、レプリケーション、コンプライアンス対応をSAA-C03の判断軸で整理します。'
 order: 28
 ---
 
@@ -80,7 +80,23 @@ flowchart TB
 
 KMSでは、IAMポリシーだけでなくKey Policyも重要です。特にクロスアカウントで暗号化データを扱う場合、データ本体への権限とKMSキーへの権限の両方が必要になります。
 
-KMSはAWSがHSM基盤を運用するマネージドな鍵管理に向きます。AWS CloudHSMは、利用者専用のHSMクラスターと標準的な暗号APIを必要とする場合の候補です。役割はAWS公式の[AWS CloudHSMとは](https://docs.aws.amazon.com/ja_jp/cloudhsm/latest/userguide/introduction.html)で確認できます。
+### CloudHSMは専用のHSMで鍵を管理する
+
+HSM（ハードウェアセキュリティモジュール）は、暗号鍵を保管し、暗号処理を行う専用の機器です。**AWS CloudHSM**では、ほかの利用者と共有しないHSMをクラスターとして用意し、自分のVPCから使います。
+
+| | KMS | CloudHSM |
+|---|---|---|
+| HSM | AWSが運用する | 利用者専用。台数と配置するAZを利用者が決める |
+| 鍵を使う権限 | キーポリシーとIAMポリシー | HSM内に作るユーザー。IAMで制御するのはクラスターやHSMの作成など |
+| アプリケーションからの利用 | AWSのAPI | PKCS #11（HSM向けの標準API）やJCE（Javaの暗号API）など |
+
+HSMが1台だけでは、そのAZの障害時に鍵を使えません。本番では複数のAZにHSMを置きます。
+
+規制要件でEBSやRDSの暗号化に使う鍵を専用のHSMに置く場合は、KMSの**カスタムキーストア**にCloudHSMクラスターを関連付けます。KMSキーとして使いながら、鍵の実体は自分のクラスターに保管できます。クラスターには、異なるAZに2台以上のHSMが必要です。
+
+<Marker>専用のHSMを自分で管理する要件や、PKCS #11などを使う既存アプリケーションを移す要件ならCloudHSM、AWSサービスの暗号化に専用のHSMが必要ならKMSのカスタムキーストア、それ以外はKMSを選びます。</Marker>
+
+仕様はAWS公式の[AWS CloudHSMとは](https://docs.aws.amazon.com/ja_jp/cloudhsm/latest/userguide/introduction.html)、[CloudHSMのユーザー](https://docs.aws.amazon.com/ja_jp/cloudhsm/latest/userguide/hsm-users.html)、[KMSのキーストア](https://docs.aws.amazon.com/ja_jp/kms/latest/developerguide/key-store-overview.html)で確認できます。
 
 ### KMSキーへのアクセスを制御する
 
