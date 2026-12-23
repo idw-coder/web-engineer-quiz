@@ -74,7 +74,7 @@ NACLは番号の小さいルールから順に評価され、最初に一致し�
 
 ## NAT GatewayとVPC Endpoint
 
-Private SubnetのEC2やECS Taskが外部APIやパッケージレジストリへアクセスするには、NAT Gatewayを経由させます。NAT Gatewayには、1つのAvailability Zoneで動くゾーンNAT Gatewayと、ワークロードのあるAvailability Zoneへ自動で広がるリージョナルNAT Gatewayがあります。ゾーンNAT GatewayはPublic Subnetに置きますが、リージョナルNAT GatewayはPublic Subnetを作らずに使えます（[リージョナルNAT Gateway](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/nat-gateways-regional.html)）。NAT Gatewayを使うとPrivate Subnetから外向きの接続を開始できますが、インターネット側から未承諾の接続を開始することはできません（[NAT Gateway](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-nat-gateway.html)）。
+Private SubnetのEC2やECS Taskが外部APIやパッケージレジストリへアクセスするには、NAT Gatewayを経由させます。NAT Gatewayには、1つのAvailability Zoneで動くゾーンNAT Gatewayと、ワークロードのあるAvailability Zoneへ自動で広がるリージョナルNAT Gatewayがあります。インターネットへ接続するゾーンNAT GatewayはPublic Subnetに置いてElastic IPを関連付けますが、リージョナルNAT GatewayはPublic Subnetを作らずに使えます（[リージョナルNAT Gateway](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/nat-gateways-regional.html)）。NAT Gatewayを使うとPrivate Subnetから外向きの接続を開始できますが、インターネット側から未承諾の接続を開始することはできません（[NAT Gateway](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-nat-gateway.html)）。
 
 NAT Gatewayには時間料金とデータ処理料金があるため、AWSサービス宛ての通信までNAT Gatewayへ集約すると費用が増える場合があります。料金は変わるため、設計時に[NAT Gatewayの料金](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/nat-gateway-pricing.html)を確認します。
 
@@ -99,6 +99,29 @@ VPC Endpointを使うと、Internet GatewayやNAT Gatewayを経由せず、対�
 Private SubnetからS3へアクセスするだけなら、Gateway Endpointを使うことでS3宛ての通信をNAT Gatewayから分離できます。外部のパッケージ配布サイトや公開APIへの通信にはVPC Endpointを使えないため、NAT Gatewayなどのインターネット向け経路が必要です。
 
 </Callout>
+
+### ゾーンNAT Gatewayを1つにするか、AZごとに置くか
+
+| 配置 | 費用 | 可用性 |
+|---|---|---|
+| 1つを複数のAZで共有する | NAT Gatewayの時間料金は1つ分。別のAZからの通信にAZ間の転送料金がかかる | NAT GatewayのあるAZが止まると、ほかのAZも外部へ接続できない |
+| AZごとに置き、同じAZのNAT Gatewayを使う | NAT Gatewayの時間料金がAZの数だけかかる | 1つのAZが止まっても、ほかのAZは接続できる |
+
+オンプレミスやほかのVPCへの接続にアドレス変換だけが必要なら、Elastic IPを使わない**プライベートNAT Gateway**を選びます。インターネットには接続できません。
+
+### NATインスタンスとの違い
+
+| 項目 | NAT Gateway | NATインスタンス |
+|---|---|---|
+| 運用 | AWSが管理する | EC2なので、OSの更新や障害対応を利用者が行う |
+| 性能 | 自動で拡張する | インスタンスタイプで決まる |
+| 可用性 | AZの中で冗長化される | 複数台の用意と切り替えを利用者が作る |
+
+AWSはNAT Gatewayを勧めています（[NAT GatewayとNATインスタンスの比較](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-nat-comparison.html)）。
+
+### VPC Endpointの料金
+
+Gateway Endpointに追加料金はかかりません。Interface Endpointは、置いたAZごとの時間料金とデータ処理料金がかかるため、通信量が少ないとNAT Gatewayを使い続けるほうが安いことがあります。
 
 ---
 
@@ -167,6 +190,7 @@ PrivateLinkの利用者は、インターネットゲートウェイ、NATデバ
 | 経路 | インターネット上のIPsec VPN | Direct Connectロケーションを経由する専用ネットワーク接続 |
 | 暗号化 | IPsecトンネルで暗号化 | デフォルトでは暗号化されない |
 | 導入判断 | 暗号化された接続を早く用意したい | インターネットを経由しない一貫したネットワーク経路が必要 |
+| 主な料金 | 接続時間とデータ転送 | ポートの時間料金とデータ転送、回線事業者の費用 |
 | 組み合わせ | Direct Connect上の通信をIPsecで暗号化する構成に使える | Site-to-Site VPNと組み合わせられる |
 
 Site-to-Site VPNは、カスタマーゲートウェイとAWS側の仮想プライベートゲートウェイまたはTransit GatewayをIPsecトンネルで接続します（[AWS Site-to-Site VPNとは](https://docs.aws.amazon.com/ja_jp/vpn/latest/s2svpn/VPC_VPN.html)）。

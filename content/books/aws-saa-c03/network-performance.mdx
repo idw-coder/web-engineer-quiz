@@ -1,7 +1,7 @@
 ---
 title: 'ネットワーク性能 — CloudFront・Global Accelerator・Transit Gateway・Direct Connect'
 description: 'CloudFront、Global Accelerator、VPC Endpoint、Direct Connect、Site-to-Site VPN、Transit Gatewayで高性能なネットワークを設計します。'
-order: 6
+order: 7
 ---
 
 <Marker>ネットワーク性能は「利用者から入口」「入口からアプリケーション」「VPC間」「オンプレミスからAWS」の区間に分け、遅延、帯域幅、プロトコル、可用性を区間ごとに改善します。</Marker>
@@ -15,7 +15,7 @@ order: 6
 | CloudFront | 静的・動的コンテンツをエッジで配信するContent Delivery Network（CDN） |
 | Global Accelerator | 固定IPでグローバルな入口を最適化 |
 
-CDNは、利用者に近い拠点からコンテンツを配信する仕組みです。CloudFrontはS3、ALB、API Gatewayなどをオリジンにして、キャッシュ可能なレスポンスをエッジロケーションから返します。キャッシュヒット率、TTL（キャッシュ保持時間）、キャッシュキー、無効化、オリジン保護を設計します。
+CDNは、利用者に近い拠点からコンテンツを配信する仕組みです。CloudFrontはS3、ALB、API Gatewayなどをオリジンにして、キャッシュ可能なレスポンスをエッジロケーションから返します。不要なCookie、ヘッダー、クエリ文字列をキャッシュキーに含めると、キャッシュが細かく分かれてオリジンへの通信が増えます。
 
 Global Acceleratorは、Anycast（同じIPアドレスを複数拠点で広告する方式）の固定IPアドレスをグローバルな入口として公開し、AWSグローバルネットワークを使って正常なリージョナルエンドポイントへTCP・UDP通信を送ります。DNS名ではなく固定IPが必要なクライアントや、非HTTPワークロードも候補です。
 
@@ -71,6 +71,7 @@ flowchart TB
 | 接続形態 | 2つのVPCを1対1で接続 | 複数VPC・VPNをハブへ集約 |
 | 推移的ルーティング | しない | Transit Gatewayのルートテーブルで制御する |
 | 向く規模 | 少数VPCの直接接続 | 多数VPC、複数アカウント、オンプレミス接続の集約 |
+| 主な料金 | 接続は無料。AZやリージョンをまたぐデータ転送にかかる | アタッチメントの時間とデータ処理に加え、通常のデータ転送にもかかる |
 | 運用 | 接続ごとのルート管理 | ハブを中心に接続と分離を管理 |
 
 VPCピアリングは、VPC AとB、BとCが接続されていても、AからB経由でCへ通信する推移的ルーティングを提供しません。VPCが増えるとピアリング接続と各ルートテーブルの管理が増えます。
@@ -253,8 +254,6 @@ Direct Connectの物理経路と暗号化要件を分けて確認します。接
 - [Transit Gatewayとは](https://docs.aws.amazon.com/ja_jp/vpc/latest/tgw/what-is-transit-gateway.html)
 
 ---
-
-Kinesis、Glue、Athena、DataSyncなどによるデータの取り込みと変換は、[データ取り込みと分析](/books/aws-saa-c03/data-ingestion-and-analytics)で扱います。
 
 <QuizLink
   href="/quiz/aws-basic"

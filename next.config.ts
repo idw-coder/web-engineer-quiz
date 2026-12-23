@@ -24,6 +24,16 @@ const nextConfig: NextConfig = {
   // 起動は `node server.js` で、依存のインストールも typescript も要らない（Dockerfile 参照）
   output: 'standalone',
   serverExternalPackages: ['mysql2'],
+  // ほかの章へ統合してなくした章の、古いURLの転送先
+  redirects() {
+    return [
+      { source: '/books/aws-saa-c03/cost-optimized-compute', destination: '/books/aws-saa-c03/ec2', permanent: true },
+      { source: '/books/aws-saa-c03/cost-optimized-storage', destination: '/books/aws-saa-c03/storage-selection', permanent: true },
+      { source: '/books/aws-saa-c03/cost-optimized-database', destination: '/books/aws-saa-c03/database-selection', permanent: true },
+      { source: '/books/aws-saa-c03/cost-optimized-network-and-checklist', destination: '/books/aws-saa-c03/vpc-network-security', permanent: true },
+      { source: '/books/aws-saa-c03/ci-cd-and-codebuild', destination: '/books/github-actions/aws-codebuild', permanent: true },
+    ];
+  },
   webpack: (config) => {
     config.plugins.push(new VeliteWebpackPlugin());
     return config;

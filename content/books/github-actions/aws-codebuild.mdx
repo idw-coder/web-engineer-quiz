@@ -1,18 +1,11 @@
 ---
 title: 'CodeBuildとは？buildspec.ymlの読み方とGitHub Actions連携・エラーの切り分け'
-description: 'AWS CodeBuildの仕組み、buildspec.ymlのフェーズ、CodePipeline・CodeDeployとの役割分担、GitHub ActionsからCodeBuildを呼ぶ構成とOIDCの信頼ポリシー、CodeConnectionsでのGitHub連携、失敗したときにどこを見るかを実務目線で整理します。SAA-C03の試験範囲外の補足章です。'
-order: 31
+description: 'AWS CodeBuildの仕組み、buildspec.ymlのフェーズ、CodePipeline・CodeDeployとの役割分担、GitHub ActionsからCodeBuildを呼ぶ構成とOIDCの信頼ポリシー、CodeConnectionsでのGitHub連携、失敗したときにどこを見るかを実務目線で整理します。'
+order: 13
+chapterLabel: '付録'
 ---
 
-<Callout type="info" title="この章の位置づけ">
-
-CodeBuild・CodePipeline・CodeDeployは、**SAA-C03の試験範囲外**です。AWS公式の[試験範囲のサービス一覧](https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/saa-03-in-scope-services.html)では、「Developer Tools」の分類に載っているのはAWS X-Rayだけです。
-
-それでもこの本で扱うのは、本のテーマが「合格と**実務**」だからです。GitHub ActionsからAWSへデプロイする構成ではCodeBuildが登場することがあり、IAMロールやCloudWatch Logsなど、この本で学んだ知識がそのまま切り分けに使えます。試験対策だけが目的なら、この章は読み飛ばしてかまいません。
-
-</Callout>
-
-CI/CDという考え方そのもの（なぜ自動化するのか）は、[CI/CDとは何か](/books/github-actions/01-what-is-cicd)で扱っています。この章では、**AWS側で何が起きているか**に絞ります。
+CI/CDという考え方そのもの（なぜ自動化するのか）は、[第1章](/books/github-actions/01-what-is-cicd)で扱っています。この章では、**AWS側で何が起きているか**に絞ります。
 
 ---
 
@@ -515,21 +508,6 @@ flowchart LR
 
 ---
 
-## 試験での扱い
-
-冒頭で書いたとおり、CodeBuild・CodePipeline・CodeDeployはSAA-C03の試験範囲外です。深く覚える必要はありませんが、選択肢に名前が出てきたときに「何をするサービスか」を見分けられると、消去法に使えます。
-
-| 選択肢に出てきたサービス | 何をするサービスか |
-|---|---|
-| CodeBuild | ビルドとテストの実行 |
-| CodeDeploy | EC2・ECS・Lambdaなどへのデプロイ |
-| CodePipeline | ビルドやデプロイの手順をつなぐ |
-| CloudFormation | AWSリソースの作成・更新（[Infrastructure as Codeと運用自動化](/books/aws-saa-c03/infrastructure-as-code-and-operations)） |
-
-たとえば問題文が「AWSリソースを同じ構成で複数環境に作りたい」なら、求められているのはリソースの定義なので、CodeBuildやCodeDeployではなくCloudFormationの領域です。
-
----
-
 ## よくあるハマりどころ
 
 ### 2つのIAMロールを取り違える
@@ -558,13 +536,3 @@ GitHub Actions用ロールに `s3:PutObject` を足しても、ビルド中の�
 - [Configuring OpenID Connect in Amazon Web Services（GitHub Docs）](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
 - [接続とは](https://docs.aws.amazon.com/ja_jp/dtconsole/latest/userguide/welcome-connections.html)
 - [CodeBuild の GitHub アプリ接続](https://docs.aws.amazon.com/ja_jp/codebuild/latest/userguide/connections-github-app.html)
-
----
-
-サービス名から解説箇所を探して復習するときは、[AWSサービス別リンク集](/books/aws-saa-c03/aws-service-link-cheatsheet)を使えます。
-
-<QuizLink
-  href="/quiz/aws-basic"
-  title="AWSクイズに挑戦する"
-  description="この章で学んだAWSの知識を、4択クイズでアウトプットして定着させよう"
-/>

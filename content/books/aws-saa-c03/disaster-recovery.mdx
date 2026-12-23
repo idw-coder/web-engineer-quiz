@@ -1,7 +1,7 @@
 ---
 title: '災害対策と復旧設計 — RTO・RPO・Backup・Multi-Region'
 description: 'RTO、RPO、AWS Backup、RDS Snapshot、S3 Replication、Route 53 Failover、Application Recovery Controller、Elastic Disaster Recovery、Multi-Region構成を整理します。'
-order: 32
+order: 29
 ---
 
 高可用性はAZ障害などに備える設計ですが、**災害対策**（Disaster Recovery、DR）はリージョン障害や大規模障害からどう復旧するかを考える設計です。
@@ -134,7 +134,7 @@ AWS Backupの仕組みはAWS公式の[バックアッププラン](https://docs.
 
 RDSの自動バックアップを有効にすると、保持期間内の指定時点へDBインスタンスを復元できます。ポイントインタイムリカバリは既存DBを巻き戻すのではなく、新しいDBインスタンスを作成します。復元後にパラメータ、セキュリティグループ、アプリケーションの接続先を確認します。
 
-手動スナップショットは明示的な復旧点を残す場合に使います。自動バックアップ、スナップショット、Read Replicaは保持方法と目的が異なるため、RPO、RTO、リージョン障害への要件から選びます。RDSの復元動作はAWS公式の[指定した時点へのDBインスタンスの復元](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/USER_PIT.html)で確認できます。
+手動スナップショットは、DBインスタンスを削除しても残ります。自動バックアップは、削除時に保持を選ばないと一緒に削除されます。自動バックアップ、スナップショット、Read Replicaは保持方法と目的が異なるため、RPO、RTO、リージョン障害への要件から選びます。RDSの復元動作はAWS公式の[指定した時点へのDBインスタンスの復元](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/USER_PIT.html)で確認できます。
 
 ### AWS Elastic Disaster Recoveryでサーバーを復旧する
 

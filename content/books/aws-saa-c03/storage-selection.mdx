@@ -1,7 +1,7 @@
 ---
 title: 'S3とは？バケットポリシー・ストレージクラスとストレージの大分類'
 description: 'Amazon S3の基本用語、バケットポリシー、ストレージクラスとS3 Lifecycleを中心に、オブジェクト・ブロック・ファイルストレージの違いと、EBS・EFS・FSx・Storage Gatewayの役割を整理します。'
-order: 18
+order: 17
 ---
 
 <Marker>ストレージは、接続方式、共有するサーバー数、必要なIOPS・スループット・レイテンシー、データ保持期間から選びます。容量だけで選びません。</Marker>
@@ -95,23 +95,114 @@ S3はファイルシステムではなくオブジェクトストレージです
 
 ---
 
-## S3の設計判断
+## S3ストレージクラス
 
-よく使う機能:
+| ストレージクラス | 向いているデータ | 最小保存期間 | 取り出し料金 |
+|---|---|---|---|
+| S3 Standard | 頻繁にアクセスするデータ | なし | なし |
+| S3 Intelligent-Tiering | アクセス頻度が読みにくいデータ | なし | なし（監視と自動化の料金がかかる） |
+| S3 Standard-IA | 低頻度だが、すぐ取り出したいデータ | 30日 | あり |
+| S3 One Zone-IA | 低頻度で、失っても作り直せるデータ | 30日 | あり |
+| S3 Glacier Instant Retrieval | 四半期に1回程度だが、すぐ取り出したいアーカイブ | 90日 | あり |
+| S3 Glacier Flexible Retrieval | 取り出しに数分から数時間かけてよいアーカイブ | 90日 | あり |
+| S3 Glacier Deep Archive | 取り出しに数時間以上かけてよい長期保管 | 180日 | あり |
 
-- S3 Standard、Standard-IA、One Zone-IA、Glacier Instant Retrieval、Glacier Flexible Retrieval、Deep Archive
-- S3 Lifecycle
-- S3 Versioning
-- S3 Replication
-- S3 Object Lock
-- S3 Transfer Acceleration
+最小保存期間より早く削除しても、その期間分の料金がかかります。One Zone-IAは1つのAZにだけ保存するため、そのAZが失われるとデータも失われます。条件はAWS公式の[S3ストレージクラス](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/storage-class-intro.html)で確認できます。
 
-<Callout type="note">
-### 低頻度アクセスはストレージクラスで最適化
+バケット全体の使用量やアクセスの傾向は、[S3 Storage Lens](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/storage_lens.html)で確認できます。
 
-アクセス頻度、取り出し速度、保持期間に合うストレージクラスを選びます。S3 Lifecycleでは、オブジェクトを別のストレージクラスへ移行し、期限切れ後に削除できます。ただし、最小保存期間、取り出し料金、復元時間をストレージクラスごとに確認します。ライフサイクルの動作はAWS公式の[オブジェクトのライフサイクル管理](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/object-lifecycle-mgmt.html)で確認できます。
+### S3 Lifecycleの設定例
+
+次の例は、`logs/` プレフィックスの現行オブジェクトを30日後にStandard-IA、90日後にGlacier Flexible Retrievalへ移し、365日後に期限切れにします。非現行バージョンは90日後に削除します。
+
+AWSマネジメントコンソールでは、ライフサイクルルールのスコープをプレフィックスで限定できます。次の画面は、`logs/` 配下だけをルールの適用範囲にした例です。
+
+<Figure
+  src="/images/books/aws-saa-c03/s3-lifecycle-rule-scope.webp"
+  alt="S3ライフサイクルルールの適用範囲をlogsプレフィックスに限定した画面"
+  maxWidth="960px"
+  maxHeight="none"
+  width={2398}
+  height={1016}
+  highlights={[
+    { top: 25.8, left: 1.4, width: 29.4, height: 7.2 },
+    { top: 52.9, left: 1.4, width: 14.5, height: 7.2 },
+  ]}
+  caption="S3ライフサイクルルールのスコープ設定（2026年11月撮影）"
+/>
+
+```json
+{
+  "Rules": [
+    {
+      "ID": "ArchiveLogs",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "logs/" },
+      "Transitions": [
+        { "Days": 30, "StorageClass": "STANDARD_IA" },
+        { "Days": 90, "StorageClass": "GLACIER" }
+      ],
+      "Expiration": { "Days": 365 },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 90 }
+    }
+  ]
+}
+```
+
+| 項目 | 役割 |
+|---|---|
+| `Filter.Prefix` | ルールを適用するキーの接頭辞を絞る |
+| `Transitions` | 現行バージョンを指定日数後に別クラスへ移す |
+| `Expiration` | 現行バージョンを期限切れにする |
+| `NoncurrentVersionExpiration` | バージョニングで非現行になった版を削除する |
+
+コンソールでは、現行バージョンの移行先と日数、有効期限を別々の入力欄で指定します。
+
+<Figure
+  src="/images/books/aws-saa-c03/s3-lifecycle-current-actions.webp"
+  alt="S3ライフサイクルルールでStandard-IAへ30日後、Glacier Flexible Retrievalへ90日後に移行し、365日後に期限切れにする画面"
+  maxWidth="960px"
+  maxHeight="none"
+  width={1900}
+  height={710}
+  highlights={[
+    { top: 25.8, left: 1.4, width: 97, height: 8.4 },
+    { top: 35.4, left: 1.4, width: 97, height: 8.4 },
+    { top: 86.8, left: 1.4, width: 82, height: 9.2 },
+  ]}
+  caption="現行バージョンの移行と有効期限の設定（2026年11月撮影）"
+/>
+
+バージョニングを有効にしたバケットでは、非現行バージョンの完全削除までの日数も指定できます。
+
+<Figure
+  src="/images/books/aws-saa-c03/s3-lifecycle-noncurrent-expiration.webp"
+  alt="S3ライフサイクルルールで非現行バージョンを90日後に完全削除する画面"
+  maxWidth="960px"
+  maxHeight="none"
+  width={1960}
+  height={285}
+  highlights={[
+    { top: 53.5, left: 1.4, width: 39.5, height: 21 },
+  ]}
+  caption="非現行バージョンを完全削除する日数の設定（2026年11月撮影）"
+/>
+
+日数は例であり、業務上の保持期間、復元時間、最小保存期間、削除要件へ合わせます。設定形式はAWS公式の[S3 Lifecycle設定例](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/lifecycle-configuration-examples.html)で確認できます。
+
+<Callout type="warning">
+### 現行バージョンだけを見て容量を判断しない
+
+S3 Versioningでは、上書きや削除後も非現行バージョンや削除マーカーが残ります。Lifecycleで非現行バージョン、不完全なマルチパートアップロード、削除マーカーの扱いを決めます。
 
 </Callout>
+
+
+---
+
+## S3 Replication・Object Lock・Transfer Acceleration
+
+S3 Transfer Accelerationは、離れた場所にいる利用者とバケットの間の転送を、CloudFrontのエッジロケーションを経由して速くします。
 
 S3 Replicationは別バケットへオブジェクトを複製し、S3 Object Lockはオブジェクトバージョンを一定期間変更・削除できないように保護します。レプリケーションとバックアップの違い、Object Lockの保持モードは[データ保護](/books/aws-saa-c03/data-security)で扱います。仕様はAWS公式の[オブジェクトのレプリケーション](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/replication.html)と[S3 Object Lock](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/object-lock.html)で確認できます。
 

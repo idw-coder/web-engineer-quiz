@@ -1,7 +1,7 @@
 ---
 title: 'AWSサービス別リンク集 — ECR・CloudWatch・EventBridgeから解説章を逆引き'
 description: 'SAA-C03で扱う主要AWSサービスをカテゴリ別に整理し、ECR、CloudWatch、EventBridge、S3、EC2、RDSなどの解説章へすぐ移動できるチートシートです。'
-order: 34
+order: 31
 chapterLabel: '付録'
 ---
 
@@ -150,17 +150,17 @@ IaC（Infrastructure as Code）は、AWS構成をコードで定義し、同じ�
 | AWS CloudTrail | AWS API操作を記録 | [CloudTrailとAWS Configで変更を追跡する](/books/aws-saa-c03/monitoring-and-cloudwatch#cloudtrailとaws-configで変更を追跡する) |
 | AWS Config | AWSリソースの設定履歴と準拠状態を記録・評価 | [CloudTrailとAWS Configで変更を追跡する](/books/aws-saa-c03/monitoring-and-cloudwatch#cloudtrailとaws-configで変更を追跡する) |
 | AWS X-Ray | 分散トレースでサービス間の遅延やエラーを分析 | [AWS X-Rayで分散トレーシングする](/books/aws-saa-c03/monitoring-and-cloudwatch#aws-x-rayで分散トレーシングする) |
-| AWS Cost Explorer | AWS費用と使用量を分析 | [Cost ExplorerとAWS Budgetsで費用を把握する](/books/aws-saa-c03/cost-optimized-compute#cost-explorerとaws-budgetsで費用を把握する) |
-| AWS Budgets | 予算、使用量、RI・Savings Plansの利用状況を通知 | [Cost ExplorerとAWS Budgetsで費用を把握する](/books/aws-saa-c03/cost-optimized-compute#cost-explorerとaws-budgetsで費用を把握する) |
-| AWS Compute Optimizer | メトリクスからリソースの適正化候補を提示 | [インスタンスファミリーとサイズを選ぶ](/books/aws-saa-c03/cost-optimized-compute#インスタンスファミリーとサイズを選ぶ) |
+| AWS Cost Explorer | AWS費用と使用量を分析 | [Cost ExplorerとAWS Budgetsで費用を把握する](/books/aws-saa-c03/cost-explorer-and-budgets#cost-explorerとaws-budgetsで費用を把握する) |
+| AWS Budgets | 予算、使用量、RI・Savings Plansの利用状況を通知 | [Cost ExplorerとAWS Budgetsで費用を把握する](/books/aws-saa-c03/cost-explorer-and-budgets#cost-explorerとaws-budgetsで費用を把握する) |
+| AWS Compute Optimizer | メトリクスからリソースの適正化候補を提示 | [AWS Compute Optimizerでサイズを見直す](/books/aws-saa-c03/cost-explorer-and-budgets#aws-compute-optimizerでサイズを見直す) |
 | Service Quotas | AWSサービスのクォータを確認・引き上げ申請 | [待機系のサービスクォータも事前に確認する](/books/aws-saa-c03/disaster-recovery#待機系のサービスクォータも事前に確認する) |
 | AWS CloudFormation | テンプレートからAWSリソースをスタックとして管理 | [CloudFormationとは](/books/aws-saa-c03/infrastructure-as-code-and-operations#cloudformationとは) |
 | AWS Cloud Development Kit（CDK） | プログラミング言語からCloudFormationテンプレートを生成 | [AWS CDKとの違い](/books/aws-saa-c03/infrastructure-as-code-and-operations#aws-cdkとの違い) |
 | CloudFormation StackSets | 複数アカウント・複数リージョンへスタックを展開 | [StackSetsで複数アカウント・複数リージョンに展開する](/books/aws-saa-c03/infrastructure-as-code-and-operations#stacksetsで複数アカウント複数リージョンに展開する) |
 | AWS Systems Manager Automation | 運用作業やAWS Configの修復をランブックで実行 | [Systems Manager Automationで運用作業を自動化する](/books/aws-saa-c03/infrastructure-as-code-and-operations#systems-manager-automationで運用作業を自動化する) |
-| AWS CodeBuild（試験範囲外） | `buildspec.yml` のコマンドでビルド・テストを実行 | [CodeBuildとは](/books/aws-saa-c03/ci-cd-and-codebuild#codebuildとは) |
-| AWS CodeConnections（試験範囲外） | CodeBuildなどのAWSサービスとGitHubなどの外部リポジトリを連携 | [CodeConnectionsでGitHubとつなぐ](/books/aws-saa-c03/ci-cd-and-codebuild#codeconnectionsでgithubとつなぐ) |
-| AWS CodePipeline / AWS CodeDeploy（試験範囲外） | ビルド・デプロイの手順をつなぐ / EC2・ECS・Lambdaへデプロイ | [CodePipeline・CodeDeployとの役割分担](/books/aws-saa-c03/ci-cd-and-codebuild#codepipelinecodedeployとの役割分担) |
+| AWS CodeBuild（試験範囲外） | `buildspec.yml` のコマンドでビルド・テストを実行 | [CodeBuildとは](/books/github-actions/aws-codebuild#codebuildとは) |
+| AWS CodeConnections（試験範囲外） | CodeBuildなどのAWSサービスとGitHubなどの外部リポジトリを連携 | [CodeConnectionsでGitHubとつなぐ](/books/github-actions/aws-codebuild#codeconnectionsでgithubとつなぐ) |
+| AWS CodePipeline / AWS CodeDeploy（試験範囲外） | ビルド・デプロイの手順をつなぐ / EC2・ECS・Lambdaへデプロイ | [CodePipeline・CodeDeployとの役割分担](/books/github-actions/aws-codebuild#codepipelinecodedeployとの役割分担) |
 
 <SpeechBubble character="/images/fork_suit_man_color.png" name="先生" side="right">
 CloudWatchは状態を監視し、CloudTrailは操作を記録し、AWS Configは設定の変化と準拠状態を追跡します。EventBridgeは、それらのイベントを受けて別の処理を起動するときに使います。

@@ -1,7 +1,7 @@
 ---
 title: '疎結合アーキテクチャ — SQS・SNS・EventBridge・Step Functions'
 description: 'Amazon API Gateway、SQS、SNS、EventBridge、Step Functions、DLQ、キャッシュを使ってスケーラブルで疎結合なアーキテクチャを設計します。'
-order: 25
+order: 22
 ---
 
 システム同士を直接呼び合う構成は、片方の障害や負荷がもう片方へ伝わりやすくなります。SQS、SNS、EventBridge、Step Functionsを使い、送信側と受信側が同時に動いていなくても連携できる構成へ変えます。
@@ -61,6 +61,12 @@ flowchart TB
     L2 --> DB["DynamoDB"]
 `}
 />
+
+### スロットリングで受け付ける量を制限する
+
+API Gatewayのスロットリングは、1秒あたりのリクエスト数（レート）と、一時的に受け付ける超過分（バースト）を制限し、バックエンドを過負荷から守ります。制限を超えると、クライアントに `429 Too Many Requests` が返ることがあります。値は目標であり、必ずその数で止まる保証はありません（[スロットリング](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/api-gateway-request-throttling.html)）。
+
+利用者ごとに上限を分けるなら、REST APIのAPIキーと使用量プランを使います。急増したリクエストを捨てずに処理するなら、SQSにためます。
 
 API GatewayのAPIタイプと統合先はAWS公式の[Amazon API Gatewayとは](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/welcome.html)で確認できます。認証とWAFによる保護は[アプリケーションセキュリティ](/books/aws-saa-c03/application-security)で扱います。
 

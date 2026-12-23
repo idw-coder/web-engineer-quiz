@@ -1,7 +1,7 @@
 ---
 title: 'EBSとは？ボリュームタイプ（gp3・io2・st1・sc1）とスナップショットの選び方'
 description: 'Amazon EBSのボリュームタイプの選び方、AZとの関係、スナップショット、暗号化、Multi-Attach、インスタンスストアとの違いを、SAA-C03の判断パターンと実務の観点で整理します。'
-order: 19
+order: 18
 ---
 
 [S3とストレージの大分類](/books/aws-saa-c03/storage-selection)では、S3・EBS・EFS・FSxをオブジェクト、ブロック、ファイルの違いで分けました。この章では、そのうちブロックストレージのAmazon EBSを扱います。
@@ -55,7 +55,9 @@ AZとボリュームの関係はAWS公式の[EBSボリューム](https://docs.aw
 
 gp3は、容量にかかわらず3,000 IOPSと125 MiB/sのベースライン性能を持ちます。それ以上が必要な場合は、容量を増やさずにIOPSとスループットだけを追加で指定できます。
 
-旧世代のgp2は容量に比例してIOPSが決まるため、IOPSを上げるために必要以上の容量を確保することがありました。gp3へ移行すると、この余分な容量が不要になります。費用面の比較は[ストレージのコスト最適化](/books/aws-saa-c03/cost-optimized-storage)で扱います。
+旧世代のgp2は容量に比例してIOPSが決まるため、IOPSを上げるために必要以上の容量を確保することがありました。gp3へ移行すると、この余分な容量が不要になります。タイプとサイズの見直しには、使用状況から候補を示す[AWS Compute Optimizer](/books/aws-saa-c03/cost-explorer-and-budgets#aws-compute-optimizerでサイズを見直す)を使えます。
+
+EC2に付けていないボリュームにも料金がかかります。使わないものは、必要ならスナップショットを取ってから削除します。
 
 ### io2は高いIOPSを一貫して出す
 

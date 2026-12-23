@@ -1,7 +1,7 @@
 ---
 title: 'AWSへの移行と転送 — DataSync・Transfer Family・MGN・DMS・Snowballの使い分け'
 description: 'オンプレミスからAWSへの移行とデータ転送で使うAWS DataSync、AWS Transfer Family、AWS Transform MGN、AWS DMS、Snow Familyの違いを、移す対象と期間から選ぶ方法としてSAA-C03の観点で整理します。'
-order: 33
+order: 30
 ---
 
 AWSには移行と転送のためのサービスが複数あります。どれを選ぶかは、**何を移すか**と、**一度だけ移すのか、転送を続けるのか**で決まります。
@@ -147,7 +147,7 @@ flowchart TB
 
 </Callout>
 
-AWS DMSの構成はAWS公式の[AWS Database Migration Serviceとは](https://docs.aws.amazon.com/ja_jp/dms/latest/userguide/Welcome.html)、全ロードとCDCを含むタスクは[移行タスクの作成](https://docs.aws.amazon.com/ja_jp/dms/latest/userguide/CHAP_Tasks.Creating.html)、異種エンジン間の変換は[DMS Schema Conversion](https://docs.aws.amazon.com/ja_jp/dms/latest/userguide/CHAP_SchemaConversion.html)で確認できます。移行先のデータベースの選び方は[データベース選択](/books/aws-saa-c03/database-selection)、移行の費用は[データベースのコスト最適化](/books/aws-saa-c03/cost-optimized-database)で扱います。
+AWS DMSの構成はAWS公式の[AWS Database Migration Serviceとは](https://docs.aws.amazon.com/ja_jp/dms/latest/userguide/Welcome.html)、全ロードとCDCを含むタスクは[移行タスクの作成](https://docs.aws.amazon.com/ja_jp/dms/latest/userguide/CHAP_Tasks.Creating.html)、異種エンジン間の変換は[DMS Schema Conversion](https://docs.aws.amazon.com/ja_jp/dms/latest/userguide/CHAP_SchemaConversion.html)で確認できます。移行先のデータベースの選び方は[データベース選択](/books/aws-saa-c03/database-selection)で扱います。
 
 ---
 
@@ -172,8 +172,6 @@ AWSは、Snowball Edgeを新規の利用者に提供していません。すで�
 SAA-C03の問題文では、今もSnow Familyが「回線では間に合わない大容量データの移行」の正解として出てくることがあります。試験ではその判断パターンを押さえ、実務では最新の提供状況を確認してください。状況はAWS公式の[AWS Snowball Edgeの提供状況の変更](https://docs.aws.amazon.com/ja_jp/snowball/latest/developer-guide/snowball-edge-availability-change.html)で確認できます。
 
 </Callout>
-
-DataSyncとSnow Familyの費用の比べ方は、[ストレージのコスト最適化](/books/aws-saa-c03/cost-optimized-storage)で扱います。
 
 ---
 

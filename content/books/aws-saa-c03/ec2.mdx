@@ -1,12 +1,12 @@
 ---
-title: 'EC2とは？インスタンスタイプ・プレイスメントグループ・テナンシーの選び方'
-description: 'Amazon EC2を選ぶ場面、インスタンスファミリーとサイズ、T系のCPUクレジット、Cluster・Partition・Spreadのプレイスメントグループ、ENI・ENA・EFA、インスタンスプロファイル、Session Managerでの接続、ハードウェア専有インスタンスと専有ホストの違いを、SAA-C03の判断に沿って整理します。'
+title: 'EC2とは？インスタンスタイプ・購入方式・プレイスメントグループ・テナンシーの選び方'
+description: 'Amazon EC2を選ぶ場面、インスタンスファミリーとサイズ、T系のCPUクレジット、オンデマンド・Savings Plans・リザーブド・スポットの購入方式、Cluster・Partition・Spreadのプレイスメントグループ、ENI・ENA・EFA、インスタンスプロファイル、Session Managerでの接続、ハードウェア専有インスタンスと専有ホストの違いを、SAA-C03の判断に沿って整理します。'
 order: 9
 ---
 
 EC2・Lambda・ECSなどのどれを使うかは[コンピューティング選択](/books/aws-saa-c03/compute-selection)で比較しました。このページでは、EC2を使うと決めたあとに選ぶものを扱います。
 
-台数の増減は[スケーラビリティと高可用性](/books/aws-saa-c03/scalability-and-ha)、購入方式と料金は[コンピューティングのコスト最適化](/books/aws-saa-c03/cost-optimized-compute)、ディスクは[EBS](/books/aws-saa-c03/ebs-volumes)で扱います。
+台数の増減は[スケーラビリティと高可用性](/books/aws-saa-c03/scalability-and-ha)、ディスクは[EBS](/books/aws-saa-c03/ebs-volumes)で扱います。
 
 ---
 
@@ -61,6 +61,35 @@ T系（T9g、T8i、T4g、T3a、T3、旧世代のT2）は**バーストパフォ�
 <SpeechBubble character="/images/oksign_man_color.png" name="先生">
 問題文に「CPU使用率が常に高い」とあればT系は外します。ベースラインを超え続けるとクレジットが尽きるか、Unlimitedモードで追加料金がかかるからです。MやCを比べます。
 </SpeechBubble>
+
+---
+
+## 購入方式の使い分け
+
+| 方式 | 選ぶ要件 |
+|---|---|
+| オンデマンド | 使う期間が短い、または予測できない |
+| Savings Plans | 1年または3年使い続ける。1時間あたりの利用額を約束して割引を受ける |
+| リザーブドインスタンス | 1年または3年、同じリージョンとインスタンスファミリーで使い続ける |
+| スポットインスタンス | 途中で中断されてもやり直せるバッチや分散処理 |
+
+### Savings Plansとリザーブドインスタンス
+
+| 種類 | 割引の対象 |
+|---|---|
+| Compute Savings Plans | EC2、Fargate、Lambda。インスタンスファミリー、サイズ、リージョン、OS、テナンシーを変えても適用される |
+| EC2 Instance Savings Plans | 指定したリージョンとインスタンスファミリーのEC2。割引率はCompute Savings Plansより高い |
+| EC2リザーブドインスタンス | リージョン、インスタンスタイプ、OSなどの条件が合うEC2。リージョン単位で買ったLinuxの共有テナンシーなら、同じファミリーの別サイズにも適用される |
+
+リザーブドインスタンスは特定のサーバーを借りるものではなく、条件が合う利用に適用される請求上の割引です。AWSは、リザーブドインスタンスよりSavings Plansを勧めています。どちらも、使う量が減っても約束した分の料金がかかります。種類ごとの条件はAWS公式の[Savings Plansの種類](https://docs.aws.amazon.com/ja_jp/savingsplans/latest/userguide/plan-types.html)と[リザーブドインスタンス](https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/ec2-reserved-instances.html)で確認できます。
+
+### スポットインスタンス
+
+AWSの空きキャパシティを安く使う方式です。AWSがキャパシティを必要とすると中断され、停止または終了の2分前に通知が届きます。
+
+止められない分はオンデマンドで確保し、追加分をスポットにします。1つのAuto Scaling Groupで、両方と複数のインスタンスタイプを組み合わせられます（[Mixed instances groups](https://docs.aws.amazon.com/ja_jp/autoscaling/ec2/userguide/ec2-auto-scaling-mixed-instances-groups.html)）。
+
+日中しか使わない開発環境は、購入方式を変えるより、夜間と休日に停止するほうが先です。停止中もEBSの料金は残ります。
 
 ---
 

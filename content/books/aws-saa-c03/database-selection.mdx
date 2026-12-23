@@ -1,7 +1,7 @@
 ---
 title: 'データベース選択 — RDS・Aurora・DynamoDB・ElastiCache・Redshift'
 description: 'RDS、Aurora、Aurora Serverless、DynamoDB、ElastiCache、Redshift、RDS Proxy、Aurora Global Database、AWS DMSを要件別に比較します。'
-order: 23
+order: 21
 ---
 
 <Marker>最初にデータモデルではなく、アプリケーションが必要とする読み書き、検索、整合性、トランザクションを列挙します。そのアクセスパターンを効率よく満たすデータベースを選びます。</Marker>
@@ -62,6 +62,18 @@ RDS Multi-AZは可用性、Read Replicaは読み取りスケールです。単�
 - 同じクラスターに、容量を固定したプロビジョンドのインスタンスと混在できる
 
 仕様はAWS公式の[Aurora Serverless](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html)と[自動一時停止](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html)で確認できます。
+
+### RDSとAuroraの費用を下げる
+
+| 状況 | 手段 |
+|---|---|
+| 同じリージョン、エンジン、インスタンスクラスタイプのDBを1年または3年使い続ける | リザーブドDBインスタンス |
+| エンジンやリージョンを変える可能性があっても、最新世代のインスタンスやサーバーレスを使い続ける | [Database Savings Plans](https://docs.aws.amazon.com/ja_jp/savingsplans/latest/userguide/plan-types.html) |
+| 開発用のRDSを営業時間だけ使う | 使わない時間に停止する。停止できるのは連続7日までで、その後は自動で起動する |
+| 負荷の変動が大きい | Aurora Serverless。最小容量が0より大きいと、使っていない間も最小容量分の料金がかかる |
+| 容量の増加を予測しにくい | RDSのストレージ自動スケーリング。増えた容量は自動では減らない |
+
+リザーブドDBインスタンスは、条件が合うDBインスタンスの利用に適用される請求上の割引です。ストレージ、バックアップ、I/Oの料金は割引されません。条件はAWS公式の[リザーブドDBインスタンス](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/USER_WorkingWithReservedDBInstances.html)、停止の条件は[DBインスタンスの一時的な停止](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/USER_StopInstance.html)で確認できます。
 
 ### RDS Proxyで接続を共有する
 
@@ -128,6 +140,10 @@ DynamoDBでは、テーブルの各項目を一意に識別するプライマリ
 | プロビジョンド | 読み書き量を見積もれ、予約した容量をAuto Scalingと組み合わせたい |
 
 キーとインデックスの仕組みはAWS公式の[DynamoDBのコアコンポーネント](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html)、オンデマンドモードの動作は[オンデマンドキャパシティモード](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html)で確認できます。
+
+GSIにもテーブルとは別に保存量と読み書きの料金がかかるため、必要な検索に限って作り、含める属性も絞ります。
+
+誤って更新・削除したデータに備えるときは、**ポイントインタイムリカバリ**（PITR）を有効にします。復元すると新しいテーブルが作られるため、アプリケーションの接続先を切り替えます（[DynamoDBのバックアップと復元](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/Backup-and-Restore.html)）。
 
 ### Global Tablesで複数リージョンへ配置する
 

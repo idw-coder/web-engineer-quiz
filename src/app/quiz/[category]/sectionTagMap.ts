@@ -38,11 +38,6 @@ const sectionTagMap: Record<string, SectionTagConfig[]> = {
           chapterSlug: 'storage-selection',
           title: 'S3とは？バケットポリシー・ストレージクラスとストレージの大分類',
         },
-        {
-          bookSlug: 'aws-saa-c03',
-          chapterSlug: 'cost-optimized-storage',
-          title: 'ストレージのコスト最適化 — S3 Lifecycle・Glacier・EBS gp3',
-        },
       ],
     },
     {
@@ -329,18 +324,23 @@ const sectionTagMap: Record<string, SectionTagConfig[]> = {
       bookLinks: [
         {
           bookSlug: 'aws-saa-c03',
-          chapterSlug: 'cost-optimized-compute',
-          title: 'コンピューティングのコスト最適化 — Savings Plans・Spot・Fargate',
+          chapterSlug: 'cost-explorer-and-budgets',
+          title: 'Cost ExplorerとAWS Budgets — 費用の分析・通知・適正化',
         },
         {
           bookSlug: 'aws-saa-c03',
-          chapterSlug: 'cost-optimized-storage',
-          title: 'ストレージのコスト最適化 — S3 Lifecycle・Glacier・EBS gp3',
+          chapterSlug: 'ec2',
+          title: 'EC2とは？インスタンスタイプ・購入方式・プレイスメントグループ・テナンシーの選び方',
         },
         {
           bookSlug: 'aws-saa-c03',
-          chapterSlug: 'cost-optimized-database',
-          title: 'データベースのコスト最適化 — RDS・Aurora・DynamoDB・ElastiCache',
+          chapterSlug: 'storage-selection',
+          title: 'S3とは？バケットポリシー・ストレージクラスとストレージの大分類',
+        },
+        {
+          bookSlug: 'aws-saa-c03',
+          chapterSlug: 'database-selection',
+          title: 'データベース選択 — RDS・Aurora・DynamoDB・ElastiCache・Redshift',
         },
       ],
     },

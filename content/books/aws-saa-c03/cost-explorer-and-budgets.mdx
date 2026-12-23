@@ -1,0 +1,46 @@
+---
+title: 'Cost ExplorerとAWS Budgets — 費用の分析・通知・適正化'
+description: 'AWS Cost Explorer、AWS Budgets、Cost and Usage Report、コスト配分タグ、AWS Compute Optimizerの使い分けと、サービスごとに費用を下げる手段を整理します。'
+order: 28
+---
+
+## Cost ExplorerとAWS Budgetsで費用を把握する
+
+| ツール | 選ぶ要件 |
+|---|---|
+| AWS Cost Explorer | 過去の費用と使用量を、サービス、アカウント、タグなどで分けて調べる。将来の費用を予測する。Savings Plansなどの推奨を見る |
+| AWS Budgets | 費用や使用量の実績・予測が、決めた額を超えたら通知する。Savings Plansとリザーブドインスタンスの使用率やカバレッジが下がったときも通知できる |
+| AWS Cost and Usage Report（CUR） | 最も細かい明細をS3へ出力し、Athenaなどで分析する |
+
+AWS Budgetsは、予算を作っただけではサービスを止めません。超過時に止めたい場合は**Budgets Actions**を設定し、IAMポリシーやSCPの適用、EC2やRDSの停止を、自動または承認後に実行します。
+
+システムや部署ごとに費用を分けるには、リソースにタグを付けたうえで、Billing and Cost Managementで[コスト配分タグ](https://docs.aws.amazon.com/ja_jp/awsaccountbilling/latest/aboutv2/activating-tags.html)として有効にします。タグを付けただけでは、費用の分析に使えません。
+
+仕様はAWS公式の[Cost Explorer](https://docs.aws.amazon.com/ja_jp/cost-management/latest/userguide/ce-what-is.html)、[AWS Budgets](https://docs.aws.amazon.com/ja_jp/cost-management/latest/userguide/budgets-managing-costs.html)、[Budgets Actions](https://docs.aws.amazon.com/ja_jp/cost-management/latest/userguide/budgets-controls.html)、[Cost and Usage Report](https://docs.aws.amazon.com/ja_jp/cur/latest/userguide/what-is-cur.html)で確認できます。
+
+---
+
+## AWS Compute Optimizerでサイズを見直す
+
+**AWS Compute Optimizer**は、CloudWatchのメトリクスと設定を分析し、過剰または不足しているリソースと、変更先の候補を示します。EC2、Auto Scaling Group、EBS、Lambda、Fargate上のECSサービス、RDS・Auroraなどが対象です。候補を示すだけで、自動では変更しません（[AWS Compute Optimizerとは](https://docs.aws.amazon.com/ja_jp/compute-optimizer/latest/ug/what-is-compute-optimizer.html)）。
+
+---
+
+## 費用を下げる手段
+
+| 費用の原因 | 手段 |
+|---|---|
+| 使い続けるEC2、Fargate、Lambda | [Savings Plans](/books/aws-saa-c03/ec2#savings-plansとリザーブドインスタンス) |
+| 中断してもやり直せる処理 | [スポットインスタンス](/books/aws-saa-c03/ec2#スポットインスタンス) |
+| あまり読まないS3のデータ | [S3ストレージクラスとLifecycle](/books/aws-saa-c03/storage-selection#s3ストレージクラス) |
+| あまり読まないEFSのファイル | [EFSのライフサイクル管理](/books/aws-saa-c03/efs-and-fsx#ストレージクラスとライフサイクル管理) |
+| RDS・Auroraのインスタンス | [リザーブドDBインスタンス、停止、Aurora Serverless](/books/aws-saa-c03/database-selection#rdsとauroraの費用を下げる) |
+| NAT Gatewayを通るS3・DynamoDBへの通信 | [Gateway Endpoint](/books/aws-saa-c03/vpc-network-security#nat-gatewayとvpc-endpoint) |
+| AZをまたぐ通信 | 同じAZの中で通信する構成と、[NAT Gatewayの配置](/books/aws-saa-c03/vpc-network-security#ゾーンnat-gatewayを1つにするかazごとに置くか) |
+| インターネットへの大量の配信 | [CloudFront](/books/aws-saa-c03/network-performance#グローバル配信) |
+
+<QuizLink
+  href="/quiz/aws-basic"
+  title="AWSクイズに挑戦する"
+  description="この章で学んだAWSの知識を、4択クイズでアウトプットして定着させよう"
+/>

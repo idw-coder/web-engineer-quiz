@@ -1,7 +1,7 @@
 ---
 title: '監視と運用 — CloudWatch Metrics・Logs・Logs Insights・EventBridge'
 description: 'Amazon CloudWatch Metrics、CloudWatch Logs、Logs Insights、EventBridge、EventBridge SchedulerでAWSリソースの監視・ログ分析・イベント駆動と定期実行の運用を設計します。'
-order: 29
+order: 26
 ---
 
 Amazon CloudWatchは、AWSリソースの**監視・ログ管理・アラーム・イベント駆動**を担う中心的なサービスです。
@@ -211,14 +211,14 @@ Logs Insightsはクエリごとのアドホック分析に向いています。�
 | ECS / Fargate | CPU・メモリ使用率、実行タスク数、コンテナログ | [ECSとFargate](/books/aws-saa-c03/ecs) |
 | Lambda | Errors、Throttles、Duration、ConcurrentExecutions、関数ログ | [Lambda](/books/aws-saa-c03/lambda) |
 | Auto Scaling | CPU、ALBリクエスト数、SQSのキュー長など | [スケーラビリティと高可用性](/books/aws-saa-c03/scalability-and-ha) |
-| RDS / Aurora | CPU、接続数、空きストレージ、読み書きレイテンシー、レプリカ遅延 | [データベースのコスト最適化](/books/aws-saa-c03/cost-optimized-database) |
+| RDS / Aurora | CPU、接続数、空きストレージ、読み書きレイテンシー、レプリカ遅延 | [データベース選択](/books/aws-saa-c03/database-selection) |
 | DynamoDB | 消費キャパシティ、スロットリング、エラー、レイテンシー | [データベース選択](/books/aws-saa-c03/database-selection) |
 | AWS DMS | ソース・ターゲット側のCDC遅延、タスク状態、検証、ログ | [移行と転送](/books/aws-saa-c03/migration-and-transfer) |
-| VPC / NAT / Transit Gateway | Flow Logs、処理バイト、接続数、パケットドロップ | [ネットワークのコスト最適化](/books/aws-saa-c03/cost-optimized-network-and-checklist) |
+| VPC / NAT / Transit Gateway | Flow Logs、処理バイト、接続数、パケットドロップ | [VPC](/books/aws-saa-c03/vpc-network-security) |
 
 サービス固有メトリクスはAWS公式の[ECSのCloudWatchメトリクス](https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/cloudwatch-metrics.html)、[Lambdaメトリクス](https://docs.aws.amazon.com/ja_jp/lambda/latest/dg/monitoring-metrics-types.html)、[RDSのモニタリング](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/MonitoringOverview.html)、[AWS DMSのモニタリング](https://docs.aws.amazon.com/ja_jp/dms/latest/userguide/CHAP_Monitoring.html)、[VPC Flow Logs](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/flow-logs.html)で確認できます。
 
-CloudWatchは性能と可用性の監視が中心です。費用と使用量はCost Explorer・AWS Budgets、S3の利用傾向はS3 Storage Lensで確認します。費用分析は[コンピューティングのコスト最適化](/books/aws-saa-c03/cost-optimized-compute)、Storage Lensは[ストレージのコスト最適化](/books/aws-saa-c03/cost-optimized-storage)で扱います。
+CloudWatchは性能と可用性の監視が中心です。費用と使用量はCost Explorer・AWS Budgets、S3の利用傾向はS3 Storage Lensで確認します。費用の分析は[Cost ExplorerとAWS Budgets](/books/aws-saa-c03/cost-explorer-and-budgets)で扱います。
 
 ---
 

@@ -47,7 +47,6 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'Route 53 VPC Resolver', chapter: 'route-53', heading: 'Route 53 VPC Resolver' },
         { label: 'CloudFront', chapter: 'network-performance', heading: 'グローバル配信' },
         { label: 'Global Accelerator', chapter: 'network-performance', heading: 'CloudFrontとGlobal Accelerator' },
-        { label: 'ネットワークのコスト', chapter: 'cost-optimized-network-and-checklist' },
       ],
     },
     {
@@ -66,20 +65,18 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'EKS', chapter: 'eks' },
         { label: 'Elastic Beanstalk', chapter: 'elastic-beanstalk' },
         { label: 'AWS Batch', chapter: 'aws-batch' },
-        { label: 'Savings Plans・スポット', chapter: 'cost-optimized-compute', heading: '購入方式の使い分け' },
-        { label: 'コンピューティングのコスト', chapter: 'cost-optimized-compute' },
+        { label: 'Savings Plans・スポット', chapter: 'ec2', heading: '購入方式の使い分け' },
       ],
     },
     {
       label: 'ストレージ',
       items: [
         { label: 'S3', chapter: 'storage-selection' },
-        { label: 'S3ストレージクラス', chapter: 'cost-optimized-storage', heading: 'S3ストレージクラス' },
+        { label: 'S3ストレージクラス', chapter: 'storage-selection', heading: 'S3ストレージクラス' },
         { label: 'EBS', chapter: 'ebs-volumes' },
         { label: 'EFS', chapter: 'efs-and-fsx', heading: 'Amazon EFS — Linux向けのマネージドNFS' },
         { label: 'FSx', chapter: 'efs-and-fsx', heading: 'Amazon FSx — 特定のファイルシステムをマネージドで使う' },
         { label: 'Storage Gateway', chapter: 'storage-gateway' },
-        { label: 'ストレージのコスト', chapter: 'cost-optimized-storage' },
       ],
     },
     {
@@ -91,7 +88,6 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'DynamoDB', chapter: 'database-selection', heading: 'DynamoDB' },
         { label: 'ElastiCache', chapter: 'database-selection', heading: 'キャッシュと分析' },
         { label: 'Redshift', chapter: 'database-selection', heading: 'キャッシュと分析' },
-        { label: 'データベースのコスト', chapter: 'cost-optimized-database' },
       ],
     },
     {
@@ -144,8 +140,8 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'CloudFormation', chapter: 'infrastructure-as-code-and-operations' },
         { label: 'CDK', chapter: 'infrastructure-as-code-and-operations', heading: 'AWS CDKとの違い' },
         { label: 'Systems Manager Automation', chapter: 'infrastructure-as-code-and-operations', heading: 'Systems Manager Automationで運用作業を自動化する' },
-        { label: 'CodeBuild', chapter: 'ci-cd-and-codebuild' },
-        { label: 'Cost Explorer・Budgets', chapter: 'cost-optimized-compute', heading: 'Cost ExplorerとAWS Budgetsで費用を把握する' },
+        { label: 'Cost Explorer・Budgets', chapter: 'cost-explorer-and-budgets' },
+        { label: 'Compute Optimizer', chapter: 'cost-explorer-and-budgets', heading: 'AWS Compute Optimizerでサイズを見直す' },
       ],
     },
     {
@@ -209,12 +205,8 @@ const CHAPTER_NAV_TITLES: Record<string, Record<string, string>> = {
     'route-53': 'Route 53',
     'network-performance': 'CloudFront・Global Accelerator',
     'data-ingestion-and-analytics': 'Kinesis・Glue・Athena',
-    'cost-optimized-storage': 'ストレージのコスト',
-    'cost-optimized-compute': 'コンピューティングのコスト',
-    'cost-optimized-database': 'データベースのコスト',
-    'cost-optimized-network-and-checklist': 'ネットワークのコスト',
     'infrastructure-as-code-and-operations': 'CloudFormation・CDK',
-    'ci-cd-and-codebuild': 'CodeBuild',
+    'cost-explorer-and-budgets': 'Cost Explorer・Budgets',
     'aws-service-link-cheatsheet': 'サービス別リンク集',
   },
 };
