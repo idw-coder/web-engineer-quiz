@@ -121,6 +121,8 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
       items: [
         { label: 'WAF', chapter: 'application-security', heading: 'AWS WAFを使う場面' },
         { label: 'Shield', chapter: 'application-security', heading: 'AWS Shieldを使う場面' },
+        { label: 'Firewall Manager', chapter: 'application-security', heading: 'AWS Firewall Manager' },
+        { label: 'Network Firewall', chapter: 'application-security', heading: 'AWS Network Firewall' },
         { label: 'GuardDuty', chapter: 'application-security', heading: 'GuardDutyとMacieで検知する' },
         { label: 'Macie', chapter: 'application-security', heading: 'GuardDutyとMacieで検知する' },
         { label: 'Cognito', chapter: 'application-security', heading: 'Cognitoを使う場面' },

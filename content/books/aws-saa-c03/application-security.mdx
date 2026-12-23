@@ -1,6 +1,6 @@
 ---
 title: 'アプリケーション保護 — WAF・Shield・Cognito・Secrets Manager'
-description: 'AWS WAF、AWS Shield、Amazon Cognito、Secrets Manager、Systems Manager Parameter Store、ACM、GuardDuty、Macieでアプリケーションを守ります。'
+description: 'AWS WAF、AWS Shield、AWS Firewall Manager、AWS Network Firewall、Amazon Cognito、Secrets Manager、Systems Manager Parameter Store、ACM、GuardDuty、Macieでアプリケーションを守ります。'
 order: 24
 ---
 
@@ -14,6 +14,8 @@ Security GroupとNACLはIPアドレス・ポート・プロトコルで通信を
 | ------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------ |
 | AWS WAF                         | HTTP/HTTPSリクエストをルールで検査し、SQLインジェクションやXSSを防ぐ | Web攻撃、SQL injection、XSS、レート制限、IPブロック    |
 | AWS Shield                      | DDoS対策。Standardは自動、Advancedは追加保護                         | DDoS、可用性、CloudFront、Route 53、Global Accelerator |
+| AWS Firewall Manager            | 組織の複数アカウントへWAFなどの保護をまとめて適用                    | 全アカウント、一元管理、新しいリソースへ自動適用       |
+| AWS Network Firewall            | VPCを出入りする通信やサブネット間の通信を検査して遮断                | VPCの境界、侵入防止、ドメインの許可リスト                |
 | Amazon Cognito                  | Web/Mobileアプリのユーザー認証と一時AWS認証情報の発行                | ユーザー登録、ログイン、SNSログイン、アプリ利用者      |
 | AWS Secrets Manager             | DBパスワードやAPIキーなどのシークレット管理と自動ローテーション      | 認証情報、APIキー、自動ローテーション                  |
 | Systems Manager Parameter Store | 設定値や軽量なシークレット管理                                       | 設定値、環境別パラメータ、低コスト                     |
@@ -109,6 +111,30 @@ Shield Standardは自動で有効です。試験で「DDoSからより高度に�
 | グローバルなWebアプリを総合的に守りたい                      | CloudFront + WAF + Shield  |
 
 CloudFrontを前段に置くと、エッジでトラフィックを受け、オリジンへの直接負荷も減らせます。
+
+---
+
+## Firewall ManagerとNetwork Firewall
+
+| 要件 | 選ぶサービス |
+|---|---|
+| 1つのALBやCloudFrontをSQLインジェクションなどから守りたい | AWS WAF |
+| 組織の全アカウントに同じWAFルールを適用し、新しいリソースにも自動で付けたい | AWS Firewall Manager |
+| VPCを出入りする通信やサブネット間の通信を検査して止めたい | AWS Network Firewall |
+
+### AWS Firewall Manager
+
+**AWS Firewall Manager**は、AWS Organizationsの複数のアカウントとリソースに、保護の設定をまとめて適用するサービスです。あとから追加したアカウントやリソースのうち、ポリシーの対象になるものにも自動で適用します。
+
+管理できるのは、AWS WAF、Shield Advanced、Security Group、NACL、Network Firewall、Route 53 Resolver DNS Firewallなどです。通信を検査するのはこれらのサービスで、Firewall Managerは設定を配る役割です。
+
+使うには、AWS Organizationsの組織ですべての機能を有効にし、Firewall Managerの管理者アカウントを決めます。さらに、管理者アカウントを含む各アカウントの、保護するリソースがあるリージョンで、AWS Configを有効にします。Network FirewallやDNS Firewallのポリシーでは、AWS RAMで組織内の共有も有効にします（[Firewall Managerの前提条件](https://docs.aws.amazon.com/waf/latest/developerguide/fms-prereq.html)）。
+
+### AWS Network Firewall
+
+**AWS Network Firewall**は、VPCを出入りする通信やサブネット間の通信を検査する、ステートフルなマネージドファイアウォールです。侵入の検知と防止もでき、許可したドメインにだけ外向きの通信を通す構成にも使えます。
+
+通常は、ルートテーブルで通信をファイアウォールエンドポイントに向けて検査させます（[AWS Network Firewallとは](https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html)）。
 
 ---
 
