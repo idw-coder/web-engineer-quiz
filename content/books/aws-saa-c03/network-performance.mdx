@@ -38,6 +38,20 @@ CloudFrontはHTTP/HTTPSコンテンツ配信とエッジキャッシュ、Global
 
 </Callout>
 
+### CloudFrontの地理的制限
+
+**地理的制限**は、アクセス元の国によって配信を許可または拒否するCloudFrontの機能です。許可する国のリストか、拒否する国のリストのどちらかを設定します。許可リストにない国や、拒否リストにある国からのリクエストには403を返します。
+
+地理的制限はディストリビューション全体にかかります。国による制限でも、要件によって使う機能が変わります。
+
+| 要件 | 選ぶ機能 |
+|---|---|
+| 配信するコンテンツ全体を国単位で制限する | CloudFrontの地理的制限 |
+| 特定のパスだけを国で制限する、国以外の条件も使う | [AWS WAF](/books/aws-saa-c03/application-security#aws-wafを使う場面)で、地理的一致とURIパスやIPアドレスの条件を組み合わせる |
+| 国や大陸ごとに接続先を変える | [Route 53の位置情報ルーティング](/books/aws-saa-c03/route-53#ルーティングポリシー) |
+
+CloudFrontとAWS WAFの条件は、AWS公式の[コンテンツの地理的配分を制限する](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/georestrictions.html)と[地理的一致ルールステートメント](https://docs.aws.amazon.com/ja_jp/waf/latest/developerguide/waf-rule-statement-type-geo-match.html)で確認できます。
+
 ---
 
 ## ロードバランサーとリソース配置
@@ -213,6 +227,7 @@ flowchart TB
 | 問題文の要件 | 第一候補 | 判断理由 |
 |---|---|---|
 | 静的・動的なHTTPコンテンツをエッジで配信し、オリジン負荷を減らしたい | CloudFront | CDNキャッシュとエッジ配信を使える |
+| 特定の国からのアクセスを拒否したい | CloudFrontの地理的制限 | 国の許可リスト・拒否リストをディストリビューションに設定できる |
 | TCP・UDPアプリケーションへ固定グローバルIPで接続したい | Global Accelerator | Anycast IPからAWSグローバルネットワークへ入れる |
 | DNSで利用者を低遅延なAWSリージョンへ誘導したい | [Route 53のレイテンシールーティング](/books/aws-saa-c03/route-53#ルーティングポリシー) | DNS応答で低遅延なリージョンを選べる |
 | HTTPのパスやホスト名でターゲットを振り分けたい | ALB | レイヤー7のルーティングを使える |

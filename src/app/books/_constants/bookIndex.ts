@@ -46,6 +46,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'Route 53', chapter: 'route-53' },
         { label: 'Route 53 VPC Resolver', chapter: 'route-53', heading: 'Route 53 VPC Resolver' },
         { label: 'CloudFront', chapter: 'network-performance', heading: 'グローバル配信' },
+        { label: 'CloudFrontの地理的制限', chapter: 'network-performance', heading: 'CloudFrontの地理的制限' },
         { label: 'Global Accelerator', chapter: 'network-performance', heading: 'CloudFrontとGlobal Accelerator' },
       ],
     },
