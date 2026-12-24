@@ -58,6 +58,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'EC2', chapter: 'ec2' },
         { label: 'ENI・ENA・EFA', chapter: 'ec2', heading: 'ENI・ENA・EFA' },
         { label: 'Session Manager', chapter: 'ec2', heading: 'Systems Manager Session Managerで接続する' },
+        { label: 'EC2 Instance Connectエンドポイント', chapter: 'ec2', heading: 'EC2 Instance ConnectエンドポイントでSSH・RDP接続する' },
         { label: 'ELB', chapter: 'scalability-and-ha', heading: 'ELBの使い分け' },
         { label: 'Auto Scaling', chapter: 'scalability-and-ha', heading: 'Auto Scaling' },
         { label: 'Lambda', chapter: 'lambda' },

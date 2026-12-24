@@ -171,6 +171,25 @@ EC2上のアプリケーションがS3やDynamoDBを呼ぶとき、アクセス�
 
 ---
 
+## EC2 Instance ConnectエンドポイントでSSH・RDP接続する
+
+**EC2 Instance Connectエンドポイント**は、パブリックIPアドレスのないインスタンスへ、インターネットから踏み台サーバーなしでSSHやRDP接続するためのエンドポイントです。VPCのサブネットに作り、VPCにインターネットゲートウェイがなくても使えます。
+
+誰が接続できるかはIAMポリシーで決め、接続の試行はCloudTrailに記録されます。
+
+| | EC2 Instance Connectエンドポイント | Session Manager |
+|---|---|---|
+| 接続のしかた | SSH・RDP | ブラウザやAWS CLIからSystems Managerを経由する。ポート転送でRDPにもつなげる |
+| インスタンスのインバウンドポート | エンドポイントからのSSH（22）やRDP（3389）を許可する | 開けない |
+| インスタンスに必要なもの | Linuxで自分のキーペアを使うなら、追加のソフトウェアは不要。コンソールからの接続や一時キーを使うなら、EC2 Instance Connectが必要 | SSM Agentと、IAMロールなどの権限 |
+| インスタンスの通信経路 | VPC内でエンドポイントから届くこと。外へのアウトバウンドは不要 | Systems ManagerへのアウトバウンドHTTPSが必要 |
+
+どちらも、踏み台とパブリックIPアドレスは不要です。<Marker>インバウンドポートを開けない要件ならSession Managerを選びます。既存のSSHやRDPのクライアントを使い、ポートをエンドポイントからだけ許可する要件なら、EC2 Instance Connectエンドポイントを選びます。</Marker>
+
+エンドポイントの利用に追加料金はかかりませんが、別のAZのインスタンスへ接続するとAZ間のデータ転送料金がかかります。作れるのは1つのVPCに1つまでです。料金と接続の前提は、AWS公式の[EC2 Instance Connectエンドポイント](https://docs.aws.amazon.com/ja_jp/AWSEC2/latest/UserGuide/connect-with-ec2-instance-connect-endpoint.html)で確認できます。
+
+---
+
 ## ハードウェアを他のアカウントと共有しないテナンシー
 
 EC2は、デフォルトでは**共有テナンシー**のハードウェアで動きます。複数のAWSアカウントのインスタンスが同じ物理サーバーに載る可能性があります。ライセンスやコンプライアンスの要件で物理サーバーを分けたい場合は、次の2つを比べます。
