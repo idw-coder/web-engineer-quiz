@@ -76,6 +76,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
       items: [
         { label: 'S3', chapter: 'storage-selection' },
         { label: 'S3ストレージクラス', chapter: 'storage-selection', heading: 'S3ストレージクラス' },
+        { label: 'S3 Storage Lens', chapter: 'storage-selection', heading: 'S3 Storage Lensで使用状況を分析する' },
         { label: 'EBS', chapter: 'ebs-volumes' },
         { label: 'EFS', chapter: 'efs-and-fsx', heading: 'Amazon EFS — Linux向けのマネージドNFS' },
         { label: 'FSx', chapter: 'efs-and-fsx', heading: 'Amazon FSx — 特定のファイルシステムをマネージドで使う' },

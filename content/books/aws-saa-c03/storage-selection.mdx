@@ -109,8 +109,6 @@ S3はファイルシステムではなくオブジェクトストレージです
 
 最小保存期間より早く削除しても、その期間分の料金がかかります。One Zone-IAは1つのAZにだけ保存するため、そのAZが失われるとデータも失われます。条件はAWS公式の[S3ストレージクラス](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/storage-class-intro.html)で確認できます。
 
-バケット全体の使用量やアクセスの傾向は、[S3 Storage Lens](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/storage_lens.html)で確認できます。
-
 ### S3 Lifecycleの設定例
 
 次の例は、`logs/` プレフィックスの現行オブジェクトを30日後にStandard-IA、90日後にGlacier Flexible Retrievalへ移し、365日後に期限切れにします。非現行バージョンは90日後に削除します。
@@ -197,6 +195,30 @@ S3 Versioningでは、上書きや削除後も非現行バージョンや削除�
 
 </Callout>
 
+
+---
+
+## S3 Storage Lensで使用状況を分析する
+
+**S3 Storage Lens**は、S3の使用量とアクティビティを、組織やアカウント全体で把握する分析機能です。ダッシュボードで、リージョン、ストレージクラス、バケットなどの単位の内訳を見られます。
+
+容量が急に増えているバケットや、不完全なマルチパートアップロードが残っているバケットを見つけ、費用を下げる対象を探せます。
+
+| | 無料のメトリクス | 高度なメトリクス（追加料金） |
+|---|---|---|
+| 見られる内容 | 使用量、不完全なマルチパートアップロード、暗号化やバージョニングの状況など | 左の内容に加えて、リクエスト数などのアクティビティ、バケットごとのLifecycleルール数、プレフィックス単位の集計 |
+| CloudWatchへの発行 | できない | できる |
+| ダッシュボードで見られる期間 | 14日 | 15か月 |
+
+S3 Storage Lensと混同しやすい機能が2つあります。
+
+| 知りたいこと | 使う機能 |
+|---|---|
+| 組織やアカウント全体の使用量と傾向 | S3 Storage Lens |
+| S3 StandardのデータをStandard-IAへ移す時期 | [Storage Class Analysis](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/analytics-storage-class.html) |
+| オブジェクトの一覧と、暗号化やレプリケーションの状態 | [S3 Inventory](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/storage-inventory.html) |
+
+メトリクスの種類はAWS公式の[S3 Storage Lensの基本](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/storage_lens_basics_metrics_recommendations.html)で確認できます。
 
 ---
 
