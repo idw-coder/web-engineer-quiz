@@ -145,6 +145,33 @@ GSIにもテーブルとは別に保存量と読み書きの料金がかかる�
 
 誤って更新・削除したデータに備えるときは、**ポイントインタイムリカバリ**（PITR）を有効にします。復元すると新しいテーブルが作られるため、アプリケーションの接続先を切り替えます（[DynamoDBのバックアップと復元](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/Backup-and-Restore.html)）。
 
+### DynamoDB Streamsで項目の変更を記録する
+
+**DynamoDB Streams**は、テーブルの項目の追加・更新・削除を記録し、24時間保持する機能です。同じ項目への変更は、起きた順にストリームに記録されます。記録する内容は、キーのみ、変更後の項目、変更前の項目、変更前と変更後の両方から選びます。
+
+項目の変更をきっかけに通知や集計をするときは、Lambdaのイベントソースマッピングでストリームを読み取ります。Lambdaは同じレコードを複数回処理することがあるため、関数は[冪等](/books/aws-saa-c03/lambda)にします。
+
+DynamoDBの変更は、Kinesis Data Streamsにも送れます。
+
+| | DynamoDB Streams | Kinesis Data Streams |
+|---|---|---|
+| 保持期間 | 24時間 | 最長1年 |
+| 1シャードを同時に読めるコンシューマー数 | 2まで | 5まで（拡張ファンアウトなら20まで） |
+| ストリーム内のレコードの重複 | なし | まれにある |
+| 向く要件 | 24時間以内の変更をLambdaで処理する | 24時間より長く保持する、同時に読む処理が多い、Data Firehoseへ渡す |
+
+比較の詳細はAWS公式の[DynamoDBの変更データキャプチャ](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/streamsmain.html)にあります。
+
+### TTLで期限切れの項目を削除する
+
+**TTL**は、期限を過ぎた項目を自動で削除する機能です。テーブルでTTLを有効にし、期限をUnixエポック時刻（秒）の数値で項目に持たせます。
+
+削除されるのは、通常は期限から数日以内です。それまでは読み取り結果に出るため、不要ならフィルター式で除きます。
+
+TTLによる削除は書き込み容量を消費しません。ただし、Global Tablesでは、レプリカへ削除を複製するときに各リージョンで消費します（[DynamoDBのTTL](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/TTL.html)）。
+
+DynamoDB Streamsで変更前の項目を記録しておくと、TTLで削除された項目をLambdaでS3などへ保管できます。
+
 ### Global Tablesで複数リージョンへ配置する
 
 DynamoDB Global Tablesは、選択したリージョンにテーブルのレプリカを作成するマルチリージョン機能です。複数リージョンのアプリケーションが近いレプリカを利用する構成や、リージョン障害時に別リージョンで処理を継続する構成に使えます。

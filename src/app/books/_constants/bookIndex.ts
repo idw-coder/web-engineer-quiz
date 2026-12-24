@@ -89,6 +89,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'Aurora Serverless', chapter: 'database-selection', heading: 'Aurora Serverless' },
         { label: 'RDS Proxy', chapter: 'database-selection', heading: 'RDS Proxyで接続を共有する' },
         { label: 'DynamoDB', chapter: 'database-selection', heading: 'DynamoDB' },
+        { label: 'DynamoDB Streams', chapter: 'database-selection', heading: 'DynamoDB Streamsで項目の変更を記録する' },
         { label: 'ElastiCache', chapter: 'database-selection', heading: 'キャッシュと分析' },
         { label: 'Redshift', chapter: 'database-selection', heading: 'キャッシュと分析' },
       ],
