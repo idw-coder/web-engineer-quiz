@@ -24,6 +24,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
       items: [
         { label: 'IAM', chapter: 'iam-and-least-privilege' },
         { label: 'IAMポリシー', chapter: 'iam-policy-types-and-evaluation' },
+        { label: 'STS', chapter: 'iam-and-least-privilege', heading: 'AWS STSで一時認証情報を発行する' },
         { label: 'IAM Access Analyzer', chapter: 'iam-and-least-privilege', heading: 'IAM Access Analyzerで外部アクセスと未使用の権限を見つける' },
         { label: 'Organizations・SCP', chapter: 'multi-account-and-federation', heading: 'OrganizationsとSCP' },
         { label: 'Control Tower', chapter: 'multi-account-and-federation', heading: 'AWS Control Towerでマルチアカウント環境を構築する' },

@@ -144,6 +144,27 @@ Lambda実行ロールやECSタスクロールは、ワークロードのコー�
 
 ---
 
+## AWS STSで一時認証情報を発行する
+
+AWS STSが発行する一時認証情報は、アクセスキーID、シークレットアクセスキー、セッショントークンの3つで構成されます。期限が切れると使えなくなります。
+
+一時認証情報を取得するAPIは、呼び出す人やアプリケーションの認証方法で選びます。
+
+| 状況 | 使うAPI | 有効期限の既定値 | 有効期限の最長 |
+|---|---|---|---|
+| IAMユーザーや別のロールがロールを引き受ける（別アカウントのロールも含む） | `AssumeRole` | 1時間 | ロールの最大セッション時間（1〜12時間で設定） |
+| 社内のIDプロバイダーでSAML認証した人がロールを引き受ける | `AssumeRoleWithSAML` | 1時間 | 同上 |
+| OIDCのIDプロバイダーで認証した人やアプリケーションがロールを引き受ける | `AssumeRoleWithWebIdentity` | 1時間 | 同上 |
+| IAMユーザーが、ロールを引き受けずに一時認証情報を取得する | `GetSessionToken` | 12時間 | 36時間 |
+
+`GetSessionToken` は、MFAを必須にした操作をAWS CLIやAPIから呼ぶときに、MFAコードを付けて使います。取得した認証情報の権限は元のIAMユーザーと同じですが、MFAコードを付けずに取得した場合はIAMのAPIを呼べません。
+
+ロールで得た一時認証情報を使って別のロールを引き受けることを、ロールの連鎖と呼びます。連鎖させたセッションは、ロールの最大セッション時間の設定にかかわらず最長1時間です。
+
+`AssumeRole` をAWS CLIから呼ぶ方法は[AWS CLIでロールを引き受ける](/books/aws-saa-c03/multi-account-and-federation#aws-cliでロールを引き受ける)で扱います。APIごとの制限は、AWS公式の[AWS STS認証情報の比較](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_credentials_sts-comparison.html)にあります。
+
+---
+
 ## 最小権限の考え方
 
 最小権限とは、「必要な操作だけを、必要なリソースにだけ許可する」ことです。
@@ -263,8 +284,6 @@ flowchart TB
 | 一時的な認証情報を発行したい | AWS STSを使う |
 
 アクセスキーをアプリケーションに埋め込む構成は避けます。漏洩時の影響が大きく、ローテーションも難しくなるためです。
-
-AWS公式の[IAMの一時的な認証情報](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_credentials_temp.html)は、一時認証情報が有効期限付きで、IDフェデレーション、委任、クロスアカウントアクセス、IAMロールで使われることを説明しています。
 
 ---
 
