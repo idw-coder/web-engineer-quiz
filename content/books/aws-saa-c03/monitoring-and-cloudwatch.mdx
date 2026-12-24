@@ -220,6 +220,28 @@ Logs Insightsはクエリごとのアドホック分析に向いています。�
 
 CloudWatchは性能と可用性の監視が中心です。費用と使用量はCost Explorer・AWS Budgets、S3の利用傾向はS3 Storage Lensで確認します。費用の分析は[Cost ExplorerとAWS Budgets](/books/aws-saa-c03/cost-explorer-and-budgets)で扱います。
 
+### Container Insightsでコンテナを監視する
+
+**CloudWatch Container Insights**は、ECSやEKSなどで動くコンテナのメトリクスとログを集める機能です。CPU、メモリ、ディスク、ネットワークなどの使用状況を、ECSではクラスター、サービス、タスク、EKSではクラスター、ノード、Pod、サービスの単位で確認できます。集めたメトリクスにはCloudWatch Alarmsを設定できます。
+
+ECSの標準メトリクスとの違いは次のとおりです。
+
+| | ECSの標準メトリクス | Container Insights |
+|---|---|---|
+| 見られる単位 | クラスター、サービス | 左の単位に加えてタスク。オブザーバビリティ強化版ではコンテナも見られる |
+| 料金 | 無料 | 追加料金がかかる |
+
+有効にする方法はサービスごとに異なります。
+
+- **ECS**: 既存のクラスターはクラスターの設定で有効にする。アカウント設定で有効にすると、以後に作るクラスターへ適用される。AWSはオブザーバビリティ強化版を推奨している
+- **EKS**: CloudWatch Observabilityアドオン、または同じ構成のHelmチャートをクラスターに入れる
+
+ECSでContainer Insightsが集めるログは、メトリクスの元になる性能データです。アプリケーションのログは、[awslogs](/books/aws-saa-c03/ecs#ログはawslogsでcloudwatch-logsへ送る)などで別に送ります。EKSのアドオンは、既定でコンテナのログも集めます。
+
+名前の似たCloudWatch Logs Insightsは、CloudWatch Logsのログをクエリで検索する機能です。
+
+設定の詳細はAWS公式の[Container Insights](https://docs.aws.amazon.com/ja_jp/AmazonCloudWatch/latest/monitoring/ContainerInsights.html)と[ECSでのContainer Insights](https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/cloudwatch-container-insights.html)にあります。
+
 ---
 
 ## CloudTrailとAWS Configで変更を追跡する
@@ -647,6 +669,7 @@ flowchart TB
 | 問題文の要件 | 選択の起点 | 判断理由 |
 |---|---|---|
 | EC2のメモリやディスク使用率を監視したい | CloudWatch Agent + カスタムメトリクス | EC2の標準メトリクスには含まれない |
+| ECSのタスクやEKSのPodの単位でメトリクスを見たい | CloudWatch Container Insights | ECSの標準メトリクスはクラスターとサービスの単位まで。EKSのPodやノードのメトリクスも集められる |
 | しきい値超過を通知したい | CloudWatch Alarm + SNS | メトリクスを評価し、状態変化で通知できる |
 | メトリクスを使って台数を増減したい | CloudWatch Alarm / ターゲット追跡 + Auto Scaling | 負荷指標をスケーリングへ使える |
 | 複数ログからエラーを一時的に調査したい | CloudWatch Logs Insights | ログを対話的に検索・集計できる |

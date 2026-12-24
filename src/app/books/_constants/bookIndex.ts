@@ -140,6 +140,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
       items: [
         { label: 'CloudWatch', chapter: 'monitoring-and-cloudwatch' },
         { label: 'CloudWatch Logs', chapter: 'monitoring-and-cloudwatch', heading: 'CloudWatch Logs' },
+        { label: 'Container Insights', chapter: 'monitoring-and-cloudwatch', heading: 'Container Insightsでコンテナを監視する' },
         { label: 'CloudTrail', chapter: 'monitoring-and-cloudwatch', heading: 'CloudTrailとAWS Configで変更を追跡する' },
         { label: 'AWS Config', chapter: 'monitoring-and-cloudwatch', heading: 'CloudTrailとAWS Configで変更を追跡する' },
         { label: 'X-Ray', chapter: 'monitoring-and-cloudwatch', heading: 'AWS X-Rayで分散トレーシングする' },
