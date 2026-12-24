@@ -98,6 +98,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
       label: 'アプリケーション統合',
       items: [
         { label: 'SQS', chapter: 'decoupled-architecture', heading: 'SQSの標準キューとFIFOキュー' },
+        { label: 'SQSの可視性タイムアウト', chapter: 'decoupled-architecture', heading: 'SQSの可視性タイムアウトを決める' },
         { label: 'SNS', chapter: 'decoupled-architecture', heading: '「1対1でためる」ならSQS、「1対多で配る」ならSNS' },
         { label: 'EventBridge', chapter: 'monitoring-and-cloudwatch', heading: 'Amazon EventBridge' },
         { label: 'EventBridge Scheduler', chapter: 'monitoring-and-cloudwatch', heading: 'EventBridge Scheduler' },
