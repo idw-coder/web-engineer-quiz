@@ -154,6 +154,16 @@ S3データレイクの設計は[S3とストレージの大分類](/books/aws-sa
 
 Amazon EMRは、Apache Spark、Apache Hadoopなどの分散データ処理フレームワークをAWS上で実行するサービスです。大規模なETL、機械学習の前処理、ログ処理など、複数ノードで並列処理する要件に使います。
 
+Apache Hadoopは、大量のデータを複数のサーバーに分けて保存し、並列に処理するオープンソースのフレームワークです。主に次の3つで構成されます。
+
+| 構成要素 | 役割 |
+|---------|------|
+| HDFS（Hadoop Distributed File System） | データを複数のサーバーに分散して保存するファイルシステム |
+| YARN（Yet Another Resource Negotiator） | ジョブのスケジューリングと、クラスターのリソース割り当てを管理する |
+| MapReduce | YARN上で大量のデータを並列に処理する |
+
+EMRのHDFSに置いたデータは、クラスターを終了すると消えます。残すデータはS3に保存します。詳細はAWS公式の[EMRのファイルシステム](https://docs.aws.amazon.com/ja_jp/emr/latest/ManagementGuide/emr-plan-file-systems.html)で確認できます。
+
 単発のSQLでS3を分析するならAthena、分散処理フレームワークと処理ステップを細かく制御するならEMRを検討します。役割と実行方式はAWS公式の[Amazon EMRとは](https://docs.aws.amazon.com/ja_jp/emr/latest/ManagementGuide/emr-what-is-emr.html)で確認できます。
 
 ### QuickSightで可視化する
