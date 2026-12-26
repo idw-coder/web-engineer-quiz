@@ -4,30 +4,87 @@ description: 'VPC、Public Subnet、Private Subnet、Route Table、Internet Gate
 order: 5
 ---
 
-AWS上の多くのシステムは **VPC**（Virtual Private Cloud）の中に構築します。
+## Amazon VPC
 
-WAF、Shield、Cognito、Secrets Managerは[アプリケーションセキュリティ](/books/aws-saa-c03/application-security)で扱います。
+**Amazon VPC**（Virtual Private Cloud）は、AWSの中に自分専用の仮想ネットワークを作るサービスです。ほかの利用者のネットワークとは論理的に分離されます。
+
+VPCは**リージョン**（東京など、AWSがデータセンターを置く地域）を選んで作り、使うIPアドレスの範囲を**CIDR**で決めます。たとえば `10.0.0.0/16` なら、65,536個のIPv4アドレスを使えます。指定できる大きさは `/16` から `/28` までです。
+
+VPCは1つのリージョンに複数作れます。それぞれのVPCは、リージョン内のすべての**AZ**（Availability Zone。1つ以上のデータセンターからなり、ほかのAZと分離された区画）にまたがります。VPCどうしは独立していて、[VPCピアリング](#vpc-peering)などで接続しない限り、プライベートIPアドレスでは通信できません。
+
+<Figure
+  src="/images/aws-saa-c03-vpc-region-az.drawio.svg"
+  alt="1つのリージョンの中にある2つのVPCが、それぞれ2つのAZにまたがり、サブネットはAZごとに分かれている図"
+  caption="VPCはリージョン内のAZにまたがり、サブネットは1つのAZの中に作る（AZは2つだけ表示）"
+  width={662}
+  height={452}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+リソースの置き場所と、通信の送り先は、次の3つで決めます。
+
+| 構成要素 | 役割 |
+|---|---|
+| サブネット | VPCのIPアドレスの範囲を分けたもの。1つのAZの中に作り、EC2などを配置する |
+| ルートテーブル | サブネットから出る通信の送り先を決める。同じVPC内へのルートは最初から入っている |
+| Internet Gateway | VPCに接続し、インターネットとの通信を可能にする |
+
+各リージョンには、サブネットとInternet Gatewayを設定済みの**デフォルトVPC**が用意されています。VPCの構成は、AWS公式の[Amazon VPCの仕組み](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/how-it-works.html)と[VPCのCIDRブロック](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-cidr-blocks.html)で確認できます。
+
+---
+
+## VPCの中に作るサービスと、VPCの外にあるサービス
+
+AWSのすべてのサービスをVPCの中に作るわけではありません。EC2やRDSは、VPCのサブネットを指定して作ります。S3やDynamoDBはVPCの外にあり、バケットやテーブルを作るときにサブネットを指定しません。
+
+<Figure
+  src="/images/aws-saa-c03-vpc-inside-outside.drawio.svg"
+  alt="VPCの中のEC2が、同じVPCのRDSにはプライベートIPで、VPCの外にあるS3とDynamoDBにはVPCの境界を越えて接続する図"
+  caption="RDSへの通信はVPCの中で完結し、S3やDynamoDBへの通信はVPCの外へ出る"
+  width={662}
+  height={402}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+| | VPCの中に作る | VPCの外にある |
+|---|---|---|
+| 例 | EC2、ALB、RDS、ElastiCacheのノードベースのクラスター | S3、DynamoDB、SQS、SNS、CloudFront、IAM |
+| 同じVPCのEC2からの接続 | RDSなら、エンドポイントのDNS名で接続し、VPC内のプライベートIPアドレスへ届く | サービスのエンドポイントへ、VPCの外に出る経路かVPC Endpointを使って接続する |
+| サービス側のアクセス制御 | リソースに付けたSecurity Groupで、受け付ける通信を絞る | IAMポリシーや、S3のバケットポリシーなどで、実行できる操作を絞る |
+
+<Marker>Internet Gatewayへの直接のルートがないPrivate Subnetでは、EC2からS3やDynamoDBを使うために、[NAT Gateway](#nat-gateway)か[VPC Endpoint](#vpc-endpoint)への経路が必要です。</Marker>同じVPCのRDSへは、どちらも使わずに接続できます。どちらの場合も、EC2側のSecurity Groupで、接続先への通信を許可しておきます。
+
+Lambda関数は、Lambdaが管理するVPCの中で動きます。自分のVPCにあるRDSなどへ接続するときは、[関数を自分のVPCに接続](/books/aws-saa-c03/lambda#vpcに接続したときの通信経路)します。
+
+接続のしかたは、AWS公式の[VPC内のDBインスタンスの使用](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/USER_VPC.WorkingWithRDSInstanceinaVPC.html)と[ゲートウェイエンドポイント](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/gateway-endpoints.html)で確認できます。
 
 ---
 
 ## Public SubnetとPrivate Subnet
 
+サブネットは、VPCの外へ向かうルートの違いで次のように呼び分けます。
+
 | サブネット | 特徴 | 置くもの |
 |---|---|---|
-| Public Subnet | Internet Gatewayへのルートを持つ | ALB、ゾーンNAT Gateway、踏み台（Bastion）を置く場合はそのサーバー |
-| Private Subnet | 直接インターネットから到達できない | EC2、ECS Task、RDS、ElastiCache |
+| Public Subnet | Internet Gatewayへの直接のルートを持つ | ALB、ゾーンNAT Gateway、踏み台（Bastion）を置く場合はそのサーバー |
+| Private Subnet | Internet Gatewayへの直接のルートを持たない | EC2、ECS Task、RDS、ElastiCache |
 | Isolated Subnet | VPC外へのルートを持たない | 外部通信が不要なデータストアや内部処理 |
 
 Webアプリケーションでは、ALBをPublic Subnetに置き、アプリケーションサーバーやDBはPrivate Subnetに置く構成が基本です。
 
-<MermaidDiagram chart={`
-flowchart TB
-    U["User"] --> ALB["ALB<br/>Public Subnet"]
-    ALB --> APP["EC2 / ECS<br/>Private Subnet"]
-    APP --> DB["RDS / ElastiCache<br/>Private Subnet"]
-    APP --> NAT["Zonal NAT Gateway<br/>Public Subnet"]
-    NAT --> NET["Internet"]
-`} />
+<Figure
+  src="/images/aws-saa-c03-vpc-subnets.drawio.svg"
+  alt="利用者のリクエストがInternet GatewayからPublic SubnetのALBを通ってPrivate SubnetのEC2へ届き、EC2がRDSへ接続する図。EC2からインターネットへの通信はPublic SubnetのNAT Gatewayを通る"
+  caption="インターネットからの入口はALB、EC2からインターネットへの出口はNAT Gateway（1つのAZだけを表示）"
+  width={662}
+  height={722}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+Private SubnetのEC2からインターネットへ出る通信は、[NAT Gateway](#nat-gateway)を通します。
 
 サブネットがPublicかPrivateかは名前ではなく、関連付けた**ルートテーブル**で決まります。Internet Gatewayへの直接ルートがあればPublic Subnet、直接ルートがなければPrivate Subnetです。サブネット内のEC2へパブリックIPv4アドレスを付けるだけでは、Internet Gatewayへのルートがなければインターネットと通信できません。
 
@@ -37,7 +94,7 @@ flowchart TB
 
 ## Security Group
 
-Security Groupは、EC2、ALB、RDSなどのENIに適用するステートフルな仮想ファイアウォールです。許可ルールだけを持ち、許可した通信への応答は、反対方向のルールに関係なく通過できます。送信元や送信先にはCIDRだけでなく、同じVPCや接続されたVPCのSecurity Groupを指定できる場合があります。
+Security Groupは、EC2、ALB、RDSなどのENI（VPC内の仮想ネットワークインターフェイス）に適用するステートフルな仮想ファイアウォールです。許可ルールだけを持ち、許可した通信への応答は、反対方向のルールに関係なく通過できます。送信元や送信先にはCIDRだけでなく、同じVPCや接続されたVPCのSecurity Groupを指定できる場合があります。
 
 たとえば、次のようにSecurity Group同士の関係で許可すると、アプリケーションサーバーのIPアドレスが変わってもDB側のルールを書き換えずに済みます。
 
@@ -84,7 +141,19 @@ NACLはステートレスです。インバウンドを許可しても、戻り�
 
 ## NAT Gateway
 
-Private SubnetのEC2やECS Taskが外部APIやパッケージレジストリへアクセスするには、NAT Gatewayを経由させます。NAT Gatewayには、1つのAvailability Zoneで動くゾーンNAT Gatewayと、ワークロードのあるAvailability Zoneへ自動で広がるリージョナルNAT Gatewayがあります。インターネットへ接続するゾーンNAT GatewayはPublic Subnetに置いてElastic IPを関連付けますが、リージョナルNAT GatewayはPublic Subnetを作らずに使えます（[リージョナルNAT Gateway](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/nat-gateways-regional.html)）。NAT Gatewayを使うとPrivate Subnetから外向きの接続を開始できますが、インターネット側から未承諾の接続を開始することはできません（[NAT Gateway](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-nat-gateway.html)）。
+Private SubnetのEC2やECS Taskが外部APIやパッケージレジストリへアクセスするには、NAT Gatewayを経由させます。NAT Gatewayは、送信元のプライベートIPアドレスを変換し、VPCの外へ通信を送ります。
+
+<Figure
+  src="/images/aws-saa-c03-nat-gateway.drawio.svg"
+  alt="Private SubnetのEC2からの通信が、Public SubnetのNAT GatewayとInternet Gatewayを通ってインターネットへ出る図。インターネット側から開始する接続は通らない"
+  caption="Private SubnetのEC2は、NAT GatewayとInternet Gatewayを通ってインターネットへ接続する（ゾーンNAT Gatewayの場合）"
+  width={662}
+  height={332}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+NAT Gatewayには、1つのAZで動くゾーンNAT Gatewayと、ワークロードのあるAZへ自動で広がるリージョナルNAT Gatewayがあります。インターネットへ接続するゾーンNAT GatewayはPublic Subnetに置いてElastic IP（固定のパブリックIPv4アドレス）を関連付けますが、リージョナルNAT GatewayはPublic Subnetを作らずに使えます（[リージョナルNAT Gateway](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/nat-gateways-regional.html)）。NAT Gatewayを使うとPrivate Subnetから外向きの接続を開始できますが、インターネット側から未承諾の接続を開始することはできません（[NAT Gateway](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-nat-gateway.html)）。
 
 NAT Gatewayには時間料金とデータ処理料金があるため、AWSサービス宛ての通信までNAT Gatewayへ集約すると費用が増える場合があります。料金は変わるため、設計時に[NAT Gatewayの料金](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/nat-gateway-pricing.html)を確認します。
 
@@ -137,6 +206,8 @@ Gateway Endpointに追加料金はかかりません。Interface Endpointは、�
 Private SubnetからS3へアクセスするだけなら、Gateway Endpointを使うと、S3宛ての通信をNAT Gatewayから分離できます。外部のパッケージ配布サイトや公開APIへの通信にはVPC Endpointを使えないため、NAT Gatewayなどのインターネット向け経路が必要です。
 
 ---
+
+<a id="vpc-peering"></a>
 
 ## VPCピアリング
 
@@ -217,13 +288,23 @@ PrivateLinkの利用者は、インターネットゲートウェイ、NATデバ
 
 <Figure
   src="/images/aws-saa-c03-direct-connect.drawio.svg"
-  alt="オンプレミスのルーターからDirect Connectロケーションを経由してVPCの仮想プライベートゲートウェイにつなぐ図"
-  caption="Direct Connectはインターネットを通らない。通信は標準では暗号化されない"
+  alt="オンプレミスのルーターからDirect Connectロケーションを経由し、プライベート接続で仮想プライベートゲートウェイからVPC内のEC2へ、パブリック接続でVPCの外のS3とDynamoDBへつなぐ図"
+  caption="VPCの中へはプライベート接続、S3やDynamoDBへはパブリック接続を使う"
   width={662}
-  height={352}
+  height={422}
   maxWidth="662px"
   maxHeight="none"
 />
+
+接続先に合わせて、Direct Connectの接続に**仮想インターフェイス**（VIF）を作ります。
+
+| 種類 | 接続先 |
+|---|---|
+| プライベート仮想インターフェイス | VPC内のリソース。プライベートIPアドレスを使い、仮想プライベートゲートウェイなどを経由する |
+| パブリック仮想インターフェイス | S3やDynamoDBなど、AWSのパブリックサービス。パブリックIPアドレスを使う |
+| トランジット仮想インターフェイス | Direct Connect Gatewayに関連付けたTransit Gateway |
+
+種類ごとの条件は、AWS公式の[Direct Connectの仮想インターフェイス](https://docs.aws.amazon.com/ja_jp/directconnect/latest/UserGuide/WorkingWithVirtualInterfaces.html)で確認できます。
 
 重要な接続を1本のDirect Connectだけに依存させず、複数のロケーションやデバイスで冗長化します。AWS公式の[Direct Connect Resiliency Toolkit](https://docs.aws.amazon.com/ja_jp/directconnect/latest/UserGuide/resiliency_toolkit.html)では、求める回復性に応じた複数接続のモデルを確認できます。
 

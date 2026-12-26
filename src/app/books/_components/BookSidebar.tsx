@@ -168,19 +168,22 @@ function useActiveIndexItem(index: IndexGroup[] | undefined, chapterSlug: string
     const ids = new Set(
       index?.flatMap((g) => g.items).flatMap((i) => (i.chapterSlug === chapterSlug && i.headingId ? [i.headingId] : [])),
     );
-    // 目次に無い見出しへ進んだら、手前の項目を光らせたままにする
+    const headings = [...ids].flatMap((id) => document.getElementById(id) ?? []);
+    // 画面の上から30%の線を最後に通り過ぎた見出しを選ぶ。上へ戻ったときは手前の見出しに戻し、
+    // 最初の見出しより上では null にする
     const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setHeadingId(entry.target.id);
+      () => {
+        const line = window.innerHeight * 0.3;
+        let current: { id: string; top: number } | null = null;
+        for (const el of headings) {
+          const { top } = el.getBoundingClientRect();
+          if (top <= line && (!current || top > current.top)) current = { id: el.id, top };
         }
+        setHeadingId(current?.id ?? null);
       },
-      { rootMargin: '-80px 0px -70% 0px' },
+      { rootMargin: '0px 0px -70% 0px' },
     );
-    ids.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
+    headings.forEach((el) => observer.observe(el));
     return () => {
       observer.disconnect();
       setHeadingId(null);
@@ -189,7 +192,7 @@ function useActiveIndexItem(index: IndexGroup[] | undefined, chapterSlug: string
 
   const items = index?.flatMap((g) => g.items).filter((i) => i.chapterSlug === chapterSlug) ?? [];
   const active =
-    clicked && items.includes(clicked) && (headingId === null || clicked.headingId === headingId)
+    clicked && items.includes(clicked) && clicked.headingId === (headingId ?? undefined)
       ? clicked
       : (items.find((i) => i.headingId === (headingId ?? undefined)) ?? items[0]);
   return { active, setClicked };

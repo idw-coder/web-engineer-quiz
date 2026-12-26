@@ -36,7 +36,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
     {
       label: 'ネットワーク',
       items: [
-        { label: 'VPC', chapter: 'vpc-network-security' },
+        { label: 'VPC', chapter: 'vpc-network-security', heading: 'Amazon VPC' },
         { label: 'Security Group', chapter: 'vpc-network-security', heading: 'Security Group' },
         { label: 'NACL', chapter: 'vpc-network-security', heading: 'Network ACL（NACL）' },
         { label: 'NAT Gateway', chapter: 'vpc-network-security', heading: 'NAT Gateway' },
@@ -61,7 +61,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'ENI・ENA・EFA', chapter: 'ec2', heading: 'ENI・ENA・EFA' },
         { label: 'Session Manager', chapter: 'ec2', heading: 'Systems Manager Session Managerで接続する' },
         { label: 'EC2 Instance Connectエンドポイント', chapter: 'ec2', heading: 'EC2 Instance ConnectエンドポイントでSSH・RDP接続する' },
-        { label: 'ELB', chapter: 'scalability-and-ha', heading: 'ELBの使い分け' },
+        { label: 'ELB', chapter: 'scalability-and-ha', heading: 'Elastic Load Balancing（ELB）' },
         { label: 'Auto Scaling', chapter: 'scalability-and-ha', heading: 'Auto Scaling' },
         { label: 'Lambda', chapter: 'lambda' },
         { label: 'Lambda SnapStart', chapter: 'lambda', heading: 'Lambda SnapStart' },

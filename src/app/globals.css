@@ -399,6 +399,11 @@
   line-height: 1.3;
 }
 
+/* Mermaidは文字間隔0で枠の幅を測るため、.proseの文字間隔を継承すると文字が切れる */
+.mermaid-diagram {
+  letter-spacing: normal;
+}
+
 .mermaid-diagram svg {
   display: block;
   height: auto;
