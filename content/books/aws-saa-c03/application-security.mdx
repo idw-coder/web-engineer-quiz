@@ -287,20 +287,49 @@ CloudFrontに関連付けるACM証明書は、米国東部（バージニア北�
 
 ---
 
-## GuardDutyとMacieで検知する
+## Amazon GuardDutyで脅威を検知する
 
-WAFやShieldは入口で攻撃を減らすサービスです。一方で、GuardDutyやMacieは「すでに起きているかもしれない問題」を検知するサービスです。
+Amazon GuardDutyは、AWS環境のログを継続して分析し、攻撃や不正利用の疑いがある動きを検知するサービスです。侵害された認証情報の利用、不審なAPI呼び出し、暗号資産のマイニング、マルウェアなどを検出します。
 
-| サービス     | 何を検知するか                                                 | 代表例                                                                                         |
-| ------------ | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| GuardDuty    | AWSアカウントやワークロード上の脅威                            | 侵害された認証情報、不審なAPI、暗号資産マイニング、マルウェア、S3/RDS/EKS/ECS/Lambda関連の脅威 |
-| Macie        | S3内の機密データ                                               | 個人情報、認証情報、PII、機密データの分類                                                      |
-| Security Hub | 複数サービスの検出結果を集約（セキュリティ標準の評価はSecurity Hub CSPM） | GuardDuty、Macie、Inspectorなどの集約                                                          |
-| Detective    | 検出結果の調査と原因分析                                       | 関連するAPI、IP、ユーザー、リソースの関係分析                                                  |
+GuardDutyを有効にすると、次のログの分析が始まります。GuardDutyのために、これらのログを自分で有効にする必要はありません。
 
-### Security Hubで検出結果を集約する
+| 分析するログ | 見つけるものの例 |
+|---|---|
+| CloudTrailの管理イベント | 普段と違うAPI呼び出し |
+| VPCフローログ | 悪意のあるIPアドレスとの通信 |
+| Route 53 ResolverのDNSクエリログ | 悪意のあるドメインへの問い合わせ（AWSのDNSリゾルバーを使っている場合） |
 
-GuardDuty、Macie、Inspector（脆弱性の検出）などの検出結果を、複数のアカウントとリージョンからまとめて確認できます。セキュリティ標準に照らした評価は、Security Hub CSPMが担当します。
+S3、EKS、RDS、Lambdaなどの脅威は、対象ごとの「保護プラン」という追加機能で調べます。GuardDutyを初めて有効にすると、Runtime Monitoring以外の主な保護プランも有効になります。
+
+<Marker>GuardDutyは脅威を検知しますが、通信の遮断などの対応は自動では行いません。</Marker>
+
+対応を自動化するには、検出結果をEventBridgeで受け取り、SNSでの通知やLambdaの処理につなげます。
+
+詳細はAWS公式の[GuardDutyとは](https://docs.aws.amazon.com/ja_jp/guardduty/latest/ug/what-is-guardduty.html)と[基本データソース](https://docs.aws.amazon.com/ja_jp/guardduty/latest/ug/guardduty_data-sources.html)で確認できます。
+
+---
+
+## Amazon Macieで機密データを検出する
+
+Amazon Macieは、S3に保存されたオブジェクトを調べ、個人情報や認証情報などの機密データを見つけるサービスです。機械学習とパターンマッチングを使います。
+
+| 機能 | できること |
+|---|---|
+| 機密データの自動検出 | S3バケットを継続して評価し、抽出した一部のオブジェクトから、機密データがありそうな場所を把握する |
+| 機密データ検出ジョブ | 指定したバケットを、1回だけ、または定期的に詳しく調べる |
+| バケットの監視 | バケットが公開されたり、デフォルトの暗号化がSSE-S3に戻されたりしたときに検出する |
+
+社員番号のような独自の形式は、カスタムデータ識別子として正規表現で登録し、ジョブや自動検出の設定で指定すると検出できます。
+
+<Marker>「S3に個人情報が保存されていないか調べたい」という要件なら、Macieです。</Marker>
+
+詳細はAWS公式の[Macieとは](https://docs.aws.amazon.com/ja_jp/macie/latest/user/what-is-macie.html)と[機密データの検出](https://docs.aws.amazon.com/ja_jp/macie/latest/user/data-classification.html)で確認できます。
+
+---
+
+## Security Hubで検出結果を集約する
+
+Security Hubでは、GuardDuty、Macie、Inspector（脆弱性の検出）などの検出結果を、複数のアカウントとリージョンからまとめて確認できます。セキュリティ標準に照らした評価は、Security Hub CSPMが担当します。
 
 | サービス | 役割 |
 | --- | --- |
@@ -310,6 +339,18 @@ GuardDuty、Macie、Inspector（脆弱性の検出）などの検出結果を、
 <Marker>セキュリティ標準への準拠を評価し、検出結果も1か所に集めたいなら、Security Hub CSPMです。</Marker>
 
 AWSのセキュリティ標準の評価には、主にAWS Configのルールを使います。Security Hub CSPMだけを使う場合は、AWS Configを自分で有効にします。検出結果はEventBridgeへ送られるため、SNSでの通知やLambdaでの自動対応につなげられます。詳細はAWS公式の[Security Hub CSPMとは](https://docs.aws.amazon.com/ja_jp/securityhub/latest/userguide/what-is-securityhub.html)と[Security Hubとは](https://docs.aws.amazon.com/ja_jp/securityhub/latest/userguide/what-is-securityhub-v2.html)で確認できます。
+
+---
+
+## 検知と調査のサービスを使い分ける
+
+| 確認したいこと | サービス |
+|---|---|
+| 不審なAPI呼び出しや通信など、攻撃の疑いがないか | GuardDuty |
+| S3に機密データがないか | Macie |
+| EC2、コンテナイメージ、Lambda関数にソフトウェアの脆弱性がないか | Inspector |
+| 検出結果の原因や影響範囲を調べたい | Detective |
+| 各サービスの検出結果をまとめて確認したい | Security Hub |
 
 ---
 
