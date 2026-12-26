@@ -131,6 +131,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'GuardDuty', chapter: 'application-security', heading: 'GuardDutyとMacieで検知する' },
         { label: 'Macie', chapter: 'application-security', heading: 'GuardDutyとMacieで検知する' },
         { label: 'Cognito', chapter: 'application-security', heading: 'Cognitoを使う場面' },
+        { label: 'Cognitoのアダプティブ認証', chapter: 'application-security', heading: 'Cognitoのアダプティブ認証' },
         { label: 'KMS', chapter: 'data-security', heading: 'KMSの判断軸' },
         { label: 'CloudHSM', chapter: 'data-security', heading: 'CloudHSMは専用のHSMで鍵を管理する' },
         { label: 'Secrets Manager', chapter: 'application-security', heading: 'Secrets Manager' },

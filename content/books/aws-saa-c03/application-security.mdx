@@ -175,6 +175,19 @@ sequenceDiagram
 
 `}/>
 
+### Cognitoのアダプティブ認証
+
+User Poolsの脅威保護（旧称: 高度なセキュリティ機能）では、次の機能で不正なサインインに対応できます。
+
+| 機能 | 判定するもの | 設定できる対応 |
+| --- | --- | --- |
+| アダプティブ認証 | IPアドレス、デバイス、場所などから判定したサインインのリスク（低・中・高） | リスクの高さごとに、許可、MFAの要求、ブロック |
+| 漏えいした認証情報の検出 | ユーザー名とパスワードが、ほかの場所で漏えいしていないか | 許可、ブロック |
+
+<Marker>「普段と違う場所やデバイスからのサインインにだけMFAを求めたい」という要件なら、アダプティブ認証です。</Marker>
+
+脅威保護を使うには、User PoolsのPlusプランが必要です。アダプティブ認証でMFAを求めるには、User PoolsのMFA設定を「オプション」にします。対象はUser Poolsに直接登録したユーザーで、Googleなどの外部IdPを使ったサインインは評価しません。詳細はAWS公式の[脅威保護](https://docs.aws.amazon.com/ja_jp/cognito/latest/developerguide/cognito-user-pool-settings-threat-protection.html)と[アダプティブ認証](https://docs.aws.amazon.com/ja_jp/cognito/latest/developerguide/cognito-user-pool-settings-adaptive-authentication.html)で確認できます。
+
 <Callout type="note">
 ### CognitoとIAM Identity Centerを混同しない
 
