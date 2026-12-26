@@ -25,19 +25,18 @@ order: 23
 
 ---
 
-## Kinesisの使い分け
+## Kinesis Data Streams
 
-| 要件 | 選択肢 |
+**Amazon Kinesis Data Streams** は、ログやクリックなどのデータを継続して受け取り、アプリケーションで処理するためのサービスです。受け取ったデータ（レコード）を既定で24時間、最長365日保持するため、複数の読み取り側アプリケーション（コンシューマー）が同じデータを読んだり、後から読み直したりできます。
+
+ストリームは**シャード**の集まりです。レコードをどのシャードに入れるかは、レコードに付けるパーティションキーで決まります。同じパーティションキーのレコードは同じシャードに入り、シャードの中では順序が保たれます。
+
+| 容量モード | 向く要件 |
 |---|---|
-| ストリームをアプリで細かく処理したい | Kinesis Data Streams |
-| S3やRedshiftへ簡単に流し込みたい | Kinesis Data Firehose |
-| Kafka互換が必要 | Amazon MSK |
+| オンデマンド | 流量を予測しにくい。シャード数はAWSが調整する |
+| プロビジョンド | 流量を予測できる。シャード数を自分で決める |
 
-Firehoseは運用が簡単ですが、Streamsほど細かい制御には向きません。リアルタイム処理の自由度が必要ならStreamsを選びます。
-
-Kinesis Data Streamsでは、複数のコンシューマーがストリームのレコードを読み取り、順序や再処理を考慮したアプリケーションを実装できます。Amazon Data Firehoseは、受け取ったレコードをバッファリングし、変換や形式変換を適用して配信先へ届けます。KafkaのAPIとエコシステムが必要ならAmazon MSKを検討します。
-
-役割はAWS公式の[Kinesis Data Streamsとは](https://docs.aws.amazon.com/ja_jp/streams/latest/dev/introduction.html)、[Amazon Data Firehoseとは](https://docs.aws.amazon.com/ja_jp/firehose/latest/dev/what-is-this-service.html)、[Amazon MSKとは](https://docs.aws.amazon.com/ja_jp/msk/latest/developerguide/what-is-msk.html)で確認できます。
+用語と仕組みはAWS公式の[Kinesis Data Streamsの用語と概念](https://docs.aws.amazon.com/ja_jp/streams/latest/dev/key-concepts.html)で確認できます。
 
 ---
 
@@ -86,6 +85,22 @@ FirehoseからS3へ配信する場合は、Firehoseが引き受けるIAMロー�
 - 失敗データの保護 — 配信先と設定に応じてS3へバックアップできる
 
 </Callout>
+
+---
+
+## Amazon MSK
+
+**Amazon MSK**（Managed Streaming for Apache Kafka）は、Apache Kafkaをマネージドで使うサービスです。既存のKafkaアプリケーションやツールを、そのまま使いたい場合に選びます。容量の管理もAWSに任せる場合は、MSK Serverlessを使います（[Amazon MSKとは](https://docs.aws.amazon.com/ja_jp/msk/latest/developerguide/what-is-msk.html)）。
+
+---
+
+## ストリーミングのサービスを使い分ける
+
+| 要件 | 選択肢 |
+|---|---|
+| レコードを自分のアプリケーションで処理したい、後から読み直したい | Kinesis Data Streams |
+| S3、Redshift、OpenSearchなどへ、少ない運用で配信したい | Data Firehose |
+| KafkaのAPIやツールを使いたい | Amazon MSK |
 
 ---
 

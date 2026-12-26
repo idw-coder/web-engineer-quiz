@@ -8,35 +8,11 @@ order: 7
 
 ---
 
-## グローバル配信
+## Amazon CloudFront
 
-| サービス | 用途 |
-|---|---|
-| CloudFront | 静的・動的コンテンツをエッジで配信するContent Delivery Network（CDN） |
-| Global Accelerator | 固定IPでグローバルな入口を最適化 |
+**Amazon CloudFront** は、利用者に近い拠点からコンテンツを配信するCDN（Content Delivery Network）です。静的なコンテンツにも、APIなどの動的なコンテンツにも使えます。キャッシュがあればエッジロケーションから返し、なければS3、ALB、API Gatewayなどのオリジンから取得します。不要なCookie、ヘッダー、クエリ文字列をキャッシュキーに含めると、キャッシュが細かく分かれてオリジンへの通信が増えます。
 
-CDNは、利用者に近い拠点からコンテンツを配信する仕組みです。CloudFrontはS3、ALB、API Gatewayなどをオリジンにして、キャッシュ可能なレスポンスをエッジロケーションから返します。不要なCookie、ヘッダー、クエリ文字列をキャッシュキーに含めると、キャッシュが細かく分かれてオリジンへの通信が増えます。
-
-Global Acceleratorは、Anycast（同じIPアドレスを複数拠点で広告する方式）の固定IPアドレスをグローバルな入口として公開し、AWSグローバルネットワークを使って正常なリージョナルエンドポイントへTCP・UDP通信を送ります。DNS名ではなく固定IPが必要なクライアントや、非HTTPワークロードも候補です。
-
-<MermaidDiagram
-  chart={`
-flowchart TB
-    USERS["Global Users"] --> CF["CloudFront<br/>HTTP/HTTPS + Cache"]
-    USERS --> GA["Global Accelerator<br/>Static Anycast IP"]
-    CF --> ORIGIN["S3 / ALB / API Origin"]
-    GA --> ENDPOINT["ALB / NLB / EC2 / EIP"]
-`}
-/>
-
-CloudFrontの配信動作はAWS公式の[Amazon CloudFrontとは](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/Introduction.html)、Global Acceleratorの入口とエンドポイントは[AWS Global Acceleratorとは](https://docs.aws.amazon.com/ja_jp/global-accelerator/latest/dg/what-is-global-accelerator.html)で確認できます。CloudFrontを含むキャッシュ層の使い分けは[疎結合アーキテクチャ](/books/aws-saa-c03/decoupled-architecture)で扱います。
-
-<Callout type="note">
-### CloudFrontとGlobal Accelerator
-
-CloudFrontはHTTP/HTTPSコンテンツ配信とエッジキャッシュ、Global Acceleratorは固定Anycast IPとTCP・UDP経路の最適化、[Route 53](/books/aws-saa-c03/route-53)はDNS応答による接続先の選択を担当します。HTTPアプリケーションでも、キャッシュが目的ならCloudFront、固定IPとリージョン間フェイルオーバーが目的ならGlobal Acceleratorというように要件を分けます。
-
-</Callout>
+配信動作はAWS公式の[Amazon CloudFrontとは](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/Introduction.html)で確認できます。CloudFrontを含むキャッシュ層の使い分けは[疎結合アーキテクチャ](/books/aws-saa-c03/decoupled-architecture)で扱います。
 
 ### CloudFrontの地理的制限
 
@@ -51,6 +27,37 @@ CloudFrontはHTTP/HTTPSコンテンツ配信とエッジキャッシュ、Global
 | 国や大陸ごとに接続先を変える | [Route 53の位置情報ルーティング](/books/aws-saa-c03/route-53#ルーティングポリシー) |
 
 CloudFrontとAWS WAFの条件は、AWS公式の[コンテンツの地理的配分を制限する](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/georestrictions.html)と[地理的一致ルールステートメント](https://docs.aws.amazon.com/ja_jp/waf/latest/developerguide/waf-rule-statement-type-geo-match.html)で確認できます。
+
+---
+
+## AWS Global Accelerator
+
+**AWS Global Accelerator** は、Anycast（同じIPアドレスを複数拠点で広告する方式）の固定IPアドレスをグローバルな入口として公開し、AWSグローバルネットワークを使って正常なリージョナルエンドポイントへTCP・UDP通信を送ります。DNS名ではなく固定IPが必要なクライアントや、非HTTPワークロードも候補です。
+
+入口とエンドポイントの仕様は、AWS公式の[AWS Global Acceleratorとは](https://docs.aws.amazon.com/ja_jp/global-accelerator/latest/dg/what-is-global-accelerator.html)で確認できます。
+
+---
+
+## CloudFrontとGlobal Acceleratorを使い分ける
+
+| 要件 | サービス |
+|---|---|
+| HTTP・HTTPSのコンテンツをキャッシュして配信し、オリジンの負荷を減らしたい | CloudFront |
+| 固定IPアドレスで受け付けたい、HTTPを含むTCP・UDPの通信を正常なリージョンへ切り替えたい | Global Accelerator |
+
+<Figure
+  src="/images/aws-saa-c03-cloudfront-global-accelerator.drawio.svg"
+  alt="CloudFrontはキャッシュにあるコンテンツを利用者に返し、ない場合だけS3やALBから取得する。Global Acceleratorは固定IPアドレスで通信を受け、正常なALBやNLBへ送り、異常なものへは送らない図"
+  caption="大阪が異常なら、Global Acceleratorは正常な東京へ送る"
+  width={697}
+  height={487}
+  maxWidth="697px"
+  maxHeight="none"
+/>
+
+両方のリージョンが正常なら、Global Acceleratorは既定で利用者に近いリージョンへ送ります。
+
+DNSの応答で接続先を選ぶ場合は、[Route 53](/books/aws-saa-c03/route-53)を使います。
 
 ---
 
@@ -78,34 +85,14 @@ flowchart TB
 
 ---
 
-## VPCピアリングとTransit Gateway
+## AWS Transit Gateway
 
-| 判断軸 | VPCピアリング | Transit Gateway |
-|---|---|---|
-| 接続形態 | 2つのVPCを1対1で接続 | 複数VPC・VPNをハブへ集約 |
-| 推移的ルーティング | しない | Transit Gatewayのルートテーブルで制御する |
-| 向く規模 | 少数VPCの直接接続 | 多数VPC、複数アカウント、オンプレミス接続の集約 |
-| 主な料金 | 接続は無料。AZやリージョンをまたぐデータ転送にかかる | アタッチメントの時間とデータ処理に加え、通常のデータ転送にもかかる |
-| 運用 | 接続ごとのルート管理 | ハブを中心に接続と分離を管理 |
-
-VPCピアリングは、VPC AとB、BとCが接続されていても、AからB経由でCへ通信する推移的ルーティングを提供しません。VPCが増えるとピアリング接続と各ルートテーブルの管理が増えます。
-
-<Figure
-  src="/images/aws-saa-c03-vpc-peering.drawio.svg"
-  alt="4つのVPCを2つずつVPCピアリングでつなぎ、接続が6本になる図"
-  caption="4つのVPCを相互に通信させるには、ピアリング接続が6本必要"
-  width={682}
-  height={422}
-  maxWidth="682px"
-  maxHeight="none"
-/>
-
-Transit GatewayはVPCやVPN接続を中央のハブへアタッチし、Transit Gatewayルートテーブルで通信可能なネットワークを分離・集約します。
+**AWS Transit Gateway** は、VPC、VPN、Direct Connect Gatewayを中央のハブにつなぐサービスです。Transit Gatewayのルートテーブルで、通信できるネットワークを分けられます。
 
 <Figure
   src="/images/aws-saa-c03-transit-gateway.drawio.svg"
   alt="4つのVPCをそれぞれTransit Gatewayに接続し、接続が4本になる図"
-  caption="同じ4つのVPCでも、Transit Gatewayへの接続は4本で済む"
+  caption="4つのVPCを相互に通信させる場合、Transit Gatewayへの接続は4本で済む"
   width={682}
   height={422}
   maxWidth="682px"
@@ -125,7 +112,19 @@ flowchart TB
 `}
 />
 
-VPCピアリングの制約はAWS公式の[VPCピアリングとは](https://docs.aws.amazon.com/ja_jp/vpc/latest/peering/what-is-vpc-peering.html)、ハブ構成は[Transit Gatewayとは](https://docs.aws.amazon.com/ja_jp/vpc/latest/tgw/what-is-transit-gateway.html)で確認できます。
+仕様はAWS公式の[Transit Gatewayとは](https://docs.aws.amazon.com/ja_jp/vpc/latest/tgw/what-is-transit-gateway.html)で確認できます。
+
+### VPCピアリングとTransit Gatewayを使い分ける
+
+| 判断軸 | VPCピアリング | Transit Gateway |
+|---|---|---|
+| 接続形態 | 2つのVPCを1対1で接続 | 複数VPC・VPNをハブへ集約 |
+| 推移的ルーティング | しない | Transit Gatewayのルートテーブルで制御する |
+| 向く規模 | 少数VPCの直接接続 | 多数VPC、複数アカウント、オンプレミス接続の集約 |
+| 主な料金 | 接続は無料。AZやリージョンをまたぐデータ転送にかかる | アタッチメントの時間とデータ処理に加え、通常のデータ転送にもかかる |
+| 運用 | 接続ごとのルート管理 | ハブを中心に接続と分離を管理 |
+
+VPCピアリングでは、VPC AとB、BとCを接続しても、AからBを経由してCへは通信できません。設定と制約は[VPCピアリング](/books/aws-saa-c03/vpc-network-security#vpcピアリング)で扱います。
 
 ---
 
@@ -133,58 +132,13 @@ VPCピアリングの制約はAWS公式の[VPCピアリングとは](https://doc
 
 | 要件 | 選択肢 |
 |---|---|
-| VPCからS3やDynamoDBへ閉域アクセス | Gateway VPC Endpoint |
-| VPCからSecrets ManagerやCloudWatchへ閉域アクセス | Interface VPC Endpoint |
-| オンプレミスとAWSを専用線接続 | Direct Connect |
-| オンプレミスとAWSをVPN接続 | Site-to-Site VPN |
-| 複数VPCやオンプレを集約接続 | Transit Gateway |
+| VPCからS3やDynamoDBへ閉域アクセス | [Gateway VPC Endpoint](/books/aws-saa-c03/vpc-network-security#vpc-endpoint) |
+| VPCからSecrets ManagerやCloudWatchへ閉域アクセス | [Interface VPC Endpoint](/books/aws-saa-c03/vpc-network-security#vpc-endpoint) |
+| オンプレミスとAWSを専用線接続 | [Direct Connect](/books/aws-saa-c03/vpc-network-security#aws-direct-connect) |
+| オンプレミスとAWSをVPN接続 | [Site-to-Site VPN](/books/aws-saa-c03/vpc-network-security#aws-site-to-site-vpn) |
+| 複数VPCやオンプレを集約接続 | [Transit Gateway](#aws-transit-gateway) |
 
-Gateway VPC EndpointはS3とDynamoDBへの経路をルートテーブルへ追加します。Interface VPC EndpointはAWS PrivateLinkを使い、サブネットに作成するENI（Elastic Network Interface、仮想ネットワークインターフェイス）のプライベートIPから対応サービスへ接続します。
-
-<MermaidDiagram
-  chart={`
-flowchart TB
-    APP["Private Subnet<br/>Application"] --> GATEWAY["Gateway Endpoint"]
-    APP --> INTERFACE["Interface Endpoint<br/>Private IP"]
-    GATEWAY --> S3["S3 / DynamoDB"]
-    INTERFACE --> SERVICES["AWS Services<br/>PrivateLink"]
-    APP --> NAT["NAT Gateway"]
-    NAT --> INTERNET["Public APIs / Internet"]
-`}
-/>
-
-VPC Endpointを使うとInternet GatewayやNAT Gatewayを経由せず、対応サービスへプライベートに到達できます。ただし、Interface Endpointの時間・データ処理料金、NAT Gatewayの料金、通信量、サービス対応状況を比較します。仕様はAWS公式の[AWS PrivateLinkの概念](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/concepts.html)と[Gateway Endpoint](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/gateway-endpoints.html)で確認できます。
-
-Direct Connectは専用のネットワーク接続を使い、オンプレミスからAWSへ一貫した経路が必要な場合に検討します。Site-to-Site VPNはIPsec（Internet Protocol Security）で暗号化したトンネルをインターネット上に作り、比較的短期間で接続を用意する場合やDirect Connectのバックアップ経路に使えます。
-
-<Figure
-  src="/images/aws-saa-c03-direct-connect.drawio.svg"
-  alt="オンプレミスのルーターからDirect Connectロケーションを経由してVPCの仮想プライベートゲートウェイにつなぐ図"
-  caption="Direct Connectはインターネットを通らない。通信は標準では暗号化されない"
-  width={662}
-  height={352}
-  maxWidth="662px"
-  maxHeight="none"
-/>
-
-<Figure
-  src="/images/aws-saa-c03-site-to-site-vpn.drawio.svg"
-  alt="オンプレミスのルーターとVPCの仮想プライベートゲートウェイを、インターネット上の2本のIPsecトンネルでつなぐ図"
-  caption="Site-to-Site VPNはインターネット上に暗号化したトンネルを2本作る"
-  width={662}
-  height={352}
-  maxWidth="662px"
-  maxHeight="none"
-/>
-
-Direct Connectの接続方式はAWS公式の[AWS Direct Connectとは](https://docs.aws.amazon.com/ja_jp/directconnect/latest/UserGuide/Welcome.html)、Site-to-Site VPNの構成は[AWS Site-to-Site VPNとは](https://docs.aws.amazon.com/ja_jp/vpn/latest/s2svpn/VPC_VPN.html)で確認できます。
-
-<Callout type="warning">
-### Direct Connectを1本だけ用意して高可用と考えない
-
-物理接続、Direct Connectロケーション、顧客ルーターなどの障害を考え、RTO（復旧目標時間）に応じて冗長な接続やSite-to-Site VPNのバックアップを設計します。AWSが示す回復性モデルは[Direct Connect Resiliency Toolkit](https://docs.aws.amazon.com/ja_jp/directconnect/latest/UserGuide/resiliency_toolkit.html)で確認できます。
-
-</Callout>
+Gateway VPC Endpointはルートテーブルの経路で、Interface VPC EndpointはサブネットのプライベートIPで接続します。Direct Connectはインターネットを通らない専用の接続、Site-to-Site VPNはインターネット上のIPsecトンネルです。
 
 ---
 

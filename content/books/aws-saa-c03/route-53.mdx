@@ -71,7 +71,7 @@ ALBのヘルスチェックは配下のターゲットを振り分け先から�
 <Callout type="warning">
 ### 切り替えは全利用者へ同時に反映されない
 
-DNSの応答はTTLの間キャッシュされるため、Route 53が応答先を変えても、古い接続先へ通信する利用者が残ります。復旧時間には、ヘルスチェックの間隔、TTL、クライアントの再試行が含まれます。DNSキャッシュに左右されずにリージョンを切り替えたい場合は、IPアドレスが変わらない[Global Accelerator](/books/aws-saa-c03/network-performance#cloudfrontとglobal-accelerator)を使います。
+DNSの応答はTTLの間キャッシュされるため、Route 53が応答先を変えても、古い接続先へ通信する利用者が残ります。復旧時間には、ヘルスチェックの間隔、TTL、クライアントの再試行が含まれます。DNSキャッシュに左右されずにリージョンを切り替えたい場合は、IPアドレスが変わらない[Global Accelerator](/books/aws-saa-c03/network-performance#cloudfrontとglobal-acceleratorを使い分ける)を使います。
 
 </Callout>
 

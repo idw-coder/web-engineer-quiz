@@ -68,7 +68,31 @@ API Gatewayのスロットリングは、1秒あたりのリクエスト数（�
 
 利用者ごとに上限を分けるなら、REST APIのAPIキーと使用量プランを使います。急増したリクエストを捨てずに処理するなら、SQSにためます。
 
-API GatewayのAPIタイプと統合先はAWS公式の[Amazon API Gatewayとは](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/welcome.html)で確認できます。認証とWAFによる保護は[アプリケーションセキュリティ](/books/aws-saa-c03/application-security)で扱います。
+### API Gatewayで呼び出しを認可する
+
+| 要件 | 選択肢 |
+|---|---|
+| AWSのIAMユーザーやロールに許可したい | IAM認可 |
+| Cognito User Poolsの利用者だけに許可したい | CognitoオーソライザーまたはJWTオーソライザー。HTTP APIではJWTオーソライザーを使う |
+| OIDC・OAuth 2.0のIdPが発行したJWTを検証したい | JWTオーソライザー |
+| 独自のトークンやルールで判定したい | Lambdaオーソライザー |
+
+APIの種類ごとの対応は、AWS公式の[REST APIとHTTP APIの比較](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/http-api-vs-rest.html)で確認できます。
+
+### Lambdaオーソライザー
+
+**Lambdaオーソライザー**は、API Gatewayがバックエンドを呼び出す前に、Lambda関数でアクセスを許可するかを判定する機能です。
+
+1. クライアントが、トークンやヘッダーなどを付けてAPIを呼び出す
+2. API GatewayがLambdaオーソライザーを呼び出す
+3. 関数がトークンなどを検証し、許可または拒否を返す
+4. 許可ならバックエンドを呼び出し、拒否なら `403` などを返す
+
+REST APIでは、関数の結果をIAMポリシーで返します。HTTP APIでは、IAMポリシーの代わりに、許可するかどうかの真偽値で返すこともできます。結果をキャッシュすると、同じトークンやヘッダーのリクエストで関数を呼び出す回数を減らせます（[REST APIのLambdaオーソライザー](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/apigateway-use-lambda-authorizer.html)、[HTTP APIのLambdaオーソライザー](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/http-api-lambda-authorizer.html)）。
+
+<Marker>JWTの検証だけならJWTオーソライザーで足ります。独自の認証方式や判定ルールが必要なときに、Lambdaオーソライザーを選びます。</Marker>
+
+API GatewayのAPIタイプと統合先はAWS公式の[Amazon API Gatewayとは](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/welcome.html)で確認できます。CognitoとWAFは[アプリケーションセキュリティ](/books/aws-saa-c03/application-security)で扱います。
 
 ---
 
@@ -100,25 +124,16 @@ SQSはメッセージをキューへ保持し、プロデューサーとコン�
 
 ---
 
-## SQS、SNS、EventBridge、Step Functionsの使い分け
+## Amazon SNS
 
-| サービス | 得意なこと | 典型例 |
-|---|---|---|
-| SQS | キューで処理をためる | 注文処理、画像変換、バッチ連携 |
-| SNS | 複数の購読者へ通知する | メール通知、SQSへのfan-out |
-| EventBridge | イベントルーティング | SaaS連携、AWSイベント連携、ドメインイベント |
-| Step Functions | ワークフロー制御 | 承認、リトライ、分岐、複数Lambdaの制御 |
+**Amazon SNS** は、1つのメッセージを複数の購読先へ同時に配信するPub/Subのサービスです。送信側は**トピック**にメッセージを送り、SNSがトピックの購読先へプッシュします。
 
-<Callout type="note">
-### 「1対1でためる」ならSQS、「1対多で配る」ならSNS
+| 購読先 | 例 |
+|---|---|
+| アプリケーション | SQS、Lambda、Data Firehose、HTTP・HTTPSエンドポイント |
+| 人への通知 | メール、SMS、モバイルのプッシュ通知 |
 
-注文を1件ずつ確実に処理したいならSQSが候補です。同じイベントを在庫、メール、分析など複数システムに配りたいならSNSやEventBridgeを検討します。
-
-</Callout>
-
-SNSは、同じメッセージを複数の購読先へプッシュする単純なPub/Subに向きます。EventBridgeは、AWSサービス、自社アプリケーション、SaaSから届くイベントを、イベント内容に合うルールで振り分ける場合に向きます。EventBridgeのイベントバス、Pipes、Schedulerは[監視と運用](/books/aws-saa-c03/monitoring-and-cloudwatch)でも扱います。
-
-サービスの役割はAWS公式の[SNSからSQSへのfan-out](https://docs.aws.amazon.com/ja_jp/sns/latest/dg/sns-sqs-as-subscriber.html)と[Amazon EventBridgeとは](https://docs.aws.amazon.com/ja_jp/eventbridge/latest/userguide/eb-what-is.html)で確認できます。
+購読ごとにフィルターポリシーを設定すると、条件に合うメッセージだけを配信できます。仕様はAWS公式の[Amazon SNSとは](https://docs.aws.amazon.com/ja_jp/sns/latest/dg/welcome.html)で確認できます。
 
 ### SNSとSQSでfan-outする
 
@@ -144,7 +159,9 @@ flowchart TB
 
 </Callout>
 
-### Step Functionsで処理手順を見える化する
+---
+
+## Step Functionsで処理手順を見える化する
 
 Step Functionsは、複数の処理をステートマシンとして定義し、順次実行、並列実行、条件分岐、待機、再試行、エラー処理を制御します。
 
@@ -154,6 +171,19 @@ Step Functionsは、複数の処理をステートマシンとして定義し、
 | Express | 短時間で高いイベントレートの処理 |
 
 SQSは独立したタスクをためて複数ワーカーへ渡すサービスです。Step Functionsは「決済に成功したら在庫を確保し、失敗したら補償処理を行う」のように、処理の順序と状態遷移を管理する場合に使います。ワークフロータイプの違いはAWS公式の[AWS Step Functionsとは](https://docs.aws.amazon.com/ja_jp/step-functions/latest/dg/welcome.html)で確認できます。
+
+---
+
+## SQS、SNS、EventBridge、Step Functionsの使い分け
+
+| サービス | 得意なこと | 典型例 |
+|---|---|---|
+| SQS | キューで処理をためる | 注文処理、画像変換、バッチ連携 |
+| SNS | 複数の購読者へ通知する | メール通知、SQSへのfan-out |
+| EventBridge | イベントルーティング | SaaS連携、AWSイベント連携、ドメインイベント |
+| Step Functions | ワークフロー制御 | 承認、リトライ、分岐、複数Lambdaの制御 |
+
+注文を1件ずつ処理したいならSQS、同じイベントを在庫、メール、分析など複数のシステムに配りたいならSNSやEventBridgeを検討します。EventBridgeは、AWSサービス、自社アプリケーション、SaaSから届くイベントを、内容に合うルールで振り分ける場合に向きます（[Amazon EventBridge](/books/aws-saa-c03/monitoring-and-cloudwatch#amazon-eventbridge)）。
 
 ---
 

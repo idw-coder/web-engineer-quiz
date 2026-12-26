@@ -222,11 +222,28 @@ S3 Storage Lensと混同しやすい機能が2つあります。
 
 ---
 
-## S3 Replication・Object Lock・Transfer Acceleration
+## S3 Replication
 
-S3 Transfer Accelerationは、離れた場所にいる利用者とバケットの間の転送を、CloudFrontのエッジロケーションを経由して速くします。
+**S3 Replication** は、オブジェクトを別のバケットへ自動で、非同期に複製する機能です。複製元と複製先の両方で、バージョニングを有効にする必要があります。
 
-S3 Replicationは別バケットへオブジェクトを複製し、S3 Object Lockはオブジェクトバージョンを一定期間変更・削除できないように保護します。レプリケーションとバックアップの違い、Object Lockの保持モードは[データ保護](/books/aws-saa-c03/data-security)で扱います。仕様はAWS公式の[オブジェクトのレプリケーション](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/replication.html)と[S3 Object Lock](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/object-lock.html)で確認できます。
+| 種類 | 用途の例 |
+|---|---|
+| クロスリージョンレプリケーション（CRR） | 離れたリージョンにもデータを置く |
+| 同一リージョンレプリケーション（SRR） | 複数のバケットのログを1つに集める |
+
+複製されるのは、設定した後に作成または更新されたオブジェクトです。設定前からあるオブジェクトは、S3 Batch Replicationで複製します（[オブジェクトのレプリケーション](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/replication.html)）。バックアップとの違いは[データ保護](/books/aws-saa-c03/data-security)で扱います。
+
+---
+
+## S3 Object Lock
+
+**S3 Object Lock** は、オブジェクトのバージョンを、一定期間、削除・上書きできないようにする機能です。バージョニングを有効にしたバケットで使います。期間を決めずに保護する場合は**リーガルホールド**を付け、解除するまで保護します。監査ログなど、改ざんを防ぐ必要があるデータに使います（[S3 Object Lock](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/object-lock.html)）。保持モードの違いは[データ保護](/books/aws-saa-c03/data-security)で扱います。
+
+---
+
+## S3 Transfer Acceleration
+
+**S3 Transfer Acceleration** は、離れた場所にいる利用者とバケットの間の転送を、CloudFrontのエッジロケーションを経由して速くする機能です。追加のデータ転送料金がかかる場合があります（[S3 Transfer Acceleration](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/transfer-acceleration.html)）。
 
 ---
 

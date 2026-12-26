@@ -35,18 +35,9 @@ flowchart TB
 
 ---
 
-## Security GroupとNACL
+## Security Group
 
-| | Security Group | Network ACL |
-|---|---|---|
-| 適用対象 | ENI、EC2、ALB、RDSなど | サブネット |
-| 状態 | ステートフル | ステートレス |
-| ルール | Allowのみ | AllowとDeny |
-| よく使う用途 | 通常のアクセス制御 | サブネット境界の追加制御 |
-
-実務では、まずSecurity Groupで設計します。NACLは追加の境界防御や明示的な拒否が必要な場合に使います。
-
-Security Groupは許可ルールだけを持つステートフルな仮想ファイアウォールです。許可した通信への応答は、反対方向のルールに関係なく通過できます。送信元や送信先にはCIDRだけでなく、同じVPCや接続されたVPCのSecurity Groupを指定できる場合があります。
+Security Groupは、EC2、ALB、RDSなどのENIに適用するステートフルな仮想ファイアウォールです。許可ルールだけを持ち、許可した通信への応答は、反対方向のルールに関係なく通過できます。送信元や送信先にはCIDRだけでなく、同じVPCや接続されたVPCのSecurity Groupを指定できる場合があります。
 
 たとえば、次のようにSecurity Group同士の関係で許可すると、アプリケーションサーバーのIPアドレスが変わってもDB側のルールを書き換えずに済みます。
 
@@ -61,6 +52,14 @@ flowchart TB
 
 Security Groupの状態追跡とルールは、AWS公式の[VPCのSecurity Group](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-security-groups.html)で確認できます。
 
+---
+
+## Network ACL（NACL）
+
+Network ACLは、サブネットに出入りする通信を制御するステートレスなファイアウォールです。許可と拒否の両方のルールを書けます。
+
+NACLは番号の小さいルールから順に評価され、最初に一致した `Allow` または `Deny` が適用されます。戻り通信に使う一時ポートも含め、インバウンドとアウトバウンドの両方を設計します。詳しい評価方法は、AWS公式の[VPCのNetwork ACL](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-network-acls.html)で確認できます。
+
 <Callout type="warning">
 ### NACLは戻り通信も考える
 
@@ -68,37 +67,26 @@ NACLはステートレスです。インバウンドを許可しても、戻り�
 
 </Callout>
 
-NACLは番号の小さいルールから順に評価され、最初に一致した `Allow` または `Deny` が適用されます。戻り通信に使う一時ポートも含め、インバウンドとアウトバウンドの両方を設計します。詳しい評価方法は、AWS公式の[VPCのNetwork ACL](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-network-acls.html)で確認できます。
+---
+
+## Security GroupとNACLを使い分ける
+
+| | Security Group | Network ACL |
+|---|---|---|
+| 適用対象 | ENI、EC2、ALB、RDSなど | サブネット |
+| 状態 | ステートフル | ステートレス |
+| ルール | Allowのみ | AllowとDeny |
+| よく使う用途 | 通常のアクセス制御 | サブネット境界の追加制御 |
+
+実務では、まずSecurity Groupで設計します。NACLは追加の境界防御や明示的な拒否が必要な場合に使います。
 
 ---
 
-## NAT GatewayとVPC Endpoint
+## NAT Gateway
 
 Private SubnetのEC2やECS Taskが外部APIやパッケージレジストリへアクセスするには、NAT Gatewayを経由させます。NAT Gatewayには、1つのAvailability Zoneで動くゾーンNAT Gatewayと、ワークロードのあるAvailability Zoneへ自動で広がるリージョナルNAT Gatewayがあります。インターネットへ接続するゾーンNAT GatewayはPublic Subnetに置いてElastic IPを関連付けますが、リージョナルNAT GatewayはPublic Subnetを作らずに使えます（[リージョナルNAT Gateway](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/nat-gateways-regional.html)）。NAT Gatewayを使うとPrivate Subnetから外向きの接続を開始できますが、インターネット側から未承諾の接続を開始することはできません（[NAT Gateway](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-nat-gateway.html)）。
 
 NAT Gatewayには時間料金とデータ処理料金があるため、AWSサービス宛ての通信までNAT Gatewayへ集約すると費用が増える場合があります。料金は変わるため、設計時に[NAT Gatewayの料金](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/nat-gateway-pricing.html)を確認します。
-
-AWSサービスへ閉域でアクセスしたい場合は **VPC Endpoint** を検討します。
-
-| 要件 | 選択肢 |
-|---|---|
-| Private Subnetからインターネットへ出たい | NAT Gateway |
-| Private SubnetからS3へ閉域アクセスしたい | Gateway Endpoint for S3 |
-| Private SubnetからSecrets ManagerやCloudWatchへ閉域アクセスしたい | Interface Endpoint |
-
-| エンドポイント | 接続先 | 仕組み |
-|---|---|---|
-| Gateway Endpoint | Amazon S3、DynamoDB | ルートテーブルへ経路を追加する。PrivateLinkは使わない |
-| Interface Endpoint | 対応するAWSサービス、SaaS、自社のエンドポイントサービス | サブネットにプライベートIPを持つENIを作る。AWS PrivateLinkを使う |
-
-VPC Endpointを使うと、Internet GatewayやNAT Gatewayを経由せず、対応サービスへプライベートに到達できます。エンドポイントポリシーで、そのエンドポイントを経由して実行できる操作やアクセス先を絞れるサービスもあります。エンドポイントの種類とポリシーは、AWS公式の[AWS PrivateLinkの概念](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/concepts.html)で確認できます。
-
-<Callout type="note">
-### Gateway EndpointとNAT Gatewayを使い分ける
-
-Private SubnetからS3へアクセスするだけなら、Gateway Endpointを使うことでS3宛ての通信をNAT Gatewayから分離できます。外部のパッケージ配布サイトや公開APIへの通信にはVPC Endpointを使えないため、NAT Gatewayなどのインターネット向け経路が必要です。
-
-</Callout>
 
 ### ゾーンNAT Gatewayを1つにするか、AZごとに置くか
 
@@ -119,17 +107,38 @@ Private SubnetからS3へアクセスするだけなら、Gateway Endpointを使
 
 AWSはNAT Gatewayを勧めています（[NAT GatewayとNATインスタンスの比較](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-nat-comparison.html)）。
 
+---
+
+## VPC Endpoint
+
+**VPC Endpoint** は、Internet GatewayやNAT Gatewayを経由せず、VPCから対応サービスへプライベートに接続するための入口です。種類は主に次の2つです。
+
+| エンドポイント | 接続先 | 仕組み |
+|---|---|---|
+| Gateway Endpoint | Amazon S3、DynamoDB | ルートテーブルへ経路を追加する。PrivateLinkは使わない |
+| Interface Endpoint | 対応するAWSサービス、SaaS、自社のエンドポイントサービス | サブネットにプライベートIPを持つENIを作る。AWS PrivateLinkを使う |
+
+エンドポイントポリシーで、そのエンドポイントを経由して実行できる操作やアクセス先を絞れるサービスもあります。エンドポイントの種類とポリシーは、AWS公式の[AWS PrivateLinkの概念](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/concepts.html)で確認できます。
+
 ### VPC Endpointの料金
 
 Gateway Endpointに追加料金はかかりません。Interface Endpointは、置いたAZごとの時間料金とデータ処理料金がかかるため、通信量が少ないとNAT Gatewayを使い続けるほうが安いことがあります。
 
 ---
 
-## VPCピアリングとAWS PrivateLink
+## NAT GatewayとVPC Endpointを使い分ける
 
-VPC間をプライベートに接続する方法は、相互にネットワーク通信させたいのか、特定サービスだけを公開したいのかで選びます。
+| 要件 | 選択肢 |
+|---|---|
+| Private Subnetからインターネットへ出たい | NAT Gateway |
+| Private SubnetからS3へ閉域アクセスしたい | Gateway Endpoint for S3 |
+| Private SubnetからSecrets ManagerやCloudWatchへ閉域アクセスしたい | Interface Endpoint |
 
-### VPCピアリング
+Private SubnetからS3へアクセスするだけなら、Gateway Endpointを使うと、S3宛ての通信をNAT Gatewayから分離できます。外部のパッケージ配布サイトや公開APIへの通信にはVPC Endpointを使えないため、NAT Gatewayなどのインターネット向け経路が必要です。
+
+---
+
+## VPCピアリング
 
 **VPCピアリング**は、2つのVPCを接続し、プライベートIPv4またはIPv6アドレスで相互にルーティングする機能です。同一アカウント、別アカウント、別リージョンのVPC間で作成できます（[VPCピアリングとは](https://docs.aws.amazon.com/ja_jp/vpc/latest/peering/what-is-vpc-peering.html)）。
 
@@ -142,20 +151,21 @@ VPC AとVPC B、VPC AとVPC Cをピアリングしても、VPC BからVPC Aを�
 
 </Callout>
 
-VPCが増えてフルメッシュのピアリング管理が複雑になる場合は、**AWS Transit Gateway**をハブとしてVPC、VPN、Direct Connect Gatewayを接続できます（[Transit Gatewayとは](https://docs.aws.amazon.com/ja_jp/vpc/latest/tgw/what-is-transit-gateway.html)）。
-
-<MermaidDiagram
-  chart={`
-flowchart TB
-    TGW["Transit Gateway"] --> PROD["Production VPC"]
-    TGW --> DEV["Development VPC"]
-    TGW --> SHARED["Shared Services VPC"]
-    TGW --> VPN["Site-to-Site VPN"]
-    TGW --> DX["Direct Connect Gateway"]
-`}
+<Figure
+  src="/images/aws-saa-c03-vpc-peering.drawio.svg"
+  alt="4つのVPCを2つずつVPCピアリングでつなぎ、接続が6本になる図"
+  caption="4つのVPCを相互に通信させるには、ピアリング接続が6本必要"
+  width={682}
+  height={422}
+  maxWidth="682px"
+  maxHeight="none"
 />
 
-### AWS PrivateLink
+VPCが増えて接続とルートの管理が複雑になる場合は、[AWS Transit Gateway](/books/aws-saa-c03/network-performance#aws-transit-gateway)をハブとして接続します。
+
+---
+
+## AWS PrivateLink
 
 **AWS PrivateLink**は、VPCをAWSサービス、SaaS、別VPCで提供するサービスなどへプライベートに接続する技術です。コンシューマー側はInterface Endpointを作り、サービスのプライベートな入口として使います。通信はパブリックインターネットを経由せず、サービス提供側のVPC全体を相手へ公開する必要もありません。
 
@@ -171,19 +181,62 @@ flowchart TB
 
 PrivateLinkの利用者は、インターネットゲートウェイ、NATデバイス、パブリックIPアドレスを使わずに公開されたサービスへ接続できます。詳細はAWS公式の[AWS PrivateLinkとは](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/what-is-privatelink.html)で確認できます。
 
+---
+
+## VPC間の接続方法を使い分ける
+
 | 要件 | 選択肢 |
 |---|---|
 | 2つのVPCをネットワークとして相互接続したい | VPCピアリング |
 | 多数のVPCとオンプレミス接続をハブへ集約したい | Transit Gateway |
 | 別VPCやSaaSの特定サービスだけを利用者へ公開したい | AWS PrivateLink |
 
-この表は、各サービスの公式な役割を接続範囲で整理したものです。
+---
+
+## AWS Site-to-Site VPN
+
+**AWS Site-to-Site VPN** は、オンプレミスのネットワークとVPCを、インターネット上の暗号化した通信でつなぐサービスです。カスタマーゲートウェイと、AWS側の仮想プライベートゲートウェイまたはTransit GatewayをIPsecトンネルで接続します（[AWS Site-to-Site VPNとは](https://docs.aws.amazon.com/ja_jp/vpn/latest/s2svpn/VPC_VPN.html)）。
+
+短期間で接続を用意したい場合や、Direct Connectのバックアップ経路に使えます。
+
+<Figure
+  src="/images/aws-saa-c03-site-to-site-vpn.drawio.svg"
+  alt="オンプレミスのルーターとVPCの仮想プライベートゲートウェイを、インターネット上の2本のIPsecトンネルでつなぐ図"
+  caption="Site-to-Site VPNはインターネット上に暗号化したトンネルを2本作る"
+  width={662}
+  height={352}
+  maxWidth="662px"
+  maxHeight="none"
+/>
 
 ---
 
-## VPNとDirect Connectで外部ネットワークへ接続する
+## AWS Direct Connect
 
-オンプレミスのデータセンターとVPCを接続する代表的な方法は、AWS Site-to-Site VPNとAWS Direct Connectです。
+**AWS Direct Connect** は、オンプレミスネットワークをDirect Connectロケーションへ接続し、インターネットサービスプロバイダーを経由せずにVPCやAWSのパブリックサービスへ到達する経路を提供します（[AWS Direct Connectとは](https://docs.aws.amazon.com/ja_jp/directconnect/latest/UserGuide/Welcome.html)）。
+
+<Figure
+  src="/images/aws-saa-c03-direct-connect.drawio.svg"
+  alt="オンプレミスのルーターからDirect Connectロケーションを経由してVPCの仮想プライベートゲートウェイにつなぐ図"
+  caption="Direct Connectはインターネットを通らない。通信は標準では暗号化されない"
+  width={662}
+  height={352}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+重要な接続を1本のDirect Connectだけに依存させず、複数のロケーションやデバイスで冗長化します。AWS公式の[Direct Connect Resiliency Toolkit](https://docs.aws.amazon.com/ja_jp/directconnect/latest/UserGuide/resiliency_toolkit.html)では、求める回復性に応じた複数接続のモデルを確認できます。
+
+<Callout type="warning">
+### Direct Connectはデフォルトで暗号化されない
+
+専用接続であることと、転送中データが暗号化されることは別です。暗号化が必要なら、対応する専用接続でMACsecを使うか、Site-to-Site VPNをDirect Connectと組み合わせます。AWS公式の[Direct Connectでの暗号化](https://docs.aws.amazon.com/ja_jp/directconnect/latest/UserGuide/encryption-in-transit.html)で利用条件を確認します。
+
+</Callout>
+
+---
+
+## Site-to-Site VPNとDirect Connectを使い分ける
 
 | 比較 | AWS Site-to-Site VPN | AWS Direct Connect |
 |---|---|---|
@@ -193,11 +246,7 @@ PrivateLinkの利用者は、インターネットゲートウェイ、NATデバ
 | 主な料金 | 接続時間とデータ転送 | ポートの時間料金とデータ転送、回線事業者の費用 |
 | 組み合わせ | Direct Connect上の通信をIPsecで暗号化する構成に使える | Site-to-Site VPNと組み合わせられる |
 
-Site-to-Site VPNは、カスタマーゲートウェイとAWS側の仮想プライベートゲートウェイまたはTransit GatewayをIPsecトンネルで接続します（[AWS Site-to-Site VPNとは](https://docs.aws.amazon.com/ja_jp/vpn/latest/s2svpn/VPC_VPN.html)）。
-
-Direct Connectは、オンプレミスネットワークをDirect Connectロケーションへ接続し、インターネットサービスプロバイダーを経由せずにVPCやAWSのパブリックサービスへ到達する経路を提供します（[AWS Direct Connectとは](https://docs.aws.amazon.com/ja_jp/directconnect/latest/UserGuide/Welcome.html)）。
-
-重要な接続を1本のDirect Connectだけに依存させず、複数のロケーションやデバイスで冗長化します。AWS公式の[Direct Connect Resiliency Toolkit](https://docs.aws.amazon.com/ja_jp/directconnect/latest/UserGuide/resiliency_toolkit.html)では、求める回復性に応じた複数接続のモデルを確認できます。
+Direct Connectを主経路、Site-to-Site VPNをバックアップにする場合は、次の構成になります。
 
 <MermaidDiagram
   chart={`
@@ -210,17 +259,6 @@ flowchart TB
     TGW --> VPC["AWS VPC"]
 `}
 />
-
-<Callout type="warning">
-### Direct Connectはデフォルトで暗号化されない
-
-専用接続であることと、転送中データが暗号化されることは別です。暗号化が必要なら、対応する専用接続でMACsecを使うか、Site-to-Site VPNをDirect Connectと組み合わせます。AWS公式の[Direct Connectでの暗号化](https://docs.aws.amazon.com/ja_jp/directconnect/latest/UserGuide/encryption-in-transit.html)で利用条件を確認します。
-
-</Callout>
-
-<SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
-「VPNかDirect Connectか」を暗号化の有無だけで選ばず、経路、導入期間、帯域、可用性、暗号化要件を分けて判断します。
-</SpeechBubble>
 
 ---
 

@@ -4,19 +4,37 @@ description: 'AWS Cost Explorer、AWS Budgets、Cost and Usage Report、コス�
 order: 28
 ---
 
-## Cost ExplorerとAWS Budgetsで費用を把握する
+## AWS Cost Explorer
 
-| ツール | 選ぶ要件 |
-|---|---|
-| AWS Cost Explorer | 過去の費用と使用量を、サービス、アカウント、タグなどで分けて調べる。将来の費用を予測する。Savings Plansなどの推奨を見る |
-| AWS Budgets | 費用や使用量の実績・予測が、決めた額を超えたら通知する。Savings Plansとリザーブドインスタンスの使用率やカバレッジが下がったときも通知できる |
-| AWS Cost and Usage Report（CUR） | 最も細かい明細をS3へ出力し、Athenaなどで分析する |
+**AWS Cost Explorer** は、過去の費用と使用量をグラフで調べるサービスです。サービス、アカウント、タグなどで分けて表示し、費用が増えた原因を探せます。既定では過去13か月までのデータを表示し、将来の費用も予測します。リザーブドインスタンスの購入の推奨も確認できます（[Cost Explorer](https://docs.aws.amazon.com/ja_jp/cost-management/latest/userguide/ce-what-is.html)）。
 
-AWS Budgetsは、予算を作っただけではサービスを止めません。超過時に止めたい場合は**Budgets Actions**を設定し、IAMポリシーやSCPの適用、EC2やRDSの停止を、自動または承認後に実行します。
+### コスト配分タグで費用を分ける
 
 システムや部署ごとに費用を分けるには、リソースにタグを付けたうえで、Billing and Cost Managementで[コスト配分タグ](https://docs.aws.amazon.com/ja_jp/awsaccountbilling/latest/aboutv2/activating-tags.html)として有効にします。タグを付けただけでは、費用の分析に使えません。
 
-仕様はAWS公式の[Cost Explorer](https://docs.aws.amazon.com/ja_jp/cost-management/latest/userguide/ce-what-is.html)、[AWS Budgets](https://docs.aws.amazon.com/ja_jp/cost-management/latest/userguide/budgets-managing-costs.html)、[Budgets Actions](https://docs.aws.amazon.com/ja_jp/cost-management/latest/userguide/budgets-controls.html)、[Cost and Usage Report](https://docs.aws.amazon.com/ja_jp/cur/latest/userguide/what-is-cur.html)で確認できます。
+---
+
+## AWS Budgets
+
+**AWS Budgets** は、費用や使用量の実績・予測が、決めた額や量を超えたときに通知するサービスです。Savings Plansとリザーブドインスタンスの使用率やカバレッジが下がったときも通知できます（[AWS Budgets](https://docs.aws.amazon.com/ja_jp/cost-management/latest/userguide/budgets-managing-costs.html)）。
+
+AWS Budgetsは、予算を作っただけではサービスを止めません。超過時に止めたい場合は**Budgets Actions**を設定し、IAMポリシーやSCPの適用、EC2やRDSの停止を、自動または承認後に実行します。詳細はAWS公式の[Budgets Actions](https://docs.aws.amazon.com/ja_jp/cost-management/latest/userguide/budgets-controls.html)で確認できます。
+
+---
+
+## AWS Cost and Usage Report（CUR）
+
+**AWS Cost and Usage Report** は、費用と使用量の最も細かい明細をS3へ出力する機能です。出力したデータは、Athenaなどで分析します（[Cost and Usage Report](https://docs.aws.amazon.com/ja_jp/cur/latest/userguide/what-is-cur.html)）。
+
+---
+
+## 費用を調べるサービスを使い分ける
+
+| 要件 | 選択肢 |
+|---|---|
+| 費用の内訳や推移を画面で調べたい、将来の費用を予測したい | Cost Explorer |
+| 予算を超えたら通知したい | AWS Budgets |
+| 最も細かい明細をS3へ出力し、Athenaなどで分析したい | Cost and Usage Report |
 
 ---
 
@@ -35,9 +53,9 @@ AWS Budgetsは、予算を作っただけではサービスを止めません。
 | あまり読まないS3のデータ | [S3ストレージクラスとLifecycle](/books/aws-saa-c03/storage-selection#s3ストレージクラス) |
 | あまり読まないEFSのファイル | [EFSのライフサイクル管理](/books/aws-saa-c03/efs-and-fsx#ストレージクラスとライフサイクル管理) |
 | RDS・Auroraのインスタンス | [リザーブドDBインスタンス、停止、Aurora Serverless](/books/aws-saa-c03/database-selection#rdsとauroraの費用を下げる) |
-| NAT Gatewayを通るS3・DynamoDBへの通信 | [Gateway Endpoint](/books/aws-saa-c03/vpc-network-security#nat-gatewayとvpc-endpoint) |
+| NAT Gatewayを通るS3・DynamoDBへの通信 | [Gateway Endpoint](/books/aws-saa-c03/vpc-network-security#vpc-endpoint) |
 | AZをまたぐ通信 | 同じAZの中で通信する構成と、[NAT Gatewayの配置](/books/aws-saa-c03/vpc-network-security#ゾーンnat-gatewayを1つにするかazごとに置くか) |
-| インターネットへの大量の配信 | [CloudFront](/books/aws-saa-c03/network-performance#グローバル配信) |
+| インターネットへの大量の配信 | [CloudFront](/books/aws-saa-c03/network-performance#amazon-cloudfront) |
 
 <QuizLink
   href="/quiz/aws-basic"

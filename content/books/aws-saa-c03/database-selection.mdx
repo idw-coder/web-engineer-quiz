@@ -17,19 +17,17 @@ order: 21
 
 ---
 
-## 代表サービスの使い分け
+## データベースサービスの一覧
 
 | サービス | 向いている用途 |
 |---|---|
-| RDS | MySQL、PostgreSQLなど一般的なRDB |
-| Aurora | 高性能・高可用なRDB、MySQL/PostgreSQL互換 |
-| DynamoDB | キーバリュー、ドキュメント、超スケーラブルなNoSQL |
-| ElastiCache | Valkey、Memcached、Redis OSSによるキャッシュ |
-| Redshift | データウェアハウス（DWH）、分析クエリ |
-| DocumentDB | MongoDB互換が必要な場合 |
-| Neptune | グラフデータベース |
-
-各サービスの役割はAWS公式の[Amazon RDS](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/Welcome.html)、[Amazon Aurora](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html)、[Amazon DocumentDB](https://docs.aws.amazon.com/ja_jp/documentdb/latest/developerguide/what-is.html)、[Amazon Neptune](https://docs.aws.amazon.com/ja_jp/neptune/latest/userguide/intro.html)で確認できます。
+| [RDS](#amazon-rds) | MySQL、PostgreSQLなど一般的なRDB |
+| [Aurora](#amazon-aurora) | 高性能・高可用なRDB、MySQL/PostgreSQL互換 |
+| [DynamoDB](#dynamodb) | キーバリュー、ドキュメント、超スケーラブルなNoSQL |
+| [ElastiCache](#amazon-elasticache) | Valkey、Memcached、Redis OSSによるキャッシュ |
+| [Redshift](#amazon-redshift) | データウェアハウス（DWH）、分析クエリ |
+| [DocumentDB](#amazon-documentdb) | MongoDB互換が必要な場合 |
+| [Neptune](#amazon-neptune) | グラフデータベース |
 
 <Callout type="note">
 ### 1つのデータベースへすべてを集約しない
@@ -40,40 +38,11 @@ order: 21
 
 ---
 
-## RDSとAurora
+## Amazon RDS
 
-RDSは一般的なリレーショナルデータベースをマネージドで使うサービスです。AuroraはAWS独自の分散ストレージを持つMySQL・PostgreSQL互換のリレーショナルデータベースです。
+**Amazon RDS** は、リレーショナルデータベースをマネージドで使うサービスです。MySQL、PostgreSQL、MariaDB、Oracle Database、Microsoft SQL Server、IBM Db2に対応します。バックアップ、パッチの適用、障害の検出と復旧をAWSが管理します（[Amazon RDSとは](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/Welcome.html)）。
 
-| 要件 | 選択肢 |
-|---|---|
-| 既存MySQL/PostgreSQLを移行したい | RDSまたはAurora |
-| 高い読み取り性能と可用性が必要 | Aurora + Aurora Replica |
-| フェイルオーバーを速くしたい | Aurora |
-| コストを抑えた小規模RDB | RDS |
-
-RDS Multi-AZは可用性、Read Replicaは読み取りスケールです。単一スタンバイ型のRDS Multi-AZでは、スタンバイを読み取り負荷の分散に使いません。動作はAWS公式の[RDS Multi-AZ DBインスタンス](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html)、RDS Multi-AZ、Read Replica、Aurora Replicaの構成は[スケーラビリティと高可用性](/books/aws-saa-c03/scalability-and-ha)で詳しく扱います。
-
-### Aurora Serverless
-
-**Aurora Serverless**は、負荷に応じてDBインスタンスのコンピューティング容量を自動で増減するAuroraの構成です。容量は**ACU**（Aurora Capacity Unit）で表し、1 ACUは約2 GiBのメモリと、それに見合うCPU・ネットワークです。クラスターに最小と最大のACUを設定すると、各インスタンスがその範囲で増減します。増減の最小単位は0.5 ACUです。
-
-- 開発・テスト環境や、負荷の変動が大きく予測しにくいアプリケーションに向く
-- 最小を0 ACUにすると、利用者からの接続がない状態が続いたときに自動で一時停止し、その間はインスタンスの容量に料金がかからない。次の接続で再開するが、通常15秒ほどかかる
-- 同じクラスターに、容量を固定したプロビジョンドのインスタンスと混在できる
-
-仕様はAWS公式の[Aurora Serverless](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html)と[自動一時停止](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html)で確認できます。
-
-### RDSとAuroraの費用を下げる
-
-| 状況 | 手段 |
-|---|---|
-| 同じリージョン、エンジン、インスタンスクラスタイプのDBを1年または3年使い続ける | リザーブドDBインスタンス |
-| エンジンやリージョンを変える可能性があっても、最新世代のインスタンスやサーバーレスを使い続ける | [Database Savings Plans](https://docs.aws.amazon.com/ja_jp/savingsplans/latest/userguide/plan-types.html) |
-| 開発用のRDSを営業時間だけ使う | 使わない時間に停止する。停止できるのは連続7日までで、その後は自動で起動する |
-| 負荷の変動が大きい | Aurora Serverless。最小容量が0より大きいと、使っていない間も最小容量分の料金がかかる |
-| 容量の増加を予測しにくい | RDSのストレージ自動スケーリング。増えた容量は自動では減らない |
-
-リザーブドDBインスタンスは、条件が合うDBインスタンスの利用に適用される請求上の割引です。ストレージ、バックアップ、I/Oの料金は割引されません。条件はAWS公式の[リザーブドDBインスタンス](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/USER_WorkingWithReservedDBInstances.html)、停止の条件は[DBインスタンスの一時的な停止](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/USER_StopInstance.html)で確認できます。
+RDS Multi-AZは可用性、Read Replicaは読み取りスケールです。単一スタンバイ型のRDS Multi-AZでは、スタンバイを読み取り負荷の分散に使いません。動作はAWS公式の[RDS Multi-AZ DBインスタンス](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html)、Multi-AZとRead Replicaの構成は[スケーラビリティと高可用性](/books/aws-saa-c03/scalability-and-ha)で詳しく扱います。
 
 ### RDS Proxyで接続を共有する
 
@@ -91,6 +60,22 @@ flowchart TB
 
 RDS Proxyは接続管理とフェイルオーバー時の影響軽減に使います。SQLの実行計画やDBインスタンスの演算性能を直接改善するサービスではありません。対応するエンジンと接続要件はAWS公式の[Amazon RDS Proxy](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/rds-proxy.html)で確認できます。
 
+---
+
+## Amazon Aurora
+
+**Amazon Aurora** は、MySQL・PostgreSQLと互換性のある、AWS独自のリレーショナルデータベースです。データは3つのAZにまたがるストレージへ自動で複製されます。読み取り用のAurora Replicaは最大15個まで追加でき、書き込み用のインスタンスに障害が起きたときの切り替え先にもなります（[Auroraのレプリケーション](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html)）。構成は[スケーラビリティと高可用性](/books/aws-saa-c03/scalability-and-ha)で扱います。
+
+### Aurora Serverless
+
+**Aurora Serverless**は、負荷に応じてDBインスタンスのコンピューティング容量を自動で増減するAuroraの構成です。容量は**ACU**（Aurora Capacity Unit）で表し、1 ACUは約2 GiBのメモリと、それに見合うCPU・ネットワークです。クラスターに最小と最大のACUを設定すると、各インスタンスがその範囲で増減します。増減の最小単位は0.5 ACUです。
+
+- 開発・テスト環境や、負荷の変動が大きく予測しにくいアプリケーションに向く
+- 最小を0 ACUにすると、利用者からの接続がない状態が続いたときに自動で一時停止し、その間はインスタンスの容量に料金がかからない。次の接続で再開するが、通常15秒ほどかかる
+- 同じクラスターに、容量を固定したプロビジョンドのインスタンスと混在できる
+
+仕様はAWS公式の[Aurora Serverless](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html)と[自動一時停止](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html)で確認できます。
+
 ### Aurora Global Databaseで別リージョンへ複製する
 
 Aurora Global Databaseは、プライマリリージョンのAuroraクラスターからセカンダリリージョンへデータを複製します。通常の書き込み先はプライマリで、セカンダリは読み取りと災害復旧に利用できます。
@@ -107,6 +92,29 @@ flowchart TB
 />
 
 計画的なスイッチオーバーと障害時のフェイルオーバーでは手順と前提が異なります。Aurora Global Databaseの構成はAWS公式の[Amazon Aurora Global Database](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html)、DR戦略との組み合わせは[災害復旧](/books/aws-saa-c03/disaster-recovery)で確認できます。
+
+---
+
+## RDSとAuroraを使い分ける
+
+| 要件 | 選択肢 |
+|---|---|
+| 既存MySQL/PostgreSQLを移行したい | RDSまたはAurora |
+| 高い読み取り性能と可用性が必要 | Aurora + Aurora Replica |
+| フェイルオーバーを速くしたい | Aurora |
+| コストを抑えた小規模RDB | RDS |
+
+### RDSとAuroraの費用を下げる
+
+| 状況 | 手段 |
+|---|---|
+| 同じリージョン、エンジン、インスタンスクラスタイプのDBを1年または3年使い続ける | リザーブドDBインスタンス |
+| エンジンやリージョンを変える可能性があっても、最新世代のインスタンスやサーバーレスを使い続ける | [Database Savings Plans](https://docs.aws.amazon.com/ja_jp/savingsplans/latest/userguide/plan-types.html) |
+| 開発用のRDSを営業時間だけ使う | 使わない時間に停止する。停止できるのは連続7日までで、その後は自動で起動する |
+| 負荷の変動が大きい | Aurora Serverless。最小容量が0より大きいと、使っていない間も最小容量分の料金がかかる |
+| 容量の増加を予測しにくい | RDSのストレージ自動スケーリング。増えた容量は自動では減らない |
+
+リザーブドDBインスタンスは、条件が合うDBインスタンスの利用に適用される請求上の割引です。ストレージ、バックアップ、I/Oの料金は割引されません。条件はAWS公式の[リザーブドDBインスタンス](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/USER_WorkingWithReservedDBInstances.html)、停止の条件は[DBインスタンスの一時的な停止](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/USER_StopInstance.html)で確認できます。
 
 ---
 
@@ -144,6 +152,10 @@ DynamoDBでは、テーブルの各項目を一意に識別するプライマリ
 GSIにもテーブルとは別に保存量と読み書きの料金がかかるため、必要な検索に限って作り、含める属性も絞ります。
 
 誤って更新・削除したデータに備えるときは、**ポイントインタイムリカバリ**（PITR）を有効にします。復元すると新しいテーブルが作られるため、アプリケーションの接続先を切り替えます（[DynamoDBのバックアップと復元](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/Backup-and-Restore.html)）。
+
+### DAXで読み取りを高速化する
+
+**DAX**（DynamoDB Accelerator）は、DynamoDB専用のインメモリキャッシュです。結果整合性のある読み取りの応答時間を、ミリ秒単位からマイクロ秒単位へ短縮します。強力な整合性のある読み取りが必要なアプリケーションには向きません（[DAX](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/DAX.html)）。
 
 ### DynamoDB Streamsで項目の変更を記録する
 
@@ -189,7 +201,45 @@ RDBのように後から自由に検索条件を増やす設計には向きま�
 
 ---
 
-## キャッシュと分析
+## Amazon ElastiCache
+
+**Amazon ElastiCache** は、マネージドのインメモリキャッシュです。頻繁に参照するデータやセッションをデータベースの前段に置き、読み取りの負荷と応答時間を減らします。
+
+| エンジン | 向く要件 |
+|---|---|
+| Valkey、Redis OSS | レプリカによる可用性、スナップショット、ソート済みセットなどのデータ型が必要 |
+| Memcached | 単純なキーと値のキャッシュを、複数スレッドで処理したい |
+
+キャッシュは元データではありません。TTL、更新時の無効化、キャッシュミス時のDB負荷、障害時に古い値を許容できるかを設計します。
+
+エンジンの違いはAWS公式の[エンジンの比較](https://docs.aws.amazon.com/ja_jp/AmazonElastiCache/latest/dg/SelectEngine.html)で確認できます。
+
+---
+
+## Amazon Redshift
+
+**Amazon Redshift** は、大量のデータを集計・分析するためのデータウェアハウスです。データを列ごとに保存し、複数のノードで並列に処理します。注文処理のような、1件ずつの更新が多い用途にはRDSやAuroraを使います。
+
+- **Redshift Serverless**：クラスターの容量を自分で決めずに使える。使っていない間はコンピューティングの料金がかからない
+- **Redshift Spectrum**：S3上のデータを、Redshiftに取り込まずにクエリできる
+
+詳細はAWS公式の[Amazon Redshiftとは](https://docs.aws.amazon.com/ja_jp/redshift/latest/mgmt/welcome.html)で確認できます。
+
+---
+
+## Amazon DocumentDB
+
+**Amazon DocumentDB** は、MongoDBと互換性のあるドキュメントデータベースです。MongoDB用のアプリケーションのコード、ドライバー、ツールを使えるため、MongoDBの運用をAWSに任せたい場合に選びます（[Amazon DocumentDBとは](https://docs.aws.amazon.com/ja_jp/documentdb/latest/devguide/what-is.html)）。
+
+---
+
+## Amazon Neptune
+
+**Amazon Neptune** は、データ同士の関係をたどる検索に向くグラフデータベースです。SNSのつながり、商品の推薦、不正検知などに使います。問い合わせ言語はGremlin、openCypher、SPARQLに対応します（[Amazon Neptuneとは](https://docs.aws.amazon.com/ja_jp/neptune/latest/userguide/intro.html)）。
+
+---
+
+## キャッシュと分析のサービスを使い分ける
 
 | 要件 | 選択肢 |
 |---|---|
@@ -198,11 +248,7 @@ RDBのように後から自由に検索条件を増やす設計には向きま�
 | 大量データを分析したい | Redshift |
 | S3上のデータをSQLで分析したい | Athena |
 
-ElastiCacheはインメモリキャッシュを使い、頻繁に参照するデータやセッションをデータベースの前段に置きます。DAXはDynamoDBと互換性のあるマネージドキャッシュで、DynamoDBの読み取りを高速化する要件に向きます。機能はAWS公式の[Amazon ElastiCache](https://docs.aws.amazon.com/ja_jp/AmazonElastiCache/latest/dg/WhatIs.html)と[Amazon DynamoDB Accelerator](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/DAX.html)で確認できます。
-
-キャッシュは元データではありません。TTL、更新時の無効化、キャッシュミス時のDB負荷、障害時に古い値を許容できるかを設計します。
-
-Redshiftはデータウェアハウスへ継続的にロードした大規模データを分析する場合、AthenaはS3上のデータをサーバーレスなSQLで直接分析する場合に使います。役割はAWS公式の[Amazon Redshift](https://docs.aws.amazon.com/ja_jp/redshift/latest/mgmt/welcome.html)と[Amazon Athena](https://docs.aws.amazon.com/ja_jp/athena/latest/ug/what-is.html)で確認できます。
+Redshiftは継続的に取り込んだ大規模データを繰り返し分析する場合、[Athena](/books/aws-saa-c03/data-ingestion-and-analytics#athenaはs3スキャン量がコストに直結する)はS3上のデータを取り込まずに分析する場合に向きます。
 
 ---
 
