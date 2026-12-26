@@ -425,7 +425,15 @@ export function BookSidebarMobile(props: BookSidebarProps) {
             <span className="sr-only">本の目次を開く</span>
           </button>
         </SheetTrigger>
-        <SheetContent side="left" className="w-72 p-0">
+        <SheetContent
+          side="left"
+          className="w-72 p-0 outline-none"
+          // 既定では検索欄にフォーカスが当たり、スマホでキーボードが開くので、シート本体に当てる
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement).focus({ preventScroll: true });
+          }}
+        >
           <SheetHeader className="border-b">
             <SheetTitle className="text-sm">本の目次</SheetTitle>
           </SheetHeader>
