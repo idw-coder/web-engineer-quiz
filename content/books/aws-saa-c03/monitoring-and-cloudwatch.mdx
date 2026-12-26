@@ -244,40 +244,60 @@ ECSでContainer Insightsが集めるログは、メトリクスの元になる�
 
 ---
 
-## CloudTrailとAWS Configで変更を追跡する
+## AWS CloudTrailでAPI操作を記録する
 
-CloudWatchが性能と動作を監視するのに対し、CloudTrailはAWS上の操作、AWS Configはリソース設定の状態と変化を記録します。
+AWS CloudTrailは、AWSアカウント内の操作をイベントとして記録するサービスです。誰が、いつ、どのAPIを呼んだかを調べられます。コンソール、CLI、SDKからの操作と、AWSサービスによる操作が対象です。
 
-| 確認したいこと | サービス | 記録する内容 |
+| 機能 | 内容 |
+|---|---|
+| イベント履歴 | 設定なしで使える。リージョンごとに、過去90日間の管理イベントを確認できる |
+| 証跡（Trail） | イベントをS3へ継続して配信する。90日を超えて残す場合に作る。CloudWatch Logsにも送れる |
+
+イベントのうち、試験でよく区別するのは次の2種類です。
+
+| 種類 | 例 | 証跡での記録 |
 |---|---|---|
-| 誰が、いつ、どのAPIを呼んだか | AWS CloudTrail | ユーザー、ロール、AWSサービスによるコンソール・CLI・SDK・API操作 |
-| リソースがどの設定だったか | AWS Config | 対応リソースの設定、関係、設定履歴 |
-| 設定が組織の基準に準拠しているか | AWS Config Rules | ルールに対する準拠・非準拠 |
-| 操作ログを長期保存・分析したい | CloudTrail Trail / CloudTrail Lake | S3への配信、イベントデータストアへの保存とクエリ |
+| 管理イベント | EC2インスタンスの起動、セキュリティグループの変更 | 既定で記録する |
+| データイベント | S3オブジェクトの取得や削除 | 既定では記録しない。有効にすると追加料金がかかる |
 
-[AWS CloudTrail](https://docs.aws.amazon.com/ja_jp/awscloudtrail/latest/userguide/cloudtrail-user-guide.html)はアカウント内の操作をイベントとして記録します。イベント履歴では管理イベントを確認でき、証跡を作るとS3へ配信し、必要に応じてCloudWatch LogsやEventBridgeとも連携できます。
+<Marker>「S3のオブジェクトを誰が削除したか調べたい」という要件なら、CloudTrailのデータイベントを有効にします。</Marker>
 
-[AWS Config](https://docs.aws.amazon.com/ja_jp/config/latest/developerguide/WhatIsConfig.html)はリソースの設定と関係の履歴を提供し、Config Rulesで設定を評価します。たとえばSecurity Groupがいつ変更されたかをConfigで調べ、変更を実行した主体とAPI呼び出しをCloudTrailで調べます。
+AWS Organizationsを使っている場合は、組織の証跡で全アカウントのイベントを1つのS3バケットに集められます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    CHANGE["AWS Resource Change"] --> TRAIL["CloudTrail<br/>Who / When / API"]
-    CHANGE --> CONFIG["AWS Config<br/>State / Relationship / History"]
-    TRAIL --> S3["S3 / CloudTrail Lake"]
-    TRAIL --> EVENT["CloudWatch Logs / EventBridge"]
-    CONFIG --> RULE["Config Rules<br/>Compliance Evaluation"]
-    EVENT --> RESPONSE["Alert / Automated Response"]
-    RULE --> RESPONSE
-`}
-/>
+配信後のログファイルが変更・削除されていないかは、ログファイルの整合性検証で確認できます。
 
-<Callout type="note">
-### CloudTrailとAWS Configは置き換え関係ではない
+詳細はAWS公式の[イベント履歴](https://docs.aws.amazon.com/ja_jp/awscloudtrail/latest/userguide/view-cloudtrail-events.html)と[データイベントの記録](https://docs.aws.amazon.com/ja_jp/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html)で確認できます。
 
-CloudTrailだけでは、ある時点のリソース設定全体を判断できません。AWS Configだけでは、すべてのAPI呼び出しの詳細を追う用途を代替できません。「操作」と「設定状態」を組み合わせて変更原因を調べます。
+---
 
-</Callout>
+## AWS Configで設定の履歴と準拠を確認する
+
+AWS Configは、AWSリソースの設定と、リソース同士の関係（EC2インスタンスとセキュリティグループなど）を記録するサービスです。記録を有効にすると、その時点の設定を取り込み、以後は変更のたびに履歴を残します。有効にする前の設定は確認できません。誰が変更したかは、CloudTrailで調べます。
+
+| 機能 | できること |
+|---|---|
+| 設定履歴 | リソースが過去のある時点でどの設定だったか、いつ変わったかを確認する |
+| Config Rules | 設定が基準に合っているかを評価し、準拠・非準拠を判定する。AWSが用意したマネージドルールと、自分で作るカスタムルールがある |
+| 修復アクション | 非準拠のリソースを、[Systems Manager Automation](/books/aws-saa-c03/infrastructure-as-code-and-operations#systems-manager-automationで運用作業を自動化する)のランブックで直す |
+| アグリゲーター | 複数のアカウントとリージョンの設定と準拠状況を、1か所で確認する |
+
+たとえば「暗号化されていないEBSボリュームがないか」をConfig Rulesで評価できます。
+
+<Marker>Config Rulesは非準拠を検出しますが、設定の変更そのものは止めません。直すには修復アクションを設定します。</Marker>
+
+詳細はAWS公式の[AWS Configとは](https://docs.aws.amazon.com/ja_jp/config/latest/developerguide/WhatIsConfig.html)と[ルールによる評価](https://docs.aws.amazon.com/ja_jp/config/latest/developerguide/evaluate-config.html)で確認できます。
+
+---
+
+## CloudTrailとAWS Configを使い分ける
+
+| 確認したいこと | サービス |
+|---|---|
+| 誰が、いつ、どのAPIを呼んだか | AWS CloudTrail |
+| リソースがどの設定だったか | AWS Config |
+| 設定が基準に準拠しているか | AWS Config Rules |
+
+変更の原因を調べるときは、両方を使います。たとえばセキュリティグループの設定がいつ、どう変わったかをConfigで調べ、誰が変更したかをCloudTrailで調べます。
 
 ---
 

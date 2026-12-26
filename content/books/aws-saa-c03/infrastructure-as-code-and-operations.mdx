@@ -250,7 +250,7 @@ RDS、DynamoDB、S3、EFSのようにデータを持つリソースは、スタ�
 |---|---|
 | 手動 | コンソールやAWS CLIから、`AWS-RestartEC2Instance` でEC2を再起動する |
 | [EventBridge](/books/aws-saa-c03/monitoring-and-cloudwatch#amazon-eventbridge) | ルールのターゲットにランブックを指定し、イベントの発生時に実行する |
-| [AWS Config](/books/aws-saa-c03/monitoring-and-cloudwatch#cloudtrailとaws-configで変更を追跡する) | ルールで非準拠と評価されたリソースを、修復アクションに指定したランブックで直す。手動と自動を選べる |
+| [AWS Config](/books/aws-saa-c03/monitoring-and-cloudwatch#aws-configで設定の履歴と準拠を確認する) | ルールで非準拠と評価されたリソースを、修復アクションに指定したランブックで直す。手動と自動を選べる |
 
 Automationに引き受けさせるIAMロールを指定すると、そのロールの権限で動きます。手動で始めるときにロールを指定しなければ、開始したユーザーの権限で動きます。AWS Configの自動修復では、ロールの指定が必須です。
 
