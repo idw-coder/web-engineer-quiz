@@ -86,26 +86,43 @@ Webアプリケーションでは、ALBをPublic Subnetに置き、アプリケ�
 
 Private SubnetのEC2からインターネットへ出る通信は、[NAT Gateway](#nat-gateway)を通します。
 
-サブネットがPublicかPrivateかは名前ではなく、関連付けた**ルートテーブル**で決まります。Internet Gatewayへの直接ルートがあればPublic Subnet、直接ルートがなければPrivate Subnetです。サブネット内のEC2へパブリックIPv4アドレスを付けるだけでは、Internet Gatewayへのルートがなければインターネットと通信できません。
+サブネットがPublicかPrivateかは名前ではなく、関連付けた**ルートテーブル**で決まります。
 
-ルートは、送信先CIDRと、Internet Gateway、NAT Gateway、VPCピアリング、VPNなどのターゲットを組み合わせます。AWS公式の[サブネットの設定](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/configure-subnets.html)と[ルートテーブル](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/VPC_Route_Tables.html)で、サブネット種別と経路の決まり方を確認できます。
+<Figure
+  src="/images/aws-saa-c03-route-table.drawio.svg"
+  alt="2つのルートテーブルの比較。どちらも10.0.0.0/16はlocalへ送る。0.0.0.0/0の送り先が、Public SubnetではInternet Gateway、Private SubnetではNAT Gatewayになっている"
+  caption="VPCの外（0.0.0.0/0）への送り先が違う"
+  width={662}
+  height={272}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+Public SubnetのEC2がInternet Gateway経由でIPv4の通信をするには、このルートに加えて、パブリックIPv4アドレスかElastic IPも必要です。
+
+AWS公式の[サブネットの設定](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/configure-subnets.html)と[ルートテーブル](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/VPC_Route_Tables.html)で、サブネット種別と経路の決まり方を確認できます。
 
 ---
 
 ## Security Group
 
-Security Groupは、EC2、ALB、RDSなどのENI（VPC内の仮想ネットワークインターフェイス）に適用するステートフルな仮想ファイアウォールです。許可ルールだけを持ち、許可した通信への応答は、反対方向のルールに関係なく通過できます。送信元や送信先にはCIDRだけでなく、同じVPCや接続されたVPCのSecurity Groupを指定できる場合があります。
+Security Groupは、EC2、ALB、RDSなどのENI（VPC内の仮想ネットワークインターフェイス）に付けるファイアウォールです。
 
-たとえば、次のようにSecurity Group同士の関係で許可すると、アプリケーションサーバーのIPアドレスが変わってもDB側のルールを書き換えずに済みます。
+- 書けるのは**許可ルールだけ**。許可していない通信は通らない
+- **ステートフル**。許可した通信への応答は、反対方向のルールに関係なく通る
+- 送信元や送信先に、IPアドレスの範囲のほか、別のSecurity Groupも指定できる
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    NET["Internet"] -->|"HTTPS 443"| ALB["ALB SG"]
-    ALB -->|"App Port"| APP["Application SG"]
-    APP -->|"DB Port"| DB["Database SG"]
-`}
+<Figure
+  src="/images/aws-saa-c03-security-group.drawio.svg"
+  alt="インターネットからALB、EC2、RDSの順に接続する図。ALBのSecurity Groupは443番をすべての送信元に、EC2は8080番をALBのSecurity Groupに、RDSは3306番をEC2のSecurity Groupに許可している"
+  caption="送信元に前段のSecurity Group（SG）を指定し、前段からの通信だけを許可する（ポート番号は例）"
+  width={662}
+  height={272}
+  maxWidth="662px"
+  maxHeight="none"
 />
+
+送信元をSecurity Groupで指定すると、EC2のIPアドレスが変わっても、RDS側のルールを書き換えずに済みます。
 
 Security Groupの状態追跡とルールは、AWS公式の[VPCのSecurity Group](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-security-groups.html)で確認できます。
 
@@ -113,20 +130,43 @@ Security Groupの状態追跡とルールは、AWS公式の[VPCのSecurity Group
 
 ## Network ACL（NACL）
 
-Network ACLは、サブネットに出入りする通信を制御するステートレスなファイアウォールです。許可と拒否の両方のルールを書けます。
+Network ACLは、サブネットに出入りする通信を制御するファイアウォールです。許可と拒否の両方のルールを書けます。デフォルトのNetwork ACLはすべての通信を許可し、自分で作ったものは、許可ルールを足すまですべて拒否します。
 
-NACLは番号の小さいルールから順に評価され、最初に一致した `Allow` または `Deny` が適用されます。戻り通信に使う一時ポートも含め、インバウンドとアウトバウンドの両方を設計します。詳しい評価方法は、AWS公式の[VPCのNetwork ACL](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-network-acls.html)で確認できます。
+**ステートレス**なので、リクエストを許可しても、応答は自動では通りません。インバウンドとアウトバウンドの両方を許可します。
 
-<Callout type="warning">
-### NACLは戻り通信も考える
+<Figure
+  src="/images/aws-saa-c03-network-acl.drawio.svg"
+  alt="クライアントからSubnet内のEC2へのリクエストは、Network ACLのインバウンドルールで443番を許可して通す。EC2からの応答は、アウトバウンドルールで1024から65535番を許可して通す"
+  caption="応答は、クライアントが使う一時ポート（例：1024〜65535番）宛てに返る"
+  width={662}
+  height={272}
+  maxWidth="662px"
+  maxHeight="none"
+/>
 
-NACLはステートレスです。インバウンドを許可しても、戻りのアウトバウンドが許可されていなければ通信できません。
+ルールは番号の小さい順に評価し、最初に一致したものを適用します。次の例では、`203.0.113.0/24` からの通信はルール100で拒否され、ルール200は使われません。
 
-</Callout>
+| 番号 | 送信元 | ポート | 動作 |
+|---|---|---|---|
+| 100 | `203.0.113.0/24` | すべて | 拒否 |
+| 200 | `0.0.0.0/0` | 443 | 許可 |
+| * | `0.0.0.0/0` | すべて | 拒否 |
+
+詳しい評価方法は、AWS公式の[VPCのNetwork ACL](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-network-acls.html)で確認できます。
 
 ---
 
 ## Security GroupとNACLを使い分ける
+
+<Figure
+  src="/images/aws-saa-c03-sg-vs-nacl.drawio.svg"
+  alt="Subnetの外からEC2へ届く通信が、Subnetの境界のNetwork ACLと、EC2を囲むSecurity Groupの両方を通る図"
+  caption="Subnetの外からの通信は、Network ACLとSecurity Groupの両方で許可が必要"
+  width={662}
+  height={282}
+  maxWidth="662px"
+  maxHeight="none"
+/>
 
 | | Security Group | Network ACL |
 |---|---|---|
@@ -153,11 +193,28 @@ Private SubnetのEC2やECS Taskが外部APIやパッケージレジストリへ�
   maxHeight="none"
 />
 
-NAT Gatewayには、1つのAZで動くゾーンNAT Gatewayと、ワークロードのあるAZへ自動で広がるリージョナルNAT Gatewayがあります。インターネットへ接続するゾーンNAT GatewayはPublic Subnetに置いてElastic IP（固定のパブリックIPv4アドレス）を関連付けますが、リージョナルNAT GatewayはPublic Subnetを作らずに使えます（[リージョナルNAT Gateway](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/nat-gateways-regional.html)）。NAT Gatewayを使うとPrivate Subnetから外向きの接続を開始できますが、インターネット側から未承諾の接続を開始することはできません（[NAT Gateway](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-nat-gateway.html)）。
+インターネット側から接続を開始することはできません（[NAT Gateway](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-nat-gateway.html)）。
+
+インターネットへ接続するNAT Gatewayには、次の2種類があります。
+
+| 種類 | 動く範囲 | Public Subnet |
+|---|---|---|
+| ゾーンNAT Gateway | 1つのAZ | 必要。Public Subnetに置き、Elastic IP（固定のパブリックIPv4アドレス）を関連付ける |
+| [リージョナルNAT Gateway](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/nat-gateways-regional.html) | ワークロードのあるAZへ自動で広がる | 不要 |
 
 NAT Gatewayには時間料金とデータ処理料金があるため、AWSサービス宛ての通信までNAT Gatewayへ集約すると費用が増える場合があります。料金は変わるため、設計時に[NAT Gatewayの料金](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/nat-gateway-pricing.html)を確認します。
 
 ### ゾーンNAT Gatewayを1つにするか、AZごとに置くか
+
+<Figure
+  src="/images/aws-saa-c03-nat-placement.drawio.svg"
+  alt="左は、AZ-aのNAT Gatewayを、AZ-aとAZ-cのEC2が共有する図。右は、AZ-aとAZ-cのそれぞれにNAT Gatewayを置き、同じAZのEC2が使う図"
+  caption="左はAZ-aが止まると、AZ-cのEC2も外部へ接続できない"
+  width={662}
+  height={412}
+  maxWidth="662px"
+  maxHeight="none"
+/>
 
 | 配置 | 費用 | 可用性 |
 |---|---|---|
@@ -182,10 +239,22 @@ AWSはNAT Gatewayを勧めています（[NAT GatewayとNATインスタンスの
 
 **VPC Endpoint** は、Internet GatewayやNAT Gatewayを経由せず、VPCから対応サービスへプライベートに接続するための入口です。種類は主に次の2つです。
 
+<Figure
+  src="/images/aws-saa-c03-vpc-endpoint.drawio.svg"
+  alt="EC2からS3とDynamoDBへは、ルートテーブルの経路でGateway Endpointを通って接続する。Secrets Managerなどへは、Private Subnetに作ったInterface EndpointのプライベートIPアドレスへ送り、PrivateLinkで接続する"
+  caption="Gateway Endpointはルートテーブルの経路、Interface EndpointはサブネットのENIを使う"
+  width={662}
+  height={422}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
 | エンドポイント | 接続先 | 仕組み |
 |---|---|---|
 | Gateway Endpoint | Amazon S3、DynamoDB | ルートテーブルへ経路を追加する。PrivateLinkは使わない |
-| Interface Endpoint | 対応するAWSサービス、SaaS、自社のエンドポイントサービス | サブネットにプライベートIPを持つENIを作る。AWS PrivateLinkを使う |
+| Interface Endpoint | 対応するAWSサービス、SaaS、自社のエンドポイントサービス | サブネットにプライベートIPを持つENIを作る。[AWS PrivateLink](#aws-privatelink)を使う。ENIに付けたSecurity Groupで、EC2などからの通信を許可する |
+
+S3とDynamoDBには、Interface Endpointでも接続できます。オンプレミスや、別リージョンのピアリング先VPCからはGateway Endpointを使えないため、Interface Endpointを使います（[Amazon S3のゲートウェイエンドポイント](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/vpc-endpoints-s3.html)）。
 
 エンドポイントポリシーで、そのエンドポイントを経由して実行できる操作やアクセス先を絞れるサービスもあります。エンドポイントの種類とポリシーは、AWS公式の[AWS PrivateLinkの概念](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/concepts.html)で確認できます。
 
