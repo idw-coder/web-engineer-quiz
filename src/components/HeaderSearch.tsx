@@ -17,6 +17,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { getBookSearchHref } from '@/lib/bookSearchHref';
 import { clearQuizQueueSession } from '@/lib/quizQueueSession';
 import { cn } from '@/lib/utils';
 import { Box, Button, Chip, IconButton, Stack, Typography } from '@mui/material';
@@ -48,6 +49,7 @@ interface SearchChapterHit {
   bookTitle: string;
   title: string;
   description?: string;
+  bodyMatch: boolean;
 }
 
 type SearchBookResult = SearchBookHit | SearchChapterHit;
@@ -123,11 +125,6 @@ type SearchCandidate = {
   icon: 'book' | 'chapter' | 'quiz' | 'all';
 };
 
-function getBookHref(item: SearchBookResult): string {
-  if (item.kind === 'book') return `/books/${item.bookSlug}`;
-  return `/books/${item.bookSlug}/${item.chapterSlug}`;
-}
-
 function getBookTitle(item: SearchBookResult): string {
   if (item.kind === 'book') return item.bookTitle;
   return item.title;
@@ -181,7 +178,7 @@ export default function HeaderSearch({ books, className }: HeaderSearchProps) {
         item.kind === 'book'
           ? `book-${item.bookSlug}`
           : `chapter-${item.bookSlug}-${item.chapterSlug}`,
-      href: getBookHref(item),
+      href: getBookSearchHref(item, trimmedQuery),
       group: 'book' as const,
       typeLabel: item.kind === 'book' ? '教科書' : '章',
       title: getBookTitle(item),

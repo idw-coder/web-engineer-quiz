@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getBook, getChaptersByBook } from "@/lib/books";
 import {
@@ -6,6 +7,7 @@ import {
 } from "../_components/BookSidebar";
 import { BookSearchProvider } from "../_components/BookSearchContext";
 import { BOOK_INDEX } from "../_constants/bookIndex";
+import { SearchFromUrl } from "../_components/SearchFromUrl";
 import { SearchHighlighter } from "../_components/SearchHighlighter";
 
 interface BookLayoutProps {
@@ -62,6 +64,9 @@ export default async function BookLayout({
           index={index}
         />
         <SearchHighlighter />
+        <Suspense fallback={null}>
+          <SearchFromUrl />
+        </Suspense>
       </div>
     </BookSearchProvider>
   );

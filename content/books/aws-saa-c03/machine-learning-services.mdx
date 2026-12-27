@@ -1,0 +1,125 @@
+---
+title: '機械学習のサービス — Rekognition・Polly・Transcribe・Lex・SageMaker AIの使い分け'
+description: 'Amazon Transcribe、Polly、Translate、Comprehend、Lex、Rekognition、Textract、SageMaker AIの役割と、SAA-C03の問題文の要件から選ぶ方法を整理します。'
+order: 23.5
+chapterLabel: '23-1'
+---
+
+<Marker>SAA-C03では、機械学習の理論よりも、要件に合うサービスを選べるかが問われます。入力と、取り出したい結果で見分けます。</Marker>
+
+---
+
+## 入力と結果で見分ける
+
+次の7つは、機械学習のモデルを自分で学習させなくても、アプリケーションに組み込めるサービスです。
+
+<Figure
+  src="/images/aws-saa-c03-ml-services.drawio.svg"
+  alt="7つのサービスの入力と結果。Transcribeは音声をテキストに、Pollyはテキストを音声に、Translateはテキストを別の言語に変換する。Comprehendはテキストから感情や固有名詞などを、Rekognitionは画像や動画から物体や顔などを、Textractは書類の画像から文字や表などを取り出す。Lexは利用者の発話や入力に応答する"
+  width={662}
+  height={569}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+---
+
+## Amazon Transcribe
+
+**Amazon Transcribe**は、音声をテキストに変換するサービスです。S3に置いた音声や動画のファイルをまとめて処理することも、話している音声をリアルタイムに変換することもできます。
+
+会議の文字起こしや、動画の字幕作成に使います。詳細はAWS公式の[Amazon Transcribeとは](https://docs.aws.amazon.com/ja_jp/transcribe/latest/dg/what-is.html)で確認できます。
+
+---
+
+## Amazon Polly
+
+**Amazon Polly**は、テキストを、人が話すような音声に変換するサービスです。変換の向きがTranscribeと逆になります。
+
+記事の読み上げや、音声案内の作成に使います。詳細はAWS公式の[Amazon Pollyとは](https://docs.aws.amazon.com/ja_jp/polly/latest/dg/what-is.html)で確認できます。
+
+---
+
+## Amazon Translate
+
+**Amazon Translate**は、テキストを別の言語に翻訳するサービスです。
+
+Webサイトの多言語対応や、海外の利用者とのチャットの翻訳に使います。詳細はAWS公式の[Amazon Translateとは](https://docs.aws.amazon.com/ja_jp/translate/latest/dg/what-is.html)で確認できます。
+
+---
+
+## Amazon Comprehend
+
+**Amazon Comprehend**は、文章を分析し、感情（肯定的か否定的かなど）、人名や地名などの固有名詞、キーフレーズ（文書に出てくる重要な語句）、言語を取り出すサービスです。
+
+レビューが肯定的か否定的かを調べるときなどに使います。詳細はAWS公式の[Amazon Comprehendとは](https://docs.aws.amazon.com/ja_jp/comprehend/latest/dg/what-is.html)で確認できます。
+
+---
+
+## Amazon Lex
+
+**Amazon Lex**は、音声やテキストで会話するチャットボットを作るサービスです。利用者の音声やテキストから、何をしたいのかを判断します。Lambda関数を呼び出して、予約や注文などの処理を実行できます。
+
+問い合わせ対応の自動化に使います。詳細はAWS公式の[Amazon Lexとは](https://docs.aws.amazon.com/ja_jp/lexv2/latest/dg/what-is.html)で確認できます。
+
+---
+
+## Amazon Rekognition
+
+**Amazon Rekognition**は、画像や動画から、物体、文字、顔、不適切な内容を検出するサービスです。2つの画像の顔を比べることもできます。
+
+投稿された画像の確認や、本人確認に使います。詳細はAWS公式の[Amazon Rekognitionとは](https://docs.aws.amazon.com/ja_jp/rekognition/latest/dg/what-is.html)で確認できます。
+
+---
+
+## Amazon Textract
+
+**Amazon Textract**は、スキャンした書類の画像から、印刷された文字や表を取り出すサービスです。英語など一部の言語では、手書きの文字や、フォームの項目名と値の組も取り出せます。
+
+請求書や申込書のデータ入力を自動化するときに使います。英語の看板など、写真に写った文字を読むならRekognitionを使います。詳細はAWS公式の[Amazon Textractとは](https://docs.aws.amazon.com/ja_jp/textract/latest/dg/what-is.html)で確認できます。
+
+---
+
+## Amazon SageMaker AI
+
+**Amazon SageMaker AI**は、機械学習のモデルを自分で作り、学習させ、本番環境で動かすためのサービスです。学習や、学習したモデルで予測する処理に使うサーバーは、AWSが管理します。2024年12月に、Amazon SageMakerから今の名前に変わりました。
+
+上の7つのサービスでは足りず、独自のモデルが必要なときに使います。詳細はAWS公式の[Amazon SageMaker AIとは](https://docs.aws.amazon.com/ja_jp/sagemaker/latest/dg/whatis.html)で確認できます。
+
+---
+
+## サービスを組み合わせる例 — 通話の内容を分析する
+
+コールセンターの通話から顧客の感情を調べるには、Transcribeで通話をテキストに変換し、その結果をComprehendで分析します。
+
+<Figure
+  src="/images/aws-saa-c03-ml-call-analysis.drawio.svg"
+  alt="S3に置いた通話の録音をTranscribeで文字起こしし、S3に保存したテキストをComprehendで分析して感情を調べる流れの図"
+  width={662}
+  height={171}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+---
+
+## 試験問題での判断パターン
+
+| 問題文の要件 | 選ぶサービス |
+|---|---|
+| 会議の録音を文字に起こしたい | Transcribe |
+| 記事を音声で読み上げたい | Polly |
+| Webサイトの文章を複数の言語で表示したい | Translate |
+| レビューが肯定的か否定的かを調べたい | Comprehend |
+| 問い合わせに答えるチャットボットを作りたい | Lex |
+| 投稿された画像に不適切な内容がないか調べたい | Rekognition |
+| スキャンした請求書から項目や表を取り出したい | Textract |
+| 自社のデータで独自のモデルを学習させたい | SageMaker AI |
+
+---
+
+<QuizLink
+  href="/quiz/aws-basic"
+  title="AWSクイズに挑戦する"
+  description="この章で学んだAWSの知識を、4択クイズでアウトプットして定着させよう"
+/>

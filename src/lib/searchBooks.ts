@@ -14,6 +14,8 @@ export interface SearchChapterHit {
   bookTitle: string;
   title: string;
   description?: string;
+  /** 本文に検索語があるか。あるときだけ、開いた先で一致箇所へ移動できる */
+  bodyMatch: boolean;
 }
 
 export type SearchBookResult = SearchBookHit | SearchChapterHit;
@@ -48,6 +50,8 @@ export function searchBooks(query: string): SearchBookResult[] {
     }
 
     for (const chapter of getChaptersByBook(book.bookSlug)) {
+      // 1文字の検索語は本文のほぼ全章に一致するので、本文は2文字以上で探す
+      const bodyMatch = q.length >= 2 && matches(chapter.searchText, q);
       const hit: SearchChapterHit = {
         kind: 'chapter',
         bookSlug: book.bookSlug,
@@ -55,6 +59,7 @@ export function searchBooks(query: string): SearchBookResult[] {
         bookTitle: book.title,
         title: chapter.title,
         description: chapter.description,
+        bodyMatch,
       };
       if (
         matches(chapter.title, q) ||
@@ -62,8 +67,7 @@ export function searchBooks(query: string): SearchBookResult[] {
         matches(chapter.chapterSlug, q)
       ) {
         results.push(hit);
-      } else if (q.length >= 2 && matches(chapter.searchText, q)) {
-        // 1文字の検索語は本文のほぼ全章に一致するので、本文は2文字以上で探す
+      } else if (bodyMatch) {
         bodyOnly.push(hit);
       }
     }

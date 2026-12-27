@@ -141,6 +141,20 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
       ],
     },
     {
+      label: '機械学習',
+      items: [
+        { label: '機械学習のサービスの選び方', chapter: 'machine-learning-services' },
+        { label: 'Transcribe', chapter: 'machine-learning-services', heading: 'Amazon Transcribe' },
+        { label: 'Polly', chapter: 'machine-learning-services', heading: 'Amazon Polly' },
+        { label: 'Translate', chapter: 'machine-learning-services', heading: 'Amazon Translate' },
+        { label: 'Comprehend', chapter: 'machine-learning-services', heading: 'Amazon Comprehend' },
+        { label: 'Lex', chapter: 'machine-learning-services', heading: 'Amazon Lex' },
+        { label: 'Rekognition', chapter: 'machine-learning-services', heading: 'Amazon Rekognition' },
+        { label: 'Textract', chapter: 'machine-learning-services', heading: 'Amazon Textract' },
+        { label: 'SageMaker AI', chapter: 'machine-learning-services', heading: 'Amazon SageMaker AI' },
+      ],
+    },
+    {
       label: 'セキュリティ',
       items: [
         { label: 'WAF', chapter: 'application-security', heading: 'AWS WAFを使う場面' },
@@ -155,6 +169,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'Cognitoのアダプティブ認証', chapter: 'application-security', heading: 'Cognitoのアダプティブ認証' },
         { label: 'KMS', chapter: 'data-security', heading: 'KMSの判断軸' },
         { label: 'CloudHSM', chapter: 'data-security', heading: 'CloudHSMは専用のHSMで鍵を管理する' },
+        { label: 'S3の暗号化（SSE-S3・SSE-KMS・SSE-C）', chapter: 'data-security', heading: 'S3のサーバー側暗号化' },
         { label: 'Secrets Manager', chapter: 'application-security', heading: 'Secrets Manager' },
         { label: 'Parameter Store', chapter: 'application-security', heading: 'Systems Manager Parameter Store' },
         { label: 'ACM', chapter: 'application-security', heading: 'ACMでTLS証明書を管理する' },
@@ -217,6 +232,7 @@ const CHAPTER_NAV_TITLES: Record<string, Record<string, string>> = {
     'vpc-network-security': 'VPC・Security Group・NACL',
     'application-security': 'WAF・Shield・Cognito・GuardDuty',
     'data-security': 'KMS・データ保護',
+    'machine-learning-services': '機械学習（Rekognition・Pollyなど）',
     'monitoring-and-cloudwatch': 'CloudWatch',
     'decoupled-architecture': 'SQS・SNS・Step Functions',
     'scalability-and-ha': 'ELB・Auto Scaling',

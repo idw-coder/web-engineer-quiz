@@ -104,7 +104,7 @@ S3はファイルシステムではなくオブジェクトストレージです
 | S3 Standard-IA | 低頻度だが、すぐ取り出したいデータ | 30日 | あり |
 | S3 One Zone-IA | 低頻度で、失っても作り直せるデータ | 30日 | あり |
 | S3 Glacier Instant Retrieval | 四半期に1回程度だが、すぐ取り出したいアーカイブ | 90日 | あり |
-| S3 Glacier Flexible Retrieval | 取り出しに数分から数時間かけてよいアーカイブ | 90日 | あり |
+| S3 Glacier Flexible Retrieval | 取り出しに数分から数時間かけてよい<u>アーカイブ</u> | 90日 | あり |
 | S3 Glacier Deep Archive | 取り出しに数時間以上かけてよい長期保管 | 180日 | あり |
 
 最小保存期間より早く削除しても、その期間分の料金がかかります。One Zone-IAは1つのAZにだけ保存するため、そのAZが失われるとデータも失われます。条件はAWS公式の[S3ストレージクラス](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/storage-class-intro.html)で確認できます。

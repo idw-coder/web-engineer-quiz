@@ -31,6 +31,8 @@ interface BookSearchState {
   /** 一致章の中で今の章が何番目か。一致章でなければ null */
   chapterPosition: { index: number; total: number } | null;
   changeQuery: (value: string) => void;
+  /** サイト内検索から章を開いたとき、その検索語で検索を始めて一致箇所へ移動する */
+  startFromLink: (value: string) => void;
   clear: () => void;
   navigate: (direction: Direction) => void;
   /** 検索中に結果の章を開くとき、移動先で一致箇所までスクロールさせる */
@@ -74,6 +76,18 @@ export function BookSearchProvider({ bookSlug, children }: { bookSlug: string; c
     dispatchQuery('');
   }, []);
 
+  const runSearch = useCallback(
+    (trimmed: string) => {
+      const requestId = ++requestIdRef.current;
+      dispatchQuery(trimmed);
+      startTransition(async () => {
+        const next = await searchInBook(bookSlug, trimmed);
+        if (requestId === requestIdRef.current) setResults(next);
+      });
+    },
+    [bookSlug],
+  );
+
   const changeQuery = useCallback(
     (value: string) => {
       setQuery(value);
@@ -85,16 +99,21 @@ export function BookSearchProvider({ bookSlug, children }: { bookSlug: string; c
         dispatchQuery('');
         return;
       }
-      timerRef.current = setTimeout(() => {
-        const requestId = ++requestIdRef.current;
-        dispatchQuery(trimmed);
-        startTransition(async () => {
-          const next = await searchInBook(bookSlug, trimmed);
-          if (requestId === requestIdRef.current) setResults(next);
-        });
-      }, 300);
+      timerRef.current = setTimeout(() => runSearch(trimmed), 300);
     },
-    [bookSlug],
+    [runSearch],
+  );
+
+  const startFromLink = useCallback(
+    (value: string) => {
+      const trimmed = value.trim();
+      if (trimmed.length < MIN_QUERY_LENGTH) return;
+      if (timerRef.current) clearTimeout(timerRef.current);
+      setQuery(trimmed);
+      sessionStorage.setItem(SEARCH_SCROLL_KEY, '1');
+      runSearch(trimmed);
+    },
+    [runSearch],
   );
 
   const currentChapterSlug = pathname.split('/').pop();
@@ -157,6 +176,7 @@ export function BookSearchProvider({ bookSlug, children }: { bookSlug: string; c
         matchInfo,
         chapterPosition,
         changeQuery,
+        startFromLink,
         clear,
         navigate,
         markScrollOnNavigate,

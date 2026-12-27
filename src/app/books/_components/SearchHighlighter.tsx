@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { MIN_QUERY_LENGTH, SEARCH_SCROLL_KEY, SEARCH_TARGET_POSITION_KEY } from './BookSearchContext';
+import { pinScroll } from './pinScroll';
 
 /**
  * 本文から一致箇所を探す。
@@ -64,20 +65,21 @@ function dispatchMatches(count: number, index: number) {
   document.dispatchEvent(new CustomEvent('book-search-matches', { detail: { count, index } }));
 }
 
-function scrollToRange(range: Range) {
-  range.startContainer.parentElement?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+function scrollToRange(range: Range, behavior: ScrollBehavior = 'smooth') {
+  range.startContainer.parentElement?.scrollIntoView({ behavior, block: 'center' });
 }
 
 export function SearchHighlighter() {
   const matchesRef = useRef<Range[]>([]);
   const indexRef = useRef(0);
   const lastQueryRef = useRef('');
-  const [query, setQuery] = useState('');
+  // 同じ検索語でも、検索結果から開き直したら一致箇所へ移動できるように、文字列ではなくオブジェクトで持つ
+  const [request, setRequest] = useState({ query: '' });
   const pathname = usePathname();
 
   useEffect(() => {
     const onQuery = (e: Event) => {
-      setQuery((e as CustomEvent<{ query: string }>).detail.query);
+      setRequest({ query: (e as CustomEvent<{ query: string }>).detail.query });
     };
     document.addEventListener('book-search-query', onQuery);
     return () => document.removeEventListener('book-search-query', onQuery);
@@ -91,6 +93,7 @@ export function SearchHighlighter() {
       dispatchMatches(0, 0);
     };
 
+    const { query } = request;
     if (!query || query.length < MIN_QUERY_LENGTH) {
       lastQueryRef.current = '';
       reset();
@@ -102,6 +105,7 @@ export function SearchHighlighter() {
     const queryChanged = lastQueryRef.current !== query;
     lastQueryRef.current = query;
 
+    let stopPinning = () => {};
     const timer = setTimeout(() => {
       const shouldScroll = queryChanged || sessionStorage.getItem(SEARCH_SCROLL_KEY) === '1';
       sessionStorage.removeItem(SEARCH_SCROLL_KEY);
@@ -123,10 +127,16 @@ export function SearchHighlighter() {
       applyHighlightStyles(ranges, initialIndex);
       dispatchMatches(ranges.length, initialIndex);
 
-      if (shouldScroll && ranges.length > 0) scrollToRange(ranges[initialIndex]);
+      if (shouldScroll && ranges.length > 0) {
+        scrollToRange(ranges[initialIndex]);
+        stopPinning = pinScroll(() => scrollToRange(ranges[initialIndex], 'instant'));
+      }
     }, 50);
-    return () => clearTimeout(timer);
-  }, [query, pathname]);
+    return () => {
+      clearTimeout(timer);
+      stopPinning();
+    };
+  }, [request, pathname]);
 
   useEffect(() => {
     const onNav = (e: Event) => {

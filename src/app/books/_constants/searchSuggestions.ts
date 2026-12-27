@@ -77,6 +77,7 @@ export const BOOK_SEARCH_SUGGESTIONS: Record<string, readonly string[]> = {
     'Firehose',
     'Glue',
     'Athena',
+    'Rekognition',
     'ECS',
     'CloudWatch',
     'CloudFormation',

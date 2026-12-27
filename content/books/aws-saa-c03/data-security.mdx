@@ -1,6 +1,6 @@
 ---
 title: 'データ保護 — KMS・暗号化・バックアップ・レプリケーション'
-description: 'AWS KMS、CloudHSM、ACM、データ分類、暗号化、保持、バックアップ、レプリケーション、コンプライアンス対応をSAA-C03の判断軸で整理します。'
+description: 'AWS KMS、S3の暗号化（SSE-S3・SSE-KMS・SSE-C）、CloudHSM、ACM、データ分類、暗号化、保持、バックアップ、レプリケーション、コンプライアンス対応をSAA-C03の判断軸で整理します。'
 order: 25
 ---
 
@@ -153,6 +153,44 @@ S3オブジェクトへの `s3:GetObject` があっても、SSE-KMSで暗号化�
 KMSキーの自動ローテーションは、KMSキーに関連付くキーマテリアルを更新します。既存データやデータキーを自動的に再暗号化する機能ではありません。
 
 </Callout>
+
+---
+
+## S3のサーバー側暗号化
+
+S3は、新しく保存するオブジェクトを必ず暗号化します。サーバー側暗号化（SSE）では、保存するときの暗号化と読み出すときの復号をS3が行います。方式によって、使う鍵と鍵の管理者が違います。
+
+<Figure
+  src="/images/aws-saa-c03-s3-sse.drawio.svg"
+  alt="S3のサーバー側暗号化の3方式の比較。SSE-S3はS3が管理する鍵、SSE-KMSはKMSキー、SSE-Cは利用者がリクエストごとに渡す鍵を使って、オブジェクトを暗号化する"
+  width={708}
+  height={325}
+  maxWidth="708px"
+  maxHeight="none"
+/>
+
+### SSE-S3
+
+**SSE-S3**は、S3が管理する鍵で暗号化する方式です。バケットのデフォルトの暗号化方式で、追加料金はかかりません（[SSE-S3](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/UsingServerSideEncryption.html)）。
+
+### SSE-KMS
+
+**SSE-KMS**は、AWS KMSのキーで暗号化する方式です。鍵の利用がCloudTrailに記録されます。カスタマーマネージドKMSキーを使うと、誰が鍵を使えるかをキーポリシーとIAMポリシーで制御できます（[SSE-KMS](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/UsingKMSEncryption.html)）。
+
+KMSの料金がかかります。S3からKMSへのリクエストが多いときは、**S3バケットキー**を有効にすると、KMSのリクエスト料金を減らせます（[S3バケットキー](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/bucket-key.html)）。
+
+### SSE-C
+
+**SSE-C**は、利用者が用意した鍵を、リクエストごとにS3へ渡す方式です。S3は鍵を保存しないので、鍵をなくすとオブジェクトを読めなくなります。新しい汎用バケットでは、SSE-Cはデフォルトで無効です。SSE-Cで暗号化したオブジェクトがないアカウントでは、既存のバケットでも無効です。使うには有効にする必要があります（一部のリージョンを除く。[SSE-C](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/ServerSideEncryptionCustomerKeys.html)）。
+
+### S3の暗号化方式を使い分ける
+
+| 要件 | 選ぶ方式 |
+|---|---|
+| 鍵の管理をせずに暗号化したい | SSE-S3 |
+| 鍵の利用を監査したい | SSE-KMS |
+| 鍵を使える人を自分で制限したい | SSE-KMS（カスタマーマネージドKMSキー） |
+| 自分で管理する鍵を使い、その鍵をAWSに保存したくない | SSE-C |
 
 ---
 

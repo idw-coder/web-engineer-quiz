@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import { useQuizHistory } from '@/hooks/useQuizHistory';
 import { saveQuizQueueSession } from '@/lib/quizQueueSession';
 import type { SearchQuiz } from './page';
+import { getBookSearchHref } from '@/lib/bookSearchHref';
 import type { SearchBookResult } from '@/lib/searchBooks';
 
 interface Category {
@@ -138,11 +139,6 @@ function getCategoryColor(slug: string) {
       text: 'text-gray-700 dark:text-gray-300',
     }
   );
-}
-
-function getBookHref(item: SearchBookResult): string {
-  if (item.kind === 'book') return `/books/${item.bookSlug}`;
-  return `/books/${item.bookSlug}/${item.chapterSlug}`;
 }
 
 function getBookLabel(item: SearchBookResult): string {
@@ -398,7 +394,7 @@ export default function SearchClient({
                         ? `book-${item.bookSlug}`
                         : `chapter-${item.bookSlug}-${item.chapterSlug}`
                     }
-                    href={getBookHref(item)}
+                    href={getBookSearchHref(item, currentQuery)}
                     className="block group"
                   >
                     <Card className="transition-colors hover:border-emerald-400/40 hover:bg-emerald-500/5 py-0">
