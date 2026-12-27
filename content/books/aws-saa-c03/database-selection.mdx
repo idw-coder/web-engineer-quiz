@@ -222,6 +222,23 @@ RDBのように後から自由に検索条件を増やす設計には向きま�
 
 詳細はAWS公式の[Amazon Redshiftとは](https://docs.aws.amazon.com/ja_jp/redshift/latest/mgmt/welcome.html)で確認できます。
 
+### ETLを作らずに取り込むゼロETL統合
+
+**ゼロETL統合**は、AuroraやRDS、DynamoDBなどのデータをRedshiftへ自動で複製する機能です。データを抽出・変換して取り込む処理（ETL）を、自分で作って運用する必要がありません。
+
+<Figure
+  src="/images/aws-saa-c03-redshift-zero-etl.drawio.svg"
+  alt="Aurora、RDS、DynamoDBのデータをゼロETL統合でAmazon Redshiftへ複製し、QuickSightなどで分析する図"
+  width={662}
+  height={287}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+Auroraに書き込まれたデータは、ほぼリアルタイムでRedshiftから分析できます。分析のクエリをRedshiftで実行するので、注文処理などに使うデータベースに負荷をかけずに済みます。
+
+対応する取り込み元はAWS公式の[ゼロETL統合](https://docs.aws.amazon.com/ja_jp/redshift/latest/mgmt/zero-etl-using.html)で確認できます。
+
 ---
 
 ## Amazon DocumentDB
@@ -243,6 +260,7 @@ RDBのように後から自由に検索条件を増やす設計には向きま�
 | RDSの読み取り負荷を下げたい | ElastiCache for Valkey / Redis OSS |
 | DynamoDBの読み取りを高速化したい | DAX |
 | 大量データを分析したい | Redshift |
+| Auroraの取引データを、ETLを作らずにほぼリアルタイムで分析したい | RedshiftのゼロETL統合 |
 | S3上のデータをSQLで分析したい | Athena |
 
 Redshiftは継続的に取り込んだ大規模データを繰り返し分析する場合、[Athena](/books/aws-saa-c03/data-ingestion-and-analytics#athenaはs3スキャン量がコストに直結する)はS3上のデータを取り込まずに分析する場合に向きます。

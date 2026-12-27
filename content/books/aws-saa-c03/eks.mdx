@@ -39,6 +39,25 @@ EKSはKubernetes準拠の認定を受けています。<Marker>Kubernetesで動�
 
 ---
 
+## EKS Anywhereで自社の環境にクラスターを作る
+
+**Amazon EKS Anywhere**は、オンプレミスにKubernetesクラスターを作り、運用するためのソフトウェアです。VMware vSphereやベアメタルのサーバーなどで動きます。
+
+<Figure
+  src="/images/aws-saa-c03-eks-anywhere.drawio.svg"
+  alt="EKS Hybrid NodesはコントロールプレーンがAWSにあり、ノードだけがオンプレミスにある。EKS Anywhereはコントロールプレーンとノードの両方がオンプレミスにあり、利用者が管理することを比べた図"
+  width={662}
+  height={350}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+EKS Anywhereでは、コントロールプレーンの更新や保守も利用者が行います。クラスター全体がオンプレミスにあるため、AWSやインターネットから切り離された環境でも動かせます。
+
+AWSに接続できて、コントロールプレーンの管理をAWSに任せたい場合は、EKS Hybrid Nodesを選びます。違いはAWS公式の[Amazon EKSのデプロイオプション](https://docs.aws.amazon.com/ja_jp/eks/latest/userguide/eks-deployment-options.html)で確認できます。
+
+---
+
 ## ノードの種類を選ぶ
 
 Podを動かすノードは、次の中から選び、1つのクラスターで組み合わせることもできます。

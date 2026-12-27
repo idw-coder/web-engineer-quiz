@@ -47,11 +47,11 @@ ECRのイメージとロードバランサー（ALB）も含めると、次の�
 ## タスクを動かす場所を選ぶ
 
 <SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-「ECSとFargateのどちらを使うか」という比べ方は合っていますか？
+ECSとFargateは、どちらを使えばいいですか？
 </SpeechBubble>
 
 <SpeechBubble character="/images/oksign_man_color.png" name="先生">
-比べる対象が違います。ECSはタスクの配置と状態を管理するサービスで、Fargateはそのタスクを動かす場所の1つです。ECSを使うと決めたうえで、動かす場所としてFargateやEC2などを選びます。
+どちらか一方ではなく、組み合わせて使います。ECSはタスクの起動や台数を管理するサービスで、Fargateはそのタスクを動かす場所です。ECSを使うと決めたら、動かす場所をFargateやEC2などから選びます。
 </SpeechBubble>
 
 AWS上でタスクを動かすインフラは、主に次の3つから選びます。
@@ -65,6 +65,27 @@ AWS上でタスクを動かすインフラは、主に次の3つから選びま�
 <Marker>「サーバーを管理せず、タスクが使う分だけ支払いたい」という要件ならFargateを選びます。</Marker>
 
 中断されてもよいタスクは、**Fargate Spot**で割引料金で動かせます。AWSが容量を戻す必要があるときは、2分前に通知されてタスクが中断されます。
+
+---
+
+## ECS Anywhereで自社のサーバーでタスクを動かす
+
+**Amazon ECS Anywhere**は、オンプレミスのサーバーや仮想マシンを**外部インスタンス**としてECSクラスターに登録し、AWS上のECSからタスクを動かす機能です。
+
+<Figure
+  src="/images/aws-saa-c03-ecs-anywhere.drawio.svg"
+  alt="オンプレミスのサーバーと仮想マシンにエージェントを入れ、外部インスタンスとしてECSクラスターに登録し、AWS上のECSがそこでタスクを起動する図"
+  width={662}
+  height={275}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+サーバーにはECSエージェントとSSMエージェントを入れ、起動タイプは `EXTERNAL` を使います。
+
+ELBには対応していません。外部からリクエストを受けるアプリケーションより、データを処理するタスクや、外向きの通信をするタスクに向きます。
+
+[AWS Outposts](/books/aws-saa-c03/compute-selection#aws-outpostsで自社施設にawsのインフラを置く)はAWSが所有・管理する機器を設置しますが、ECS Anywhereは手持ちのサーバーを使います。制限の一覧はAWS公式の[Amazon ECS Anywhere](https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/ecs-anywhere.html)で確認できます。
 
 ---
 
