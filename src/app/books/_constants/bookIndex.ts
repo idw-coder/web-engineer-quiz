@@ -136,6 +136,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'Glue', chapter: 'data-ingestion-and-analytics', heading: 'GlueでカタログとETLを管理する' },
         { label: 'Lake Formation', chapter: 'data-ingestion-and-analytics', heading: 'Lake Formationでデータレイクを保護する' },
         { label: 'EMR', chapter: 'data-ingestion-and-analytics', heading: 'Amazon EMRで分散処理する' },
+        { label: 'EMRのインスタンスフリート', chapter: 'data-ingestion-and-analytics', heading: 'EMRのインスタンスフリート' },
         { label: 'QuickSight', chapter: 'data-ingestion-and-analytics', heading: 'QuickSightで可視化する' },
         { label: 'OpenSearch Service', chapter: 'data-ingestion-and-analytics', heading: 'Amazon OpenSearch Service' },
       ],
