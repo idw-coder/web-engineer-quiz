@@ -351,6 +351,38 @@ PrivateLinkの利用者は、インターネットゲートウェイ、NATデバ
 
 ---
 
+## AWS Client VPN
+
+**AWS Client VPN** は、社員のPCなどの端末から、VPCやオンプレミスのネットワークへ暗号化して接続するサービスです。端末には、AWS提供のクライアントか、OpenVPNベースのVPNクライアントを入れます（[AWS Client VPNとは](https://docs.aws.amazon.com/ja_jp/vpn/latest/clientvpn-admin/what-is.html)）。
+
+<Figure
+  src="/images/aws-saa-c03-client-vpn.drawio.svg"
+  alt="社員のPCなどの端末が、インターネット上のTLSで暗号化した通信でClient VPNエンドポイントに接続し、VPCのサブネットにあるEC2へ届く図"
+  caption="端末ごとにClient VPNエンドポイントへ接続する"
+  width={662}
+  height={292}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+使うには、次の設定が必要です（[Client VPNの仕組み](https://docs.aws.amazon.com/ja_jp/vpn/latest/clientvpn-admin/how-it-works.html)）。
+
+| 設定 | 内容 |
+|---|---|
+| サブネットの関連付け | Client VPNエンドポイントを、接続先VPCのサブネットに関連付ける |
+| サーバー証明書 | 認証方式に関係なく、ACMの証明書をエンドポイントに指定する |
+| 認証 | Active Directory、証明書による相互認証、SAMLによるシングルサインオンを使う。相互認証は、ほかの2つと組み合わせられる。SAMLではAWS提供のクライアントを使う |
+| 承認ルール | 認証した利用者に、どのネットワークへのアクセスを許可するかを決める。ルールがなければアクセスできない |
+
+### Site-to-Site VPNとClient VPNを使い分ける
+
+| 要件 | 選択肢 |
+|---|---|
+| オンプレミスの拠点とVPCを、ネットワークどうしでつなぎたい | Site-to-Site VPN |
+| 自宅や外出先のPCから、VPC内のリソースへ接続したい | Client VPN |
+
+---
+
 ## AWS Direct Connect
 
 **AWS Direct Connect** は、オンプレミスネットワークをDirect Connectロケーションへ接続し、インターネットサービスプロバイダーを経由せずにVPCやAWSのパブリックサービスへ到達する経路を提供します（[AWS Direct Connectとは](https://docs.aws.amazon.com/ja_jp/directconnect/latest/UserGuide/Welcome.html)）。
@@ -440,6 +472,7 @@ flowchart TB
 | 多数のVPCとオンプレミスをハブ接続したい | Transit Gateway | アタッチメントとルートテーブルを設計する |
 | 特定サービスだけを別VPCへ非公開で提供したい | AWS PrivateLink | VPC全体の相互接続ではない |
 | オンプレミスとVPCをIPsecで暗号化したい | Site-to-Site VPN | インターネット経由の暗号化トンネル |
+| 自宅や外出先のPCからVPCへ接続したい | Client VPN | 拠点どうしの接続はSite-to-Site VPN |
 | オンプレミスからインターネットを経由しない専用経路が必要 | Direct Connect | デフォルトでは暗号化されない |
 
 ---

@@ -82,7 +82,17 @@ KMSでは、IAMポリシーだけでなくKey Policyも重要です。特にク�
 
 ### CloudHSMは専用のHSMで鍵を管理する
 
-HSM（ハードウェアセキュリティモジュール）は、暗号鍵を保管し、暗号処理を行う専用の機器です。**AWS CloudHSM**では、ほかの利用者と共有しないHSMをクラスターとして用意し、自分のVPCから使います。
+HSM（ハードウェアセキュリティモジュール）は、暗号鍵を保管し、暗号処理を行う専用の機器です。**AWS CloudHSM**では、ほかの利用者と共有しないHSMをクラスターとして用意し、自分のVPCから使います。EBSやRDSの暗号化に専用のHSMを使いたいときは、KMSの**カスタムキーストア**にCloudHSMクラスターを関連付けます。
+
+<Figure
+  src="/images/aws-saa-c03-kms-cloudhsm.drawio.svg"
+  alt="3つの構成の比較。KMSはAWSが運用するHSMを使う。KMSのカスタムキーストアは、EBSやRDSなどからKMSを通して自分のクラスターの専用HSMを使う。CloudHSMは、アプリケーションがPKCS #11やJCEなどで専用HSMを直接使う"
+  caption="どこから使うかと、鍵を置くHSMが違う"
+  width={662}
+  height={502}
+  maxWidth="662px"
+  maxHeight="none"
+/>
 
 | | KMS | CloudHSM |
 |---|---|---|
@@ -90,11 +100,13 @@ HSM（ハードウェアセキュリティモジュール）は、暗号鍵を�
 | 鍵を使う権限 | キーポリシーとIAMポリシー | HSM内に作るユーザー。IAMで制御するのはクラスターやHSMの作成など |
 | アプリケーションからの利用 | AWSのAPI | PKCS #11（HSM向けの標準API）やJCE（Javaの暗号API）など |
 
-HSMが1台だけでは、そのAZの障害時に鍵を使えません。本番では複数のAZにHSMを置きます。
+| 要件 | 選ぶもの |
+|---|---|
+| AWSサービスのデータを暗号化したい | KMS |
+| AWSサービスの暗号化に、専用のHSMが必要 | KMSのカスタムキーストア |
+| PKCS #11などを使う既存アプリケーションを移したい。専用のHSMを自分で管理したい | CloudHSM |
 
-規制要件でEBSやRDSの暗号化に使う鍵を専用のHSMに置く場合は、KMSの**カスタムキーストア**にCloudHSMクラスターを関連付けます。KMSキーとして使いながら、鍵の実体は自分のクラスターに保管できます。クラスターには、異なるAZに2台以上のHSMが必要です。
-
-<Marker>専用のHSMを自分で管理する要件や、PKCS #11などを使う既存アプリケーションを移す要件ならCloudHSM、AWSサービスの暗号化に専用のHSMが必要ならKMSのカスタムキーストア、それ以外はKMSを選びます。</Marker>
+HSMが1台だけでは、そのAZの障害時に鍵を使えません。本番では複数のAZに置きます。カスタムキーストアでは、異なるAZに2台以上のHSMが必須です。
 
 仕様はAWS公式の[AWS CloudHSMとは](https://docs.aws.amazon.com/ja_jp/cloudhsm/latest/userguide/introduction.html)、[CloudHSMのユーザー](https://docs.aws.amazon.com/ja_jp/cloudhsm/latest/userguide/hsm-users.html)、[KMSのキーストア](https://docs.aws.amazon.com/ja_jp/kms/latest/developerguide/key-store-overview.html)で確認できます。
 
@@ -108,7 +120,19 @@ KMSキーへ誰がアクセスできるかは、主にキーポリシー、IAM�
 | IAM Policy | IAMユーザーやIAMロールにKMS操作を許可する |
 | KMS Grant | AWSサービスや一時的な利用者へ限定したKMS操作を委任する |
 
-クロスアカウント利用では、KMSキーを所有するアカウントのキーポリシーで外部アカウントを許可し、利用側アカウントのIAMポリシーでも対象キーの操作を許可します。詳細はAWS公式の[KMSのキーポリシー](https://docs.aws.amazon.com/ja_jp/kms/latest/developerguide/key-policies.html)で確認できます。
+別のアカウントのKMSキーを使うには、両方のアカウントで許可します。
+
+<Figure
+  src="/images/aws-saa-c03-kms-cross-account.drawio.svg"
+  alt="利用側のアカウントのIAMロールが、別のアカウントのKMSキーを使う図。利用側ではIAMポリシー、所有側ではキーポリシーで許可する"
+  caption="どちらか一方の許可だけでは使えない"
+  width={662}
+  height={272}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+詳細はAWS公式の[KMSのキーポリシー](https://docs.aws.amazon.com/ja_jp/kms/latest/developerguide/key-policies.html)で確認できます。
 
 <Callout type="warning">
 ### 暗号化データはKMS権限がないと読めない

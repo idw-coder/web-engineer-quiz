@@ -99,18 +99,7 @@ flowchart TB
   maxHeight="none"
 />
 
-オンプレミスとの接続もTransit Gatewayに集約すると、次の構成になります。
-
-<MermaidDiagram
-  chart={`
-flowchart TB
-    ONPREM["On-Premises"] --> TGW["Transit Gateway"]
-    VPC_A["Shared Services VPC"] --> TGW
-    VPC_B["Production VPC"] --> TGW
-    VPC_C["Development VPC"] --> TGW
-    TGW --> ROUTES["Transit Gateway<br/>Route Tables"]
-`}
-/>
+オンプレミスも、Site-to-Site VPNやDirect Connect Gatewayを通して、同じTransit Gatewayにつなげます。
 
 仕様はAWS公式の[Transit Gatewayとは](https://docs.aws.amazon.com/ja_jp/vpc/latest/tgw/what-is-transit-gateway.html)で確認できます。
 

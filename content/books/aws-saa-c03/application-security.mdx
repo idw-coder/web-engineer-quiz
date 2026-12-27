@@ -327,9 +327,33 @@ Amazon Macieは、S3に保存されたオブジェクトを調べ、個人情報
 
 ---
 
+## Amazon Inspectorで脆弱性を検出する
+
+Amazon Inspectorは、EC2、ECRのコンテナイメージ、Lambda関数を継続してスキャンし、ソフトウェアの脆弱性を見つけるサービスです。EC2では、意図しないネットワークの露出も調べます。
+
+<Figure
+  src="/images/aws-saa-c03-inspector.drawio.svg"
+  alt="Amazon InspectorがEC2、ECRのイメージ、Lambda関数を継続してスキャンし、ソフトウェアの脆弱性とネットワークの露出を検出する図。ネットワークの露出はEC2だけが対象"
+  caption="有効にすると、対象を自動で見つけてスキャンを始める"
+  width={662}
+  height={352}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+- 新しいCVE（公開された脆弱性）が見つかったときなどに、自動で再スキャンする。スキャンの日程を自分で組む必要はない
+- EC2のソフトウェアの脆弱性は、SSM Agentで調べる。使えないインスタンスは、EBSスナップショットからエージェントなしで調べる
+- 検出結果はEventBridgeへ送られるため、SNSでの通知などにつなげられる
+
+<Marker>「EC2、コンテナイメージ、Lambda関数に、既知の脆弱性がないか継続して調べたい」という要件なら、Inspectorです。</Marker>
+
+脆弱性の修正は、Systems ManagerのPatch Managerなどで別に行います。詳細はAWS公式の[Inspectorとは](https://docs.aws.amazon.com/ja_jp/inspector/latest/user/what-is-inspector.html)、[検出結果の種類](https://docs.aws.amazon.com/ja_jp/inspector/latest/user/findings-types.html)、[EC2のスキャン](https://docs.aws.amazon.com/ja_jp/inspector/latest/user/scanning-ec2.html)で確認できます。
+
+---
+
 ## Security Hubで検出結果を集約する
 
-Security Hubでは、GuardDuty、Macie、Inspector（脆弱性の検出）などの検出結果を、複数のアカウントとリージョンからまとめて確認できます。セキュリティ標準に照らした評価は、Security Hub CSPMが担当します。
+Security Hubでは、GuardDuty、Macie、Inspectorなどの検出結果を、複数のアカウントとリージョンからまとめて確認できます。セキュリティ標準に照らした評価は、Security Hub CSPMが担当します。
 
 | サービス | 役割 |
 | --- | --- |
@@ -393,6 +417,7 @@ flowchart TB
 | 侵害された認証情報や不審なAPI呼び出しを検知したい  | GuardDuty               |
 | セキュリティ標準への準拠を評価し、検出結果も集約したい | Security Hub CSPM |
 | S3に個人情報が含まれていないか検出したい           | Macie                   |
+| EC2やコンテナイメージの脆弱性を継続して調べたい    | Inspector               |
 
 ---
 

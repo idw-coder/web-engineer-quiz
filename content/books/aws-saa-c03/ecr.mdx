@@ -52,7 +52,7 @@ ECSのタスクがアプリケーションの権限を使うタスクロール�
 
 | | 基本スキャン | 拡張スキャン |
 |---|---|---|
-| 仕組み | ECRの機能で、CVEのデータベースと照合する | Amazon Inspectorと連携する |
+| 仕組み | ECRの機能で、CVEのデータベースと照合する | [Amazon Inspector](/books/aws-saa-c03/application-security#amazon-inspectorで脆弱性を検出する)と連携する |
 | 対象 | OSのパッケージ | OSのパッケージとプログラミング言語のパッケージ |
 | タイミング | push時、または手動 | push時、または継続的。継続的スキャンでは、新しい脆弱性が見つかると結果が更新され、EventBridgeにイベントが送られる |
 
