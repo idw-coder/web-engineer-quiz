@@ -46,6 +46,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'VPCピアリング', chapter: 'vpc-network-security', heading: 'VPCピアリング' },
         { label: 'Transit Gateway', chapter: 'network-performance', heading: 'AWS Transit Gateway' },
         { label: 'Site-to-Site VPN', chapter: 'vpc-network-security', heading: 'AWS Site-to-Site VPN' },
+        { label: 'カスタマーゲートウェイ', chapter: 'vpc-network-security', heading: 'カスタマーゲートウェイでオンプレミス側の機器を登録する' },
         { label: 'Client VPN', chapter: 'vpc-network-security', heading: 'AWS Client VPN' },
         { label: 'Direct Connect', chapter: 'vpc-network-security', heading: 'AWS Direct Connect' },
         { label: 'Route 53', chapter: 'route-53' },

@@ -334,19 +334,32 @@ PrivateLinkの利用者は、インターネットゲートウェイ、NATデバ
 
 ## AWS Site-to-Site VPN
 
-**AWS Site-to-Site VPN** は、オンプレミスのネットワークとVPCを、インターネット上の暗号化した通信でつなぐサービスです。カスタマーゲートウェイと、AWS側の仮想プライベートゲートウェイまたはTransit GatewayをIPsecトンネルで接続します（[AWS Site-to-Site VPNとは](https://docs.aws.amazon.com/ja_jp/vpn/latest/s2svpn/VPC_VPN.html)）。
+**AWS Site-to-Site VPN** は、オンプレミスのネットワークとVPCを、IPsec（インターネットプロトコルセキュリティ）で暗号化した通信でつなぐサービスです。1つの接続に2本のトンネルがあり、片方が使えなくなっても、もう片方で通信を続けられます（[AWS Site-to-Site VPNとは](https://docs.aws.amazon.com/ja_jp/vpn/latest/s2svpn/VPC_VPN.html)）。
 
-短期間で接続を用意したい場合や、Direct Connectのバックアップ経路に使えます。
+専用線を引かずにインターネット経由で接続できるため、短期間で用意したい場合に向きます。
 
 <Figure
   src="/images/aws-saa-c03-site-to-site-vpn.drawio.svg"
-  alt="オンプレミスのルーターとVPCの仮想プライベートゲートウェイを、インターネット上の2本のIPsecトンネルでつなぐ図"
-  caption="Site-to-Site VPNはインターネット上に暗号化したトンネルを2本作る"
+  alt="オンプレミスのカスタマーゲートウェイデバイスとVPCの仮想プライベートゲートウェイを、インターネット上の2本のIPsecトンネルでつなぐ図"
+  caption="インターネット経由で接続する構成"
   width={662}
   height={352}
   maxWidth="662px"
   maxHeight="none"
 />
+
+### カスタマーゲートウェイでオンプレミス側の機器を登録する
+
+**カスタマーゲートウェイ**は、オンプレミス側のVPN機器やソフトウェアの情報をAWSに登録するために作るリソースです。機器やソフトウェアそのものは、**カスタマーゲートウェイデバイス**と呼びます。
+
+| 構成要素 | 場所 | 役割 |
+|---|---|---|
+| カスタマーゲートウェイデバイス | オンプレミス | VPNに対応したルーターなどの機器やソフトウェア。利用者が設定する |
+| カスタマーゲートウェイ | AWS | デバイスのIPアドレスなどの情報を登録したリソース |
+| 仮想プライベートゲートウェイ | AWS | 1つのVPCにアタッチして、VPN接続のAWS側の終端にする |
+| Transit Gateway | AWS | 複数のVPCとオンプレミスをつなぐハブ。VPN接続のAWS側の終端にもできる |
+
+それぞれの説明はAWS公式の[Site-to-Site VPNの仕組み](https://docs.aws.amazon.com/ja_jp/vpn/latest/s2svpn/how_it_works.html)で確認できます。
 
 ---
 
