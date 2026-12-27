@@ -212,15 +212,13 @@ flowchart TB
 
 IAM Identity Centerは、AWS Managed Microsoft ADまたはAD Connectorが提供する接続を使ってActive DirectoryをIDソースにできます。Simple ADはIAM Identity Centerの接続先ディレクトリとしてサポートされません（[Microsoft ADディレクトリ](https://docs.aws.amazon.com/ja_jp/singlesignon/latest/userguide/manage-your-identity-source-ad.html)）。各Directory Serviceオプションの用途は、AWS公式の[AWS Directory Serviceとは](https://docs.aws.amazon.com/ja_jp/directoryservice/latest/admin-guide/what_is.html)で確認できます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    USER["社員"] --> AD["既存Active Directory"]
-    AD --> CONN["AD Connector<br/>または信頼関係"]
-    CONN --> IDC["IAM Identity Center"]
-    IDC --> PORTAL["AWSアクセスポータル"]
-    PORTAL --> ROLE["各アカウントの<br/>IAMロール"]
-`}
+<Figure
+  src="/images/aws-saa-c03-directory-federation.drawio.svg"
+  alt="社員が既存のActive Directoryを使い、AD Connector、または信頼関係を結んだAWS Managed Microsoft ADを通してIAM Identity Centerにつながり、各アカウントのIAMロールを使う図"
+  width={662}
+  height={286}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 <Callout type="warning">
@@ -236,14 +234,13 @@ flowchart TB
 
 別のAWSアカウントのリソースを操作するときは、アクセス先アカウントにIAMロールを作り、アクセス元のプリンシパルがそのロールを引き受ける設計が基本です。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    SRC["アクセス元<br/>アカウントA"] -->|"sts:AssumeRole"| ROLE["アクセス先<br/>アカウントBのロール"]
-    TRUST["信頼ポリシー"] -->|"誰が引き受けるか"| ROLE
-    PERM["アクセス許可ポリシー"] -->|"何を操作できるか"| ROLE
-    ROLE -->|"一時認証情報"| RES["アカウントBの<br/>AWSリソース"]
-`}
+<Figure
+  src="/images/aws-saa-c03-cross-account-role.drawio.svg"
+  alt="アカウントAのアクセス元が、AssumeRoleを許可するポリシーを使ってアカウントBのIAMロールを引き受け、S3などを操作する図。ロールの信頼ポリシーが誰が使えるか、許可ポリシーが何をできるかを決める"
+  width={662}
+  height={280}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 必要な許可は両側にあります。

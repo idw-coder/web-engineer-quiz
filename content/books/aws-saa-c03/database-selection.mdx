@@ -48,14 +48,13 @@ RDS Multi-AZは可用性、Read Replicaは読み取りスケールです。単�
 
 Lambdaやコンテナが短時間に増えると、アプリケーションごとにDB接続を作り、RDSやAuroraの接続数とCPU・メモリを圧迫する場合があります。**Amazon RDS Proxy**はアプリケーションとDBの間で接続をプールして共有します。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    CLIENTS["Lambda / Containers"] --> PROXY["RDS Proxy<br/>Connection Pool"]
-    PROXY --> WRITER["RDS / Aurora Writer"]
-    SECRET["Secrets Manager / IAM認証"] --> PROXY
-    MONITOR["CloudWatch"] --> PROXY
-`}
+<Figure
+  src="/images/aws-saa-c03-rds-proxy.drawio.svg"
+  alt="複数のLambdaがRDS Proxyに接続し、RDS Proxyがプールした少ない接続でRDSやAuroraにつなぐ図"
+  width={662}
+  height={333}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 RDS Proxyは接続管理とフェイルオーバー時の影響軽減に使います。SQLの実行計画やDBインスタンスの演算性能を直接改善するサービスではありません。対応するエンジンと接続要件はAWS公式の[Amazon RDS Proxy](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/rds-proxy.html)で確認できます。
@@ -80,15 +79,13 @@ RDS Proxyは接続管理とフェイルオーバー時の影響軽減に使い�
 
 Aurora Global Databaseは、プライマリリージョンのAuroraクラスターからセカンダリリージョンへデータを複製します。通常の書き込み先はプライマリで、セカンダリは読み取りと災害復旧に利用できます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    APP_A["Application<br/>Primary Region"] --> WRITER["Aurora Writer"]
-    WRITER --> PRIMARY["Primary Aurora Cluster"]
-    PRIMARY -->|"Cross-Region Replication"| SECONDARY["Secondary Aurora Cluster"]
-    APP_B["Application<br/>DR Region"] --> SECONDARY
-    CONTROL["Switchover / Failover"] --> SECONDARY
-`}
+<Figure
+  src="/images/aws-saa-c03-aurora-global.drawio.svg"
+  alt="プライマリリージョンのAuroraで読み書きし、セカンダリリージョンのAuroraへ複製する。セカンダリのアプリは読み取りに使う図"
+  width={662}
+  height={205}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 計画的なスイッチオーバーと障害時のフェイルオーバーでは手順と前提が異なります。Aurora Global Databaseの構成はAWS公式の[Amazon Aurora Global Database](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html)、DR戦略との組み合わせは[災害復旧](/books/aws-saa-c03/disaster-recovery)で確認できます。
@@ -266,17 +263,13 @@ Redshiftは継続的に取り込んだ大規模データを繰り返し分析す
 
 注文、商品、セッション、アクセス分析を1つのデータベースへ集約せず、アクセスパターンごとに分けます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    USERS["Users"] --> APP["Application"]
-    APP --> ORDERS["Aurora<br/>Orders / Transactions"]
-    APP --> CATALOG["DynamoDB<br/>Product Access"]
-    APP --> CACHE["ElastiCache<br/>Sessions / Hot Data"]
-    APP -->|"Event / Batch Data"| S3["S3 Data Lake"]
-    S3 --> ATHENA["Athena"]
-    S3 --> REDSHIFT["Redshift"]
-`}
+<Figure
+  src="/images/aws-saa-c03-ec-data-stores.drawio.svg"
+  alt="アプリケーションが、注文はAurora、商品はDynamoDB、セッションはElastiCache、分析用データはS3に保存し、S3のデータをAthenaやRedshiftで分析する図"
+  width={662}
+  height={461}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 設計では次を確認します。

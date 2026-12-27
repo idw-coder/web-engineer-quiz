@@ -160,13 +160,13 @@ KMSキーの自動ローテーションは、KMSキーに関連付くキーマ�
 
 転送中のデータはTLSで暗号化します。**AWS Certificate Manager**（ACM）は、Elastic Load Balancing、Amazon CloudFront、Amazon API Gatewayなどの統合サービスで使うTLS証明書を発行・管理するサービスです。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    C["利用者"] -->|"HTTPS / TLS"| ALB["Application Load Balancer<br/>ACM証明書"]
-    ALB -->|"HTTPS"| APP["アプリケーション"]
-    APP -->|"TLS"| DB["データベース"]
-`}
+<Figure
+  src="/images/aws-saa-c03-tls-acm.drawio.svg"
+  alt="利用者からALB、アプリケーション、データベースまでの通信をTLSで暗号化する図。ALBではACMの証明書を使い、アプリケーションには別に証明書が必要"
+  width={662}
+  height={288}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 DNS検証で発行したACM証明書は、証明書がAWSサービスで使用され、ACMが指定したDNS CNAMEレコードが公開DNSに残っていれば、ACMが管理された更新を行います。CNAMEレコードを削除すると更新できないため、証明書の発行後も残します。更新時の検証に失敗すると、ACMはAWS HealthとAmazon EventBridgeへイベントを送ります。
@@ -195,19 +195,13 @@ ACMの更新条件はAWS公式の[DNSで検証されたドメインの更新](ht
 
 バックアッププランでは、バックアップ頻度、バックアップウィンドウ、保存先ボールト、保持期間、コールドストレージへの移行、別リージョンや別アカウントへのコピーを定義します。タグやリソースIDで保護するリソースを割り当てると、複数サービスのバックアップポリシーをまとめて運用できます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    PLAN["AWS Backup<br/>バックアッププラン"] --> EBS["EBS"]
-    PLAN --> RDS["RDS"]
-    PLAN --> EFS["EFS"]
-    PLAN --> DDB["DynamoDB"]
-    EBS --> VAULT["Backup Vault"]
-    RDS --> VAULT
-    EFS --> VAULT
-    DDB --> VAULT
-    VAULT --> COPY["別リージョン / 別アカウント"]
-`}
+<Figure
+  src="/images/aws-saa-c03-aws-backup.drawio.svg"
+  alt="EBS、RDS、EFS、DynamoDBをAWS Backupのバックアッププランで保護し、バックアップボールトに保存して、別リージョンや別アカウントへコピーする図"
+  width={662}
+  height={353}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 AWS Backupの設定要素は、AWS公式の[バックアッププラン](https://docs.aws.amazon.com/ja_jp/aws-backup/latest/devguide/about-backup-plans.html)で確認できます。サービスやリージョンによって対応機能が異なるため、採用前に[機能の可用性](https://docs.aws.amazon.com/ja_jp/aws-backup/latest/devguide/backup-feature-availability.html)も確認します。
@@ -263,16 +257,13 @@ AWS Artifactの役割は[AWS Artifactとは](https://docs.aws.amazon.com/ja_jp/a
 
 顧客がアップロードした契約書をS3へ保存し、業務アプリだけが参照する構成を考えます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    USER["利用者"] -->|"HTTPS / ACM"| ALB["Application Load Balancer"]
-    ALB --> APP["業務アプリ<br/>IAM Role"]
-    APP -->|"PutObject / GetObject"| S3["S3<br/>Versioning + SSE-KMS"]
-    S3 --> KMS["Customer managed KMS key"]
-    S3 --> REPLICA["別リージョンのS3"]
-    AUDIT["CloudTrail"] --> LOG["監査ログ用S3<br/>Object Lock"]
-`}
+<Figure
+  src="/images/aws-saa-c03-customer-documents.drawio.svg"
+  alt="業務アプリがS3に契約書を保存し、KMSキーで暗号化して別リージョンのS3へ複製する。CloudTrailの記録はObject Lockを設定した監査ログ用のS3に保存する図"
+  width={662}
+  height={326}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 設計では次を確認します。

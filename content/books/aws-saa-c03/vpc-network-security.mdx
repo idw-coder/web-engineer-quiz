@@ -309,14 +309,13 @@ VPCが増えて接続とルートの管理が複雑になる場合は、[AWS Tra
 
 **AWS PrivateLink**は、VPCをAWSサービス、SaaS、別VPCで提供するサービスなどへプライベートに接続する技術です。コンシューマー側はInterface Endpointを作り、サービスのプライベートな入口として使います。通信はパブリックインターネットを経由せず、サービス提供側のVPC全体を相手へ公開する必要もありません。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    APP["コンシューマーVPC<br/>アプリ"] --> ENI["Interface Endpoint"]
-    ENI --> PL["AWS PrivateLink"]
-    PL --> NLB["サービス提供側<br/>ロードバランサー"]
-    NLB --> SVC["提供サービス"]
-`}
+<Figure
+  src="/images/aws-saa-c03-privatelink.drawio.svg"
+  alt="利用側のVPCのアプリが、Interface EndpointからPrivateLinkを通って、提供側のVPCのNLBとサービスに接続する図"
+  width={662}
+  height={195}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 PrivateLinkの利用者は、インターネットゲートウェイ、NATデバイス、パブリックIPアドレスを使わずに公開されたサービスへ接続できます。詳細はAWS公式の[AWS PrivateLinkとは](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/what-is-privatelink.html)で確認できます。
@@ -430,16 +429,13 @@ PrivateLinkの利用者は、インターネットゲートウェイ、NATデバ
 
 Direct Connectを主経路、Site-to-Site VPNをバックアップにする場合は、次の構成になります。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    ONPREM["オンプレミス"] --> DX["Direct Connect<br/>主経路"]
-    ONPREM --> VPN["Site-to-Site VPN<br/>IPsec暗号化"]
-    DX --> DXGW["Direct Connect Gateway"]
-    VPN --> TGW["Transit Gateway"]
-    DXGW --> TGW
-    TGW --> VPC["AWS VPC"]
-`}
+<Figure
+  src="/images/aws-saa-c03-dx-vpn-backup.drawio.svg"
+  alt="オンプレミスからの主経路はDirect ConnectとDirect Connect Gateway、予備の経路はSite-to-Site VPNで、どちらもTransit Gatewayを通してVPCに接続する図"
+  width={662}
+  height={293}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 ---

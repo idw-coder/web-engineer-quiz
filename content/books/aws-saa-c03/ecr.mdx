@@ -75,13 +75,13 @@ Fargateのタスクをプライベートサブネットに置いてイメージ�
 
 <Marker>ECRはイメージのレイヤーをS3に保存しているため、ECRのエンドポイントだけではpullできず、S3のゲートウェイエンドポイントも必要です。</Marker>pullするときは、まずECRからイメージマニフェストを取得し、次にS3からレイヤーをダウンロードします。
 
-<MermaidDiagram
-  chart={`
-flowchart LR
-    TASK["Fargate Task<br/>Private Subnet"] -->|manifest| DKR["ecr.dkr / ecr.api<br/>Interface Endpoint"]
-    TASK -->|layers| S3EP["S3<br/>Gateway Endpoint"]
-    TASK -->|awslogs| LOGS["CloudWatch Logs<br/>Interface Endpoint"]
-`}
+<Figure
+  src="/images/aws-saa-c03-ecr-private-pull.drawio.svg"
+  alt="Private SubnetのFargateタスクが、マニフェストはECRのInterface Endpoint、レイヤーはS3のGateway Endpoint、ログはCloudWatch LogsのInterface Endpointを通して送受信する図"
+  width={662}
+  height={400}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 Fargateのプラットフォームバージョン1.4.0以降では、`ecr.dkr` と `ecr.api` の両方とS3のゲートウェイエンドポイントが必要です。インターフェイス型とゲートウェイ型の違いは[VPCネットワークセキュリティ](/books/aws-saa-c03/vpc-network-security)で扱います。

@@ -20,16 +20,13 @@ order: 19
 | FSx for NetApp ONTAP | NFS、SMB、iSCSIなど | Linux、Windows、macOS | NetApp ONTAPの機能、複数プロトコルでの同時アクセス |
 | FSx for OpenZFS | NFS | Linux、macOS、Windows | ZFSのスナップショットやクローン、低レイテンシーなNFS |
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    APP_A["Linux App<br/>AZ-a"] -->|"NFS"| EFS["Amazon EFS"]
-    APP_C["Linux App<br/>AZ-c"] -->|"NFS"| EFS
-    WIN["Windows Servers"] -->|"SMB"| FSX_WIN["FSx for Windows"]
-    FSX_WIN --- AD["Active Directory"]
-    HPC["HPC / ML Workers"] --> LUSTRE["FSx for Lustre"]
-    LUSTRE --- S3["Amazon S3"]
-`}
+<Figure
+  src="/images/aws-saa-c03-efs-fsx.drawio.svg"
+  alt="複数AZのLinuxはNFSでEFS、WindowsはSMBでFSx for Windows、HPCや機械学習はFSx for Lustreを使う図。FSx for WindowsはActive Directory、FSx for LustreはS3と連携する"
+  width={662}
+  height={361}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 ---
@@ -136,17 +133,13 @@ OpenZFSのファイルシステムをNFSで提供します。ZFSのスナップ�
 
 ## 実務での構成例 — 複数AZのWebサーバーでアップロードファイルを共有する
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    USERS["Users"] --> ALB["Application Load Balancer"]
-    ALB --> EC2_A["EC2<br/>AZ-a"]
-    ALB --> EC2_C["EC2<br/>AZ-c"]
-    EC2_A --> MT_A["Mount Target<br/>AZ-a"]
-    EC2_C --> MT_C["Mount Target<br/>AZ-c"]
-    MT_A --> EFS["EFS Regional<br/>/uploads"]
-    MT_C --> EFS
-`}
+<Figure
+  src="/images/aws-saa-c03-efs-mount-target.drawio.svg"
+  alt="ALBが2つのAZのEC2へ通信を振り分け、各EC2が同じAZのマウントターゲットを通して同じEFSを使う図"
+  width={662}
+  height={360}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 1. EFSをリージョナルで作り、EC2を置く各AZにマウントターゲットを作る

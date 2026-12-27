@@ -267,21 +267,13 @@ S3以外のストレージは、それぞれ別の章で詳しく扱います。
 
 画像配信、アプリケーションの一時ディスク、複数サーバーの共有ファイル、分析処理を役割別のストレージへ分けます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    USERS["Users"] --> CF["CloudFront"]
-    CF --> S3["S3<br/>Images / Static Files"]
-    USERS --> ALB["Application Load Balancer"]
-    ALB --> EC2_A["EC2<br/>AZ-a"]
-    ALB --> EC2_C["EC2<br/>AZ-c"]
-    EC2_A --> EBS_A["gp3 EBS<br/>AZ-a"]
-    EC2_C --> EBS_C["gp3 EBS<br/>AZ-c"]
-    EC2_A --> EFS["EFS<br/>Shared Files"]
-    EC2_C --> EFS
-    ANALYTICS["HPC / ML"] --> LUSTRE["FSx for Lustre"]
-    LUSTRE --> S3
-`}
+<Figure
+  src="/images/aws-saa-c03-web-storage.drawio.svg"
+  alt="画像はCloudFrontからS3、アプリケーションは2つのAZのEC2で動き、それぞれのEBSと共有のEFSを使う。HPCや機械学習はFSx for Lustreを通してS3のデータを使う図"
+  width={662}
+  height={426}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 設計では次を確認します。

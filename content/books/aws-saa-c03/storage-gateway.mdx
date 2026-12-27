@@ -16,17 +16,13 @@ S3・EBS・EFS・FSxの選び方は[S3とストレージの大分類](/books/aws
 
 ゲートウェイは、オンプレミスに置く仮想マシンとして動きます。アプリケーションはゲートウェイにNFS、SMB、iSCSIで接続し、ゲートウェイがデータをAWSへ送ります。よく使うデータはゲートウェイのローカルキャッシュに残るため、毎回AWSまで読みに行かずに済み、低いレイテンシーで読み込めます。
 
-<MermaidDiagram
-  chart={`
-flowchart LR
-    subgraph ONPREM["On-Premises"]
-        APP["Servers / Apps"] -->|"NFS / SMB / iSCSI"| GW["Storage Gateway<br/>VM + Local Cache"]
-    end
-    GW -->|"Internet / VPN / Direct Connect"| SGW["Storage Gateway Service"]
-    SGW --> S3["Amazon S3"]
-    SGW --> GLACIER["S3 Glacier"]
-    SGW --> SNAP["EBS Snapshots"]
-`}
+<Figure
+  src="/images/aws-saa-c03-storage-gateway.drawio.svg"
+  alt="オンプレミスのサーバーがNFSなどでゲートウェイに接続し、ゲートウェイがデータを暗号化してAWSのStorage Gatewayへ送り、S3、S3 Glacier、EBSスナップショットに保存する図"
+  width={662}
+  height={287}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 | 置く場所 | 内容 |

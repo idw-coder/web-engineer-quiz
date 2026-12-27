@@ -38,14 +38,13 @@ Elastic Beanstalkには、EC2でアプリケーションを直接動かす**ス�
 
 画像や動画の変換、メールの送信、ZIPファイルの作成のように時間がかかる処理をウェブサーバー環境で行うと、リクエストへの応答が遅くなります。ワーカー環境に分けると、ウェブサーバー環境はSQSキューにメッセージを送るだけで応答を返せます。
 
-<MermaidDiagram
-  chart={`
-flowchart LR
-    USER["Users"] --> WEB["Web Server Environment"]
-    WEB -->|send message| SQS["SQS Queue"]
-    SQS --> DAEMON["SQS Daemon<br/>Worker Environment"]
-    DAEMON -->|HTTP POST localhost| APP["Worker App"]
-`}
+<Figure
+  src="/images/aws-saa-c03-beanstalk-worker.drawio.svg"
+  alt="ウェブサーバー環境のアプリがSQSキューへメッセージを送り、ワーカー環境のデーモンが取り出してアプリへPOSTする図"
+  width={662}
+  height={210}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 ワーカー環境では、Elastic BeanstalkがSQSキューを管理し、各インスタンスでデーモンを動かします。デーモンはキューからメッセージを取り出し、その内容を本文に入れて `http://localhost/`（ポート80）へHTTP POSTで送ります。アプリケーションはPOSTを受けて処理するだけで、SQSを読み取るコードは要りません。

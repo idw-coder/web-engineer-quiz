@@ -14,15 +14,13 @@ CloudFormationは、AWSリソースをテンプレートとして定義し、ス
 
 CloudFormationでは、作りたいAWSリソースをテンプレートに書き、そのテンプレートからスタックを作成します。
 
-<MermaidDiagram
-  chart={`
-flowchart LR
-    T["Template"] --> S["Stack"]
-    S --> V["VPC"]
-    S --> B["S3 Bucket"]
-    S --> R["IAM Role"]
-    S --> L["Lambda"]
-`}
+<Figure
+  src="/images/aws-saa-c03-cloudformation-stack.drawio.svg"
+  alt="テンプレートからスタックを作ると、VPC、S3バケット、IAMロール、Lambdaが作られる図"
+  width={662}
+  height={353}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 | 用語 | 意味 |

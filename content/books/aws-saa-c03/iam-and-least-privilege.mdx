@@ -165,6 +165,31 @@ Lambda実行ロールやECSタスクロールは、ワークロードのコー�
 
 ---
 
+## IAM Roles AnywhereでAWSの外のサーバーにロールを渡す
+
+**IAM Roles Anywhere**は、AWSの外で動くサーバー、コンテナ、アプリケーションが、X.509証明書を使ってIAMロールの一時認証情報を取得する機能です。オンプレミスのサーバーに長期のアクセスキーを置かずに済みます。
+
+<Figure
+  src="/images/aws-saa-c03-iam-roles-anywhere.drawio.svg"
+  alt="オンプレミスの認証局（CA）を信頼アンカーとしてAWSに登録し、サーバーが証明書の秘密鍵で署名したリクエストをIAM Roles Anywhereへ送り、IAMロールの一時認証情報を受け取ってS3などを操作する図"
+  width={662}
+  height={420}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+| 設定するもの | 内容 |
+|---|---|
+| 信頼アンカー | 証明書を発行する認証局（CA）を登録する。AWS Private CAか、自社で運用するCAなどを使う。パブリックCAは使えない |
+| IAMロール | 信頼ポリシーで `rolesanywhere.amazonaws.com` を許可する |
+| プロファイル | 引き受けられるロールを指定する。セッションポリシーで権限をさらに絞れる |
+
+信頼ポリシーに条件を付けないと、同じアカウントの信頼アンカーに登録したCAの証明書なら、どれでもそのロールを引き受けられます。`Condition` で、信頼アンカーのARNや証明書のサブジェクトを指定して絞ります。
+
+サーバーでは、AWSが配布する認証情報ヘルパーが署名と一時認証情報の取得を行います。詳細はAWS公式の[IAM Roles Anywhereとは](https://docs.aws.amazon.com/ja_jp/rolesanywhere/latest/userguide/introduction.html)と[信頼モデル](https://docs.aws.amazon.com/ja_jp/rolesanywhere/latest/userguide/trust-model.html)で確認できます。
+
+---
+
 ## 最小権限の考え方
 
 最小権限とは、「必要な操作だけを、必要なリソースにだけ許可する」ことです。
@@ -282,6 +307,7 @@ flowchart TB
 | LambdaからDynamoDBへアクセスしたい | Lambda実行ロールに権限を付与する |
 | 別AWSアカウントのリソースを操作したい | クロスアカウントIAM Roleを使う |
 | 一時的な認証情報を発行したい | AWS STSを使う |
+| オンプレミスのサーバーから、長期のアクセスキーを置かずにAWSへアクセスしたい | IAM Roles Anywhereで一時認証情報を取得する |
 
 アクセスキーをアプリケーションに埋め込む構成は避けます。漏洩時の影響が大きく、ローテーションも難しくなるためです。
 

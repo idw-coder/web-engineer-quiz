@@ -45,15 +45,13 @@ RTOとRPOを短くするほど、別リージョンで常時稼働させるリ�
 
 通常時は別リージョンへバックアップを保管し、災害時にデータとアプリケーションを復元します。別リージョンの常時稼働リソースを抑えられる一方、復元、再構築、検証に時間が必要です。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    PRIMARY["Primary Region<br/>Application + Data"] --> BACKUP["Backup / Snapshot"]
-    BACKUP --> VAULT["DR Region<br/>Backup Vault / S3"]
-    VAULT -->|"災害時に復元"| RESTORE["Restored Data"]
-    IAC["Infrastructure as Code"] --> APP["Rebuilt Application"]
-    RESTORE --> APP
-`}
+<Figure
+  src="/images/aws-saa-c03-dr-backup-restore.drawio.svg"
+  alt="プライマリリージョンのデータを別リージョンのバックアップへ複製し、災害時に復元と再構築を行う図"
+  width={662}
+  height={205}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 AWS公式の[Backup and Restore](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html#backup-and-restore)では、データのバックアップに加えて、Infrastructure as Codeでインフラストラクチャを再構築する構成を示しています。
@@ -62,14 +60,13 @@ AWS公式の[Backup and Restore](https://docs.aws.amazon.com/ja_jp/whitepapers/l
 
 別リージョンでは、データベースやデータ複製などシステムの中核だけを常時稼働させます。災害時にアプリケーション層をデプロイまたはスケールアウトし、通信を切り替えます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    PRIMARY["Primary Region<br/>Full Stack"] -->|"Data Replication"| CORE["DR Region<br/>Core Data Services"]
-    TEMPLATE["Infrastructure as Code"] -->|"災害時に起動"| COMPUTE["Application / Compute"]
-    CORE --> COMPUTE
-    COMPUTE --> ROUTE["Route 53<br/>Failover"]
-`}
+<Figure
+  src="/images/aws-saa-c03-dr-pilot-light.drawio.svg"
+  alt="別リージョンではリードレプリカだけを常に稼働させて複製し、災害時にレプリカを昇格してアプリを起動し、Route 53で切り替える図"
+  width={662}
+  height={340}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 Pilot Lightの構成と復旧手順はAWS公式の[Pilot Light](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html#pilot-light)で確認できます。
@@ -78,15 +75,13 @@ Pilot Lightの構成と復旧手順はAWS公式の[Pilot Light](https://docs.aws
 
 別リージョンで、機能する縮小版の本番環境を常時稼働させます。災害時は待機系を本番容量へスケールし、通信を切り替えます。Pilot Lightより常時費用は増えますが、アプリケーション層を一から起動する時間を短縮できます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    USERS["Users"] --> ROUTE["Route 53"]
-    ROUTE --> PRIMARY["Primary Region<br/>Full Capacity"]
-    PRIMARY -->|"Data Replication"| STANDBY["DR Region<br/>Reduced Capacity"]
-    ROUTE -.->|"災害時に切り替え"| STANDBY
-    STANDBY -->|"Scale Out"| RECOVERY["Production Capacity"]
-`}
+<Figure
+  src="/images/aws-saa-c03-dr-warm-standby.drawio.svg"
+  alt="別リージョンでリードレプリカと縮小版のアプリを常に稼働させ、災害時にレプリカを昇格してRoute 53で切り替える図"
+  width={662}
+  height={340}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 縮小版を常時稼働させる考え方はAWS公式の[Warm Standby](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html#warm-standby)で確認できます。
@@ -95,16 +90,13 @@ flowchart TB
 
 複数リージョンでアプリケーションを常時稼働させ、両方へ通信を送ります。一方のリージョンが停止しても、正常なリージョンが処理を継続します。最短のRTOを目指せますが、データの整合性、競合、リージョン間の依存、容量、デプロイ順序を管理する必要があります。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    USERS["Users"] --> ENTRY["Route 53 / Global Accelerator"]
-    ENTRY --> REGION_A["Region A<br/>Active Application"]
-    ENTRY --> REGION_B["Region B<br/>Active Application"]
-    REGION_A --> DATA_A["Regional Data Store"]
-    REGION_B --> DATA_B["Regional Data Store"]
-    DATA_A ---|"双方向の Multi-Region Replication"| DATA_B
-`}
+<Figure
+  src="/images/aws-saa-c03-dr-active-active.drawio.svg"
+  alt="Route 53が2つのリージョンの両方へ通信を送り、データベースを双方向に複製する図"
+  width={662}
+  height={340}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 AWS公式の[Multi-Site Active/Active](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html#multi-site-activeactive)では、複数リージョンから利用者へサービスを提供する構成と復旧上の考慮事項を説明しています。
@@ -180,15 +172,13 @@ ARCには、同じリージョン内で障害のあるAZから正常なAZへト�
 
 Aurora Global Databaseは、1つのプライマリリージョンと複数のセカンダリリージョンにまたがるAuroraクラスターを構成します。通常はプライマリリージョンで書き込み、セカンダリリージョンを読み取りや災害復旧に使います。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    APP_A["Application<br/>Primary Region"] --> WRITER["Aurora Writer"]
-    WRITER --> CLUSTER_A["Primary Aurora Cluster"]
-    CLUSTER_A -->|"Cross-Region Replication"| CLUSTER_B["Secondary Aurora Cluster"]
-    APP_B["Application<br/>DR Region"] --> CLUSTER_B
-    CONTROL["Switchover / Failover"] --> CLUSTER_B
-`}
+<Figure
+  src="/images/aws-saa-c03-aurora-global.drawio.svg"
+  alt="プライマリリージョンのAuroraで読み書きし、セカンダリリージョンのAuroraへ複製する。セカンダリのアプリは読み取りに使う図"
+  width={662}
+  height={205}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 計画作業では管理されたスイッチオーバー、障害時にはフェイルオーバーを使います。切り替え後はアプリケーションの書き込み先と接続先を確認します。構成と切り替え方式はAWS公式の[Amazon Aurora Global Database](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html)で確認できます。
@@ -197,16 +187,13 @@ flowchart TB
 
 DynamoDB Global Tablesは、選択した複数リージョンへDynamoDBテーブルのレプリカを配置するマルチリージョン機能です。各リージョンのアプリケーションが近いレプリカを利用でき、1つのリージョンが分離しても別リージョンで処理を継続する設計に使えます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    USERS["Global Users"] --> ROUTING["Application Routing"]
-    ROUTING --> APP_A["Application<br/>Region A"]
-    ROUTING --> APP_B["Application<br/>Region B"]
-    APP_A --> TABLE_A["DynamoDB Replica<br/>Region A"]
-    APP_B --> TABLE_B["DynamoDB Replica<br/>Region B"]
-    TABLE_A ---|"双方向の Global Tables Replication"| TABLE_B
-`}
+<Figure
+  src="/images/aws-saa-c03-dynamodb-global-tables.drawio.svg"
+  alt="2つのリージョンのアプリがそれぞれ近いDynamoDBのレプリカを使い、レプリカどうしが双方向に複製する図"
+  width={662}
+  height={205}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 Global Tablesを選ぶときは、利用可能な整合性モードとリージョン、同じ項目への同時書き込み、アプリケーションの再試行を確認します。機能と構成条件はAWS公式の[DynamoDB Global Tables](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/GlobalTables.html)で確認できます。
@@ -225,18 +212,13 @@ Global Tablesを選ぶときは、利用可能な整合性モードとリージ�
 
 通常は東京リージョンで稼働し、重大障害時に別リージョンへ切り替えるECサイトを考えます。業務側が注文機能と商品閲覧機能に異なるRTO・RPOを定め、注文データを優先して復旧します。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    USERS["Users"] --> R53["Route 53<br/>Failover Routing"]
-    R53 --> PRIMARY["Primary Region<br/>ALB + Application"]
-    R53 -.-> STANDBY["DR Region<br/>Warm Standby"]
-    PRIMARY --> DATA_A["Primary Database"]
-    DATA_A -->|"Cross-Region Replication"| DATA_B["DR Database"]
-    BACKUP["AWS Backup"] --> VAULT["Cross-Region Backup Copy"]
-    IAC["Infrastructure as Code"] --> STANDBY
-    DATA_B --> STANDBY
-`}
+<Figure
+  src="/images/aws-saa-c03-dr-ec-site.drawio.svg"
+  alt="東京リージョンのデータベースを別リージョンのリードレプリカへ複製し、縮小版のアプリを稼働させておく。災害時はレプリカを昇格してRoute 53で切り替え、AWS Backupのバックアップも別リージョンへコピーする図"
+  width={662}
+  height={473}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 設計と復旧手順では次を確認します。

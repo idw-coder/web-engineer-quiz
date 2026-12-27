@@ -30,16 +30,13 @@ Security GroupとNACLはIPアドレス・ポート・プロトコルで通信を
 
 Webアプリケーションの入口では、CloudFront、ALB、API Gatewayなどの前段でリクエストを受けます。ここにAWS WAFやAWS Shieldを組み合わせることで、HTTPレイヤーの攻撃とDDoSに備えます。
 
-<MermaidDiagram
-  chart={`
-flowchart LR
-    U["User / Bot"] --> CF["CloudFront"]
-    CF --> WAF["AWS WAF Web ACL"]
-    WAF --> ALB["Application Load Balancer"]
-    ALB --> APP["EC2 / ECS / Lambda"]
-    CF -.->|DDoS mitigation| SH["AWS Shield"]
-    ALB -.->|Security Group| SG["Security Group"]
-`}
+<Figure
+  src="/images/aws-saa-c03-web-entry.drawio.svg"
+  alt="利用者の通信がCloudFront、ALB、EC2の順に届く図。WAFとShieldはCloudFrontに付き、不正なリクエストの遮断とDDoSの緩和を行う"
+  width={662}
+  height={326}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 ---
@@ -382,21 +379,13 @@ AWSのセキュリティ標準の評価には、主にAWS Configのルールを�
 
 インターネット公開のWebアプリを例にすると、各サービスの担当は次のように分かれます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    USER["End User"] --> R53["Route 53"]
-    R53 --> CF["CloudFront"]
-    CF --> WAF["AWS WAF"]
-    WAF --> ALB["ALB"]
-    ALB --> APP["ECS / EC2 / Lambda"]
-    APP --> SM["Secrets Manager"]
-    APP --> RDS["RDS / Aurora"]
-    CF -.-> SH["Shield"]
-    ALB -.->|TLS certificate| ACM["ACM"]
-    APP -.->|Findings| GD["GuardDuty"]
-    S3["S3"] -.->|Sensitive data discovery| MACIE["Macie"]
-`}
+<Figure
+  src="/images/aws-saa-c03-web-security-roles.drawio.svg"
+  alt="Route 53、CloudFront、ALB、EC2と続く構成。WAFとShieldはCloudFront、ACMの証明書はCloudFrontとALBに付く。アプリはSecrets ManagerとRDSを使い、GuardDutyとMacieが継続して監視する"
+  width={670}
+  height={450}
+  maxWidth="670px"
+  maxHeight="none"
 />
 
 ---

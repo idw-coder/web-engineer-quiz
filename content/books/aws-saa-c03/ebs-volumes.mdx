@@ -16,18 +16,13 @@ Amazon EBS（Elastic Block Store）は、EC2インスタンスにブロックデ
 
 ボリュームのデータは同じAZの中で複製されるため、1台の物理ディスクが故障してもデータは失われにくい設計です。ただし、AZ全体の障害には備えられません。別のAZへ移したいときや、AZ障害に備えるときは、スナップショットから別AZに新しいボリュームを作ります。
 
-<MermaidDiagram
-  chart={`
-flowchart LR
-    subgraph AZA["AZ-a"]
-        EC2A["EC2"] --> VOL["EBS Volume"]
-    end
-    VOL -->|"Snapshot"| SNAP["EBS Snapshot<br/>Regional"]
-    SNAP -->|"Create Volume"| VOLC["EBS Volume"]
-    subgraph AZC["AZ-c"]
-        EC2C["EC2"] --> VOLC
-    end
-`}
+<Figure
+  src="/images/aws-saa-c03-ebs-snapshot.drawio.svg"
+  alt="AZ-aのEBSからスナップショットを作り、そのスナップショットからAZ-cに新しいEBSを作る図"
+  width={662}
+  height={195}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 EC2を停止してもEBSのデータは残ります。インスタンスを終了したときに削除されるかどうかは、ボリュームごとの「終了時に削除」（`DeleteOnTermination`）の設定で決まります。起動時に作られるルートボリュームは、既定で削除される設定です。

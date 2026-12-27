@@ -33,18 +33,13 @@ Amazon ECSは、コンテナをデプロイし、動かし続け、台数を増�
 
 ECRのイメージとロードバランサー（ALB）も含めると、次の構成になります。
 
-<MermaidDiagram
-  chart={`
-flowchart LR
-    IMG["Image<br/>Amazon ECR"] --> TD["Task Definition<br/>revision 3"]
-    TD --> SVC["Service<br/>desired count 3"]
-    SVC --> T1["Task<br/>AZ-a"]
-    SVC --> T2["Task<br/>AZ-c"]
-    SVC --> T3["Task<br/>AZ-d"]
-    ALB["ALB"] --> T1
-    ALB --> T2
-    ALB --> T3
-`}
+<Figure
+  src="/images/aws-saa-c03-ecs-tasks.drawio.svg"
+  alt="ECRのイメージをタスク定義で指定し、サービスが3つのAZにタスクを1つずつ起動して、ALBがタスクへ通信を振り分ける図"
+  width={662}
+  height={340}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 ---

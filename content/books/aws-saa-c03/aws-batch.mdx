@@ -19,16 +19,13 @@ AWS Batchは、次の4つの構成要素でジョブを動かします。
 | ジョブキュー | 送信したジョブが、実行されるまで待つ場所 |
 | コンピューティング環境 | ジョブを動かすリソースの集まり。種類、vCPUの最大数、サブネットなどを指定する。EC2ではvCPUの最小数と希望数も指定できる |
 
-<MermaidDiagram
-  chart={`
-flowchart LR
-    JD["Job Definition"] --> JOB1["Urgent Job"]
-    JD --> JOB2["Non-urgent Job"]
-    JOB1 --> HQ["Job Queue<br/>high priority"]
-    JOB2 --> LQ["Job Queue<br/>low priority"]
-    HQ --> CE1["Compute Env<br/>On-Demand"]
-    LQ --> CE2["Compute Env<br/>Spot"]
-`}
+<Figure
+  src="/images/aws-saa-c03-batch-queues.drawio.svg"
+  alt="急ぐジョブは優先度の高いキューからオンデマンドの環境へ、急がないジョブは優先度の低いキューからスポットの環境へ進む図"
+  width={662}
+  height={301}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 1つのジョブキューには、複数のコンピューティング環境を優先度付きで関連付けられます。たとえば、急ぐジョブはオンデマンドインスタンスの環境につないだ高優先度のキューへ、いつ終わってもよいジョブはスポットインスタンスの環境につないだ低優先度のキューへ送ります。

@@ -21,14 +21,13 @@ order: 22
 
 キューやイベントを挟むと、処理を非同期化し、負荷を平準化できます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    P["Producer"] --> Q["SQS Queue"]
-    Q -->|"タスクを分担"| C1["Worker 1"]
-    Q -->|"タスクを分担"| C2["Worker 2"]
-    Q -->|"タスクを分担"| C3["Worker 3"]
-`}
+<Figure
+  src="/images/aws-saa-c03-sqs-workers.drawio.svg"
+  alt="送信側がSQSキューに入れたメッセージを、3つのワーカーが分担して処理する図"
+  width={662}
+  height={353}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 ### ワーカーをステートレスにする
@@ -51,15 +50,13 @@ flowchart TB
 
 API Gatewayを入口にすると、クライアントはバックエンドの実装や台数を知る必要がありません。同期応答が必要な処理はLambdaやHTTPバックエンドへ渡し、時間のかかる処理はSQSへ受け渡して受付結果を先に返す構成を検討します。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    CLIENT["Web / Mobile"] --> API["API Gateway"]
-    API --> L1["受付Lambda"]
-    L1 --> SQS["SQS"]
-    SQS --> L2["処理Lambda"]
-    L2 --> DB["DynamoDB"]
-`}
+<Figure
+  src="/images/aws-saa-c03-api-async.drawio.svg"
+  alt="API Gatewayから受付LambdaがSQSへ渡し、処理LambdaがSQSから取り出してDynamoDBに書き込む図"
+  width={662}
+  height={153}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 ### スロットリングで受け付ける量を制限する
@@ -139,17 +136,13 @@ SQSはメッセージをキューへ保持し、プロデューサーとコン�
 
 1件の注文イベントを在庫、通知、分析が独立して処理する場合、各処理専用のSQSキューをSNSトピックへ購読させます。1つの処理が遅延・停止しても、ほかのキューの処理を止めません。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    ORDER["注文サービス"] --> TOPIC["SNS Topic"]
-    TOPIC --> Q1["在庫SQS"]
-    TOPIC --> Q2["通知SQS"]
-    TOPIC --> Q3["分析SQS"]
-    Q1 --> W1["在庫Worker"]
-    Q2 --> W2["通知Worker"]
-    Q3 --> W3["分析Worker"]
-`}
+<Figure
+  src="/images/aws-saa-c03-sns-fanout.drawio.svg"
+  alt="注文サービスがSNSトピックに発行したメッセージが、在庫、通知、分析の3つのキューへ配られ、それぞれの処理が独立して動く図"
+  width={662}
+  height={363}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 <Callout type="note">
@@ -198,15 +191,13 @@ SQSは独立したタスクをためて複数ワーカーへ渡すサービス�
 | アプリとDBの間 | ElastiCache | セッション、頻繁に読むデータ、計算結果をインメモリで共有する |
 | DynamoDBの前 | DynamoDB Accelerator（DAX） | 結果整合性を許容できるDynamoDBの読み込みを高速化する |
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    USER["利用者"] --> CF["CloudFront<br/>Edge Cache"]
-    CF --> API["API Gateway<br/>API Cache"]
-    API --> APP["Application"]
-    APP --> CACHE["ElastiCache / DAX"]
-    CACHE --> DB["Database"]
-`}
+<Figure
+  src="/images/aws-saa-c03-cache-layers.drawio.svg"
+  alt="CloudFrontのエッジ、API GatewayのAPIキャッシュ、ElastiCacheの順にキャッシュを置き、RDSやAuroraへのアクセスを減らす図"
+  width={662}
+  height={171}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 キャッシュキーへ不要なCookie、ヘッダー、クエリ文字列を含めると、同じ内容でも別のキャッシュとして扱われ、ヒット率が下がります。一方、利用者ごとに異なるレスポンスを同じキーで共有すると、別利用者の情報を返す危険があります。更新頻度と機密性に応じてTTLを決め、キャッシュミス時にも下流が耐えられる構成にします。
@@ -266,19 +257,13 @@ LambdaがSQSをイベントソースとして使う場合も重複処理が起�
 
 ECサイトで注文APIへのアクセスが急増しても、在庫更新、通知、分析をそれぞれの速度で処理できる構成を考えます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    CLIENT["Client"] --> API["API Gateway"]
-    API --> ACCEPT["受付Lambda"]
-    ACCEPT --> ORDERQ["注文SQS"]
-    ORDERQ --> WORKER["注文Worker"]
-    WORKER --> DB["DynamoDB"]
-    WORKER --> TOPIC["注文完了SNS"]
-    TOPIC --> MAILQ["通知SQS"]
-    TOPIC --> ANALYTICSQ["分析SQS"]
-    ORDERQ --> DLQ["注文DLQ"]
-`}
+<Figure
+  src="/images/aws-saa-c03-order-processing.drawio.svg"
+  alt="API Gatewayと受付Lambdaが注文をキューに入れ、注文の処理がDynamoDBに書き込んで完了をSNSに発行し、通知キューと分析キューへ配る。失敗した注文はDLQへ移る図"
+  width={662}
+  height={393}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 この構成では、注文受付と後続処理を次のように分けます。

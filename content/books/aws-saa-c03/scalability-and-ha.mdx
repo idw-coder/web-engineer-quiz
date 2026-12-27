@@ -21,15 +21,14 @@ ELB、Auto Scaling、Multi-AZ、Route 53は、それぞれ異なる層の負荷�
 
 基本構成:
 
-<MermaidDiagram chart={`
-flowchart TB
-    U["Users"] --> R53["Route 53"]
-    R53 --> ALB["Application Load Balancer"]
-    ALB --> EC2A["EC2 Auto Scaling<br/>AZ-a"]
-    ALB --> EC2B["EC2 Auto Scaling<br/>AZ-c"]
-    EC2A --> RDS["RDS Multi-AZ"]
-    EC2B --> RDS
-`} />
+<Figure
+  src="/images/aws-saa-c03-ha-basic.drawio.svg"
+  alt="Route 53とALBを通して、2つのAZのEC2へ振り分け、RDS Multi-AZに接続する図"
+  width={662}
+  height={355}
+  maxWidth="662px"
+  maxHeight="none"
+/>
 
 この構成では、Route 53がALBのDNS名を返し、ALBが複数AZの正常なEC2へリクエストを分散します。Auto Scaling Groupは必要な台数を維持し、RDS Multi-AZはデータベース障害時のフェイルオーバー先を用意します。
 
@@ -88,15 +87,13 @@ Auto Scalingは、負荷に応じてEC2インスタンス数を増減します�
 
 EC2 Auto Scalingでは、起動テンプレートにAMI、インスタンスタイプ、Security Group、IAM Instance Profile、User Dataなどを定義します。Auto Scaling Groupでは、最小・希望・最大キャパシティと、インスタンスを起動する複数AZのサブネットを指定します。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    LT["Launch Template"] --> ASG["Auto Scaling Group<br/>min / desired / max"]
-    ASG --> AZA["EC2<br/>AZ-a"]
-    ASG --> AZC["EC2<br/>AZ-c"]
-    ALB["ALB Health Check"] --> ASG
-    ASG --> POLICY["Scaling Policy"]
-`}
+<Figure
+  src="/images/aws-saa-c03-auto-scaling-group.drawio.svg"
+  alt="起動テンプレートとスケーリングポリシーを使い、Auto Scaling Groupが2つのAZでEC2の台数を保つ図"
+  width={662}
+  height={260}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 Auto Scaling Groupはインスタンスの状態を監視し、異常と判断したインスタンスを置き換えて希望キャパシティを維持します。ELBヘルスチェックを有効にすると、ロードバランサーが異常と判断したインスタンスも置換判断に使えます。グループとヘルスチェックの動作はAWS公式の[Auto Scaling Group](https://docs.aws.amazon.com/ja_jp/autoscaling/ec2/userguide/auto-scaling-groups.html)と[Auto Scalingのヘルスチェック](https://docs.aws.amazon.com/ja_jp/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html)で確認できます。
@@ -145,17 +142,13 @@ SQSキューの長さを使う場合は、AWS公式の[SQSキューに基づく�
 
 Aurora Replicaは読み取り処理を分散でき、Writer障害時にはフェイルオーバー先にもなります。アプリケーションは書き込みにクラスターエンドポイント、読み取りにリーダーエンドポイントを使い、個々のDBインスタンスへ固定接続しないようにします。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    APP["Application"] --> WRITER["Writer Endpoint"]
-    APP --> READER["Reader Endpoint"]
-    WRITER --> PRIMARY["Primary / Writer<br/>AZ-a"]
-    READER --> REP1["Aurora Replica<br/>AZ-c"]
-    READER --> REP2["Aurora Replica<br/>AZ-d"]
-    PRIMARY -->|"Replication"| REP1
-    PRIMARY -->|"Replication"| REP2
-`}
+<Figure
+  src="/images/aws-saa-c03-aurora-endpoints.drawio.svg"
+  alt="書き込みはクラスターエンドポイントからライターへ、読み取りはリーダーエンドポイントから2つのレプリカへ接続する図"
+  width={662}
+  height={400}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 RDS Multi-AZ DBインスタンスの同期スタンバイはAWS公式の[RDS Multi-AZ DBインスタンス](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html)、Aurora Replicaの読み取り分散とフェイルオーバーは[Auroraのレプリケーション](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html)で確認できます。
@@ -164,15 +157,13 @@ RDS Multi-AZ DBインスタンスの同期スタンバイはAWS公式の[RDS Mul
 
 Lambdaやコンテナが短時間に増えると、各実行環境がDB接続を作り、RDSの接続上限やCPU・メモリを圧迫する場合があります。**Amazon RDS Proxy**は、アプリケーションとRDS・Auroraの間でデータベース接続をプールして共有します。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    L1["Lambda 1"] --> PROXY["RDS Proxy<br/>Connection Pool"]
-    L2["Lambda 2"] --> PROXY
-    L3["Lambda 3"] --> PROXY
-    PROXY --> DB["RDS / Aurora"]
-    SECRET["Secrets Manager / IAM認証"] --> PROXY
-`}
+<Figure
+  src="/images/aws-saa-c03-rds-proxy.drawio.svg"
+  alt="複数のLambdaがRDS Proxyに接続し、RDS Proxyがプールした少ない接続でRDSやAuroraにつなぐ図"
+  width={662}
+  height={333}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 RDS Proxyはアプリケーション接続を維持しながらスタンバイDBへ接続先を切り替え、フェイルオーバー時のアプリケーション影響を減らします。ただし、遅いクエリやDB自体の処理容量を増やすサービスではありません。役割と対応エンジンはAWS公式の[Amazon RDS Proxy](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/rds-proxy.html)で確認します。
@@ -187,20 +178,13 @@ Read Replicaは読み取り処理を増やし、RDS Proxyは接続を効率化�
 
 キャンペーン時にアクセスが急増するWebアプリケーションを、1つのリージョン内で複数AZへ配置します。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    USER["Users"] --> R53["Route 53"]
-    R53 --> ALB["ALB<br/>Public Subnets"]
-    ALB --> ASGA["Auto Scaling<br/>AZ-a"]
-    ALB --> ASGC["Auto Scaling<br/>AZ-c"]
-    ASGA --> PROXY["RDS Proxy"]
-    ASGC --> PROXY
-    PROXY --> RDS["RDS Multi-AZ"]
-    CW["CloudWatch Metrics"] --> POLICY["Scaling Policy"]
-    POLICY --> ASGA
-    POLICY --> ASGC
-`}
+<Figure
+  src="/images/aws-saa-c03-ha-spike.drawio.svg"
+  alt="ALBが2つのAZのEC2へ振り分け、RDS Proxyを通してRDS Multi-AZに接続する。CloudWatchのメトリクスでEC2の台数を調整する図"
+  width={662}
+  height={468}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 設計では次を確認します。

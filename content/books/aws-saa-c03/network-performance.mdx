@@ -71,16 +71,13 @@ DNSの応答で接続先を選ぶ場合は、[Route 53](/books/aws-saa-c03/route
 
 インターネット向けALB・NLBはパブリックサブネットに配置し、ターゲットのEC2やコンテナはプライベートサブネットに配置できます。ロードバランサーを複数AZで有効にし、正常なターゲットへ通信を分散します。種類と動作はAWS公式の[Elastic Load Balancingとは](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/userguide/what-is-load-balancing.html)で確認できます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    USERS["Users"] --> EDGE["CloudFront / Global Accelerator"]
-    EDGE --> LB["ALB or NLB<br/>Public Subnets"]
-    LB --> APP_A["Application<br/>Private Subnet / AZ-a"]
-    LB --> APP_C["Application<br/>Private Subnet / AZ-c"]
-    APP_A --> DB["Database<br/>Isolated Subnets"]
-    APP_C --> DB
-`}
+<Figure
+  src="/images/aws-saa-c03-elb-placement.drawio.svg"
+  alt="ALBやNLBをPublic Subnet、2つのAZのアプリをPrivate Subnet、データベースをIsolated Subnetに置く図"
+  width={662}
+  height={385}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 ---
@@ -135,22 +132,13 @@ Gateway VPC Endpointはルートテーブルの経路で、Interface VPC Endpoin
 
 世界中の利用者へ画像とAPIを配信し、社内データセンターからAWSの業務システムへ接続する構成を考えます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    USERS["Global Users"] --> R53["Route 53"]
-    R53 --> CF["CloudFront"]
-    CF --> S3["S3<br/>Static Content"]
-    CF --> ALB["ALB<br/>Public Subnets"]
-    ALB --> APP_A["Application<br/>Private Subnet / AZ-a"]
-    ALB --> APP_C["Application<br/>Private Subnet / AZ-c"]
-    APP_A --> ENDPOINT["VPC Endpoint"]
-    APP_C --> ENDPOINT
-    ONPREM["On-Premises"] --> DX["Direct Connect + VPN Backup"]
-    DX --> TGW["Transit Gateway"]
-    TGW --> APP_A
-    TGW --> APP_C
-`}
+<Figure
+  src="/images/aws-saa-c03-global-web.drawio.svg"
+  alt="利用者はRoute 53とCloudFrontを通り、静的ファイルはS3、APIはALBからPrivate Subnetのアプリへ届く。オンプレミスはDirect ConnectとTransit Gatewayを通して接続する図"
+  width={662}
+  height={481}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 設計では次を確認します。

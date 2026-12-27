@@ -312,18 +312,13 @@ AWS Configは、AWSリソースの設定と、リソース同士の関係（EC2�
 | Subsegment / Span | Segment内の処理や下流呼び出しの記録 |
 | Trace Map | サービスと依存先、エラー、レイテンシーを可視化する図 |
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    CLIENT["Client Request"] --> API["API Gateway<br/>Trace Segment"]
-    API --> LAMBDA["Lambda<br/>Trace Segment"]
-    LAMBDA --> DB["DynamoDB<br/>Downstream Span"]
-    LAMBDA --> EXTERNAL["External API<br/>Downstream Span"]
-    API --> MAP["X-Ray Trace Map"]
-    LAMBDA --> MAP
-    DB --> MAP
-    EXTERNAL --> MAP
-`}
+<Figure
+  src="/images/aws-saa-c03-xray-trace.drawio.svg"
+  alt="利用者のリクエストがAPI Gateway、Lambda、DynamoDBと外部APIへ進む経路と処理時間を、X-Rayのトレースマップで表示する図"
+  width={662}
+  height={386}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 X-Rayは共通のリクエストに属するSegmentをTraceへまとめ、サービス間の経路を可視化します。概念はAWS公式の[X-Rayの概念](https://docs.aws.amazon.com/ja_jp/xray/latest/devguide/xray-concepts.html)で確認できます。
@@ -347,16 +342,13 @@ Amazon EventBridgeは、もともと **CloudWatch Events** という名前でし
 
 ### EventBridgeの仕組み
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    SRC["Event Source"] -->|"Event"| BUS["Event Bus"]
-    BUS --> R1["Rule 1"]
-    BUS --> R2["Rule 2"]
-    R1 --> T1["Lambda"]
-    R2 --> T2["SQS"]
-    R2 --> T3["Step Functions"]
-`}
+<Figure
+  src="/images/aws-saa-c03-eventbridge-rules.drawio.svg"
+  alt="イベントバスに届いたイベントを、ルール1はLambdaへ、ルール2はSQSとStep Functionsへ送る図"
+  width={662}
+  height={348}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 | 構成要素 | 説明 |
@@ -465,14 +457,13 @@ SaaSのイベントを受け取るには、パートナー側で作られた**�
 
 複数のAWSアカウントを使っていると、各アカウントのイベントを監視用のアカウントに集めたくなります。EventBridgeでは、**別のアカウントのイベントバスをルールのターゲットにできます**。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    SRC["アカウントAのイベント"] --> RA["アカウントAのルール"]
-    RA -->|"IAMロール"| BUS["アカウントBのイベントバス"]
-    BUS --> RB["アカウントBのルール"]
-    RB --> T["ターゲット"]
-`}
+<Figure
+  src="/images/aws-saa-c03-eventbridge-cross-account.drawio.svg"
+  alt="アカウントAのイベントバスのルールが、IAMロールを使ってアカウントBのイベントバスへイベントを送り、アカウントBのルールがターゲットへ渡す図"
+  width={662}
+  height={205}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 設定は次の3つです（[AWS アカウント間でのイベントの送受信](https://docs.aws.amazon.com/ja_jp/eventbridge/latest/userguide/eb-cross-account.html)）。
@@ -505,13 +496,13 @@ flowchart TB
 
 **EventBridge Pipes**は、1つのソースと1つのターゲットを、間に処理を挟んでつなぐ機能です（[Amazon EventBridge Pipes](https://docs.aws.amazon.com/ja_jp/eventbridge/latest/userguide/eb-pipes.html)）。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    SRC["ソース（SQSなど）"] --> F["フィルター"]
-    F --> E["エンリッチメント"]
-    E --> T["ターゲット（Step Functionsなど）"]
-`}
+<Figure
+  src="/images/aws-saa-c03-eventbridge-pipes.drawio.svg"
+  alt="SQSなどのソースから、EventBridge Pipesのフィルターとエンリッチメントを通って、Step Functionsなどのターゲットへ渡す図"
+  width={662}
+  height={196}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 | 段階 | 役割 | 必須か |
@@ -571,13 +562,13 @@ cron式では、日と曜日の両方に `*` は書けません。片方に `*` 
 
 ### 仕組み — 実行ロールとDLQ
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    ROLE["実行ロール"] --- SCH["EventBridge Scheduler"]
-    SCH -->|"cron / rate / at"| T["ターゲット"]
-    SCH -->|"再試行を使い切った"| DLQ["SQS DLQ"]
-`}
+<Figure
+  src="/images/aws-saa-c03-eventbridge-scheduler.drawio.svg"
+  alt="EventBridge Schedulerが実行ロールの権限で指定時刻にターゲットを実行し、再試行しても失敗したときはDLQへ送る図"
+  width={662}
+  height={278}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 時刻が来ると、EventBridge Schedulerは次の順で動きます。
@@ -655,22 +646,13 @@ AWSリソースの状態変化
 
 ALB、ECS、RDSで動くAPIを監視する場合、通知だけで終わらず、原因をたどれるデータをそろえます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    USERS["Users"] --> ALB["Application Load Balancer"]
-    ALB --> ECS["ECS Service"]
-    ECS --> RDS["Amazon RDS"]
-    ALB --> METRICS["CloudWatch Metrics"]
-    ECS --> LOGS["CloudWatch Logs"]
-    ECS --> TRACE["X-Ray Traces"]
-    METRICS --> ALARM["CloudWatch Alarm"]
-    ALARM --> SNS["SNS Notification"]
-    CHANGE["CloudTrail + AWS Config"] --> INVESTIGATE["Incident Investigation"]
-    LOGS --> INVESTIGATE
-    TRACE --> INVESTIGATE
-    SNS --> INVESTIGATE
-`}
+<Figure
+  src="/images/aws-saa-c03-monitoring-example.drawio.svg"
+  alt="ALB、ECS、RDSで動くAPIのメトリクスとログをCloudWatch、トレースをX-Rayで集め、CloudWatchのアラームをSNSで通知する図。操作と設定の記録にはCloudTrailとAWS Configを使う"
+  width={662}
+  height={343}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 1. ALBのエラー率と応答時間、ECSのCPU・メモリ、RDSの接続数とレイテンシーを収集する

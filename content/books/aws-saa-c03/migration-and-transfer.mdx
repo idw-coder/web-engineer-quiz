@@ -24,17 +24,13 @@ AWSには移行と転送のためのサービスが複数あります。どれ�
 
 AWS DataSyncは、オンプレミスのストレージ、他のクラウド、AWSのストレージサービスの間で、ファイルやオブジェクトをネットワーク経由で転送するサービスです。転送先にはS3、EFS、FSxを指定できます。
 
-<MermaidDiagram
-  chart={`
-flowchart LR
-    subgraph ONPREM["On-Premises"]
-        NAS["NFS / SMB Storage"] --> AGENT["DataSync Agent"]
-    end
-    AGENT -->|"TLS"| DS["AWS DataSync"]
-    DS --> S3["Amazon S3"]
-    DS --> EFS["Amazon EFS"]
-    DS --> FSX["Amazon FSx"]
-`}
+<Figure
+  src="/images/aws-saa-c03-datasync.drawio.svg"
+  alt="オンプレミスのDataSyncエージェントがNFSやSMBのストレージを読み、TLSでAWS DataSyncへ送り、S3、EFS、FSxへ転送する図"
+  width={662}
+  height={287}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 オンプレミスのストレージとの間で転送するときは、オンプレミスに**DataSyncエージェント**（仮想マシン）を置きます。エージェントが転送元のストレージを読み、AWSへTLSで暗号化して送ります。S3からS3など、AWSのストレージサービスの間で転送する場合は、多くの組み合わせでエージェントが不要です。
@@ -81,13 +77,13 @@ AWS Transform MGN（MGN）は、オンプレミスの物理サーバー、仮想
 
 OS、アプリケーション、設定、データをディスクごと複製するため、アプリケーションを作り直さずに移せます。このような移行を**リホスト**（lift and shift）と呼びます。
 
-<MermaidDiagram
-  chart={`
-flowchart LR
-    SRC["Source Server<br/>+ Replication Agent"] -->|"Block-level Replication"| REP["Replication Server<br/>Staging Subnet"]
-    REP --> TEST["Test Instance"]
-    REP --> CUT["Cutover Instance"]
-`}
+<Figure
+  src="/images/aws-saa-c03-mgn-replication.drawio.svg"
+  alt="エージェントを入れた移行元サーバーのディスクをレプリケーションサーバーへ継続して複製し、そこからテスト用と本番用のEC2を起動する図"
+  width={662}
+  height={278}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 移行は次の順に進みます。
@@ -113,15 +109,13 @@ MGNには、VMware vCenterの仮想マシンをエージェントなしで複製
 
 **AWS Database Migration Service**（AWS DMS）は、移行元のデータベースから移行先のデータベースへデータを移すサービスです。移行中も移行元のデータベースを動かしたまま、最初に全データを移し（全ロード）、その後の変更を継続的に反映する（変更データキャプチャ、CDC）ことで、止める時間を短くできます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    SOURCE["Source Database"] -->|"Full Load"| DMS["AWS DMS<br/>Replication Instance / Serverless"]
-    SOURCE -->|"Change Data Capture"| DMS
-    DMS --> TARGET["Target Database"]
-    SCHEMA["DMS Schema Conversion"] --> TARGET
-    DMS --> MONITOR["CloudWatch / Validation"]
-`}
+<Figure
+  src="/images/aws-saa-c03-dms-flow.drawio.svg"
+  alt="AWS DMSが移行元DBから全ロードとCDCでデータを移行先DBへ移し、DMS Schema Conversionが移行元のスキーマを変換して移行先へ適用する図"
+  width={662}
+  height={306}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 | 移行の種類 | 例 | 主な作業 |
@@ -179,20 +173,13 @@ SAA-C03の問題文では、今もSnow Familyが「回線では間に合わな�
 
 ファイルサーバー、業務アプリケーションのサーバー、データベースを持つ社内システムを、AWSへ移す例です。移すものごとにサービスを選びます。
 
-<MermaidDiagram
-  chart={`
-flowchart LR
-    subgraph ONPREM["On-Premises"]
-        FS["File Server"]
-        APPSV["App Server"]
-        DB["Oracle DB"]
-    end
-    FS -->|"DataSync"| FSX["FSx for Windows"]
-    APPSV -->|"Transform MGN"| EC2["EC2"]
-    DB -->|"DMS + Schema Conversion"| AURORA["Aurora PostgreSQL"]
-    PARTNER["Partner"] -->|"SFTP"| TF["Transfer Family"]
-    TF --> S3["Amazon S3"]
-`}
+<Figure
+  src="/images/aws-saa-c03-migration-example.drawio.svg"
+  alt="ファイルサーバーはDataSyncでFSx for Windows、アプリサーバーはTransform MGNでEC2、Oracle DBはDMSとSchema ConversionでAurora PostgreSQLへ移し、取引先のSFTPはTransfer FamilyでS3に受ける図"
+  width={662}
+  height={488}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 1. ファイルサーバーのデータは、DataSyncで移行の数週間前から毎日転送し、切り替え日は最後の差分だけを送る

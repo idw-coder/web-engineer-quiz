@@ -90,18 +90,34 @@ LambdaからRDSへの接続が急に増える場合は、[データベース選�
 
 ## VPCに接続したときの通信経路
 
-Lambda関数はデフォルトでインターネットにアクセスできます。RDSなどVPCの中のリソースに接続するときは、関数をVPCのサブネットに接続します。接続すると、関数がアクセスできるのはそのVPCの中で利用できるリソースだけになります。Lambdaは、サブネットとセキュリティグループの組み合わせごとに**Hyperplane ENI**というネットワークインターフェイスを用意します。同じ組み合わせを指定した関数どうしは、このENIを共有します。
+Lambda関数は、デフォルトでは自分のVPCの中にあるプライベートなリソースに接続できません。接続するには、関数に**VPCアクセス**を設定します。
+
+<Figure
+  src="/images/aws-saa-c03-lambda-vpc.drawio.svg"
+  alt="デフォルトのLambdaは、インターネットとAWSのパブリックエンドポイントに接続できるが、自分のVPCのRDSには届かない。VPCアクセスを設定したLambdaは、VPC内のENIを通ってRDSに接続し、仮想プライベートゲートウェイ（VGW）とVPNを通ってオンプレミスのDBにも接続するが、インターネットには届かない"
+  caption="VPCアクセスを設定しただけでは、インターネットに出られなくなる"
+  width={662}
+  height={557}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+| | 接続できる先 |
+|---|---|
+| デフォルトのLambda | インターネット、AWSのパブリックエンドポイント |
+| VPCアクセスを設定したLambda | 自分のVPC内と、接続したサブネットのルートで届く先（[Site-to-Site VPN](/books/aws-saa-c03/vpc-network-security#aws-site-to-site-vpn)でつないだオンプレミス、NATゲートウェイを通したインターネットなど） |
+
+設定するのは、接続先のVPC、サブネット、Security Groupの3つです。Lambdaは、サブネットとSecurity Groupの組み合わせごとに**Hyperplane ENI**というネットワークインターフェイスを用意し、同じ組み合わせの関数どうしで共有します。
 
 <Marker>VPCに接続した関数は、パブリックサブネットに置いてもインターネットに出られず、パブリックIPアドレスも付きません。</Marker>VPCに接続したままインターネットや外部APIへ通信する必要があるなら、関数をプライベートサブネットに接続し、そのサブネットからNATゲートウェイへ向かうルートを用意します。
 
-<MermaidDiagram
-  chart={`
-flowchart LR
-    FN["Lambda<br/>Private Subnet"] --> RDS["RDS<br/>Private Subnet"]
-    FN --> NAT["NAT Gateway<br/>Public Subnet"]
-    NAT --> IGW["Internet Gateway"]
-    IGW --> API["External API"]
-`}
+<Figure
+  src="/images/aws-saa-c03-lambda-vpc-internet.drawio.svg"
+  alt="VPCに接続したLambdaが、Private SubnetのENI、Public SubnetのNAT Gateway、Internet Gatewayを通って外部APIへ接続する図"
+  width={662}
+  height={255}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 S3やDynamoDBへの通信だけなら、NATゲートウェイの代わりにVPCエンドポイントを使えます。VPCエンドポイントとNATゲートウェイの違いは[VPCネットワークセキュリティ](/books/aws-saa-c03/vpc-network-security)で扱います。

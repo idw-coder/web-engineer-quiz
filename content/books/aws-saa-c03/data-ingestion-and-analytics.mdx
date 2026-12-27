@@ -48,20 +48,13 @@ Amazon Data Firehose（旧 Kinesis Data Firehose）は、ストリーミング�
 
 ### データ配信のフロー
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    SRC["Data Source"] --> KDS["Kinesis Data Streams"]
-    SRC --> CWL["CloudWatch Logs"]
-    KDS --> FH["Data Firehose"]
-    CWL -->|"Subscription Filter"| FH
-    SRC --> FH
-    FH --> S3["S3"]
-    FH --> OS["OpenSearch"]
-    FH --> RS["Redshift"]
-    FH --> DD["Datadog / Splunk"]
-    FH --> HTTP["HTTP Endpoint"]
-`}
+<Figure
+  src="/images/aws-saa-c03-firehose-destinations.drawio.svg"
+  alt="データの送信元から、直接またはKinesis Data StreamsやCloudWatch Logsを通ってData Firehoseへ入り、S3、OpenSearch、Redshift、Datadog、Splunk、HTTPエンドポイントのうち1つへ配信する図。Redshiftへは中間のS3を経由する"
+  width={662}
+  height={410}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 | 配信先 | 用途 |
@@ -150,19 +143,13 @@ GlueのカタログとETL機能はAWS公式の[AWS Glueとは](https://docs.aws.
 
 AWS Lake Formationは、S3上のデータレイクとGlue Data Catalogを使い、データへのアクセス許可を一元管理するサービスです。データベース、テーブル、列などの単位で権限を付与し、IAMだけで個別のS3パスを管理する負荷を減らします。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    SOURCES["Application / Logs / On-Premises"] --> INGEST["Firehose / DataSync"]
-    INGEST --> RAW["S3 Raw Zone"]
-    RAW --> GLUE["Glue ETL"]
-    GLUE --> CURATED["S3 Curated Zone<br/>Parquet + Partition"]
-    CATALOG["Glue Data Catalog"] --> ATHENA["Athena"]
-    CATALOG --> EMR["Amazon EMR"]
-    CURATED --> CATALOG
-    LAKE["Lake Formation<br/>Permissions"] --> CATALOG
-    ATHENA --> QS["QuickSight Dashboard"]
-`}
+<Figure
+  src="/images/aws-saa-c03-data-lake.drawio.svg"
+  alt="取り込んだデータをS3に置き、Glue ETLで加工してS3に保存する。AthenaやEMRは、Glue Data Catalogの表の定義を使って加工済みのデータを読み、Lake Formationがカタログの権限を管理する図"
+  width={667}
+  height={453}
+  maxWidth="667px"
+  maxHeight="none"
 />
 
 Lake FormationだけでS3の保護が完了するとは限りません。登録するS3ロケーション、IAMロール、データカタログ権限、暗号化、監査を合わせて設計します。役割はAWS公式の[AWS Lake Formationとは](https://docs.aws.amazon.com/ja_jp/lake-formation/latest/dg/what-is-lake-formation.html)で確認できます。
@@ -258,20 +245,13 @@ CloudWatch Logsではログ保存、Logs Insightsによるクエリ、メトリ�
 
 ECサイトのクリックと注文イベントを継続収集し、リアルタイム監視と日次分析の両方へ使う構成を考えます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    APP["Web / Mobile Application"] --> KDS["Kinesis Data Streams"]
-    KDS --> CONSUMER["Stream Consumer<br/>Real-Time Detection"]
-    KDS --> FIREHOSE["Amazon Data Firehose"]
-    FIREHOSE --> RAW["S3 Raw Zone<br/>JSON"]
-    RAW --> GLUE["Glue ETL"]
-    GLUE --> CURATED["S3 Curated Zone<br/>Parquet + Partition"]
-    CURATED --> ATHENA["Athena"]
-    CURATED --> EMR["Amazon EMR"]
-    ATHENA --> QS["QuickSight"]
-    CONSUMER --> OS["OpenSearch Service"]
-`}
+<Figure
+  src="/images/aws-saa-c03-event-analytics.drawio.svg"
+  alt="WebやモバイルのイベントをKinesis Data Streamsで受け、リアルタイムの検知はストリーム処理とOpenSearch、日次分析はFirehose、S3、Glue、Athena、QuickSightで行う図"
+  width={662}
+  height={344}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 設計では次を確認します。
