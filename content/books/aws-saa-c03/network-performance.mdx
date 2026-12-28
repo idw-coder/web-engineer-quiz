@@ -10,9 +10,17 @@ order: 7
 
 ## Amazon CloudFront
 
-**Amazon CloudFront** は、利用者に近い拠点からコンテンツを配信するCDN（Content Delivery Network）です。静的なコンテンツにも、APIなどの動的なコンテンツにも使えます。キャッシュがあればエッジロケーションから返し、なければS3、ALB、API Gatewayなどのオリジンから取得します。不要なCookie、ヘッダー、クエリ文字列をキャッシュキーに含めると、キャッシュが細かく分かれてオリジンへの通信が増えます。
+**Amazon CloudFront** は、利用者に近い拠点からコンテンツを配信するCDN（Content Delivery Network）です。静的なコンテンツにも、APIなどの動的なコンテンツにも使えます。利用者の近くにある拠点（**エッジロケーション**）にキャッシュがあれば、そこから返します。なければ、配信元（**オリジン**）であるS3、ALB、API Gatewayなどから取得します。不要なCookie、ヘッダー、クエリ文字列をキャッシュキーに含めると、キャッシュが細かく分かれてオリジンへの通信が増えます。
 
 配信動作はAWS公式の[Amazon CloudFrontとは](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/Introduction.html)で確認できます。CloudFrontを含むキャッシュ層の使い分けは[疎結合アーキテクチャ](/books/aws-saa-c03/decoupled-architecture)で扱います。
+
+### CloudFrontのオリジンアクセスコントロール（OAC）
+
+**オリジンアクセスコントロール**（OAC）は、S3バケットへのアクセスを、指定したCloudFrontディストリビューションからだけに限定する機能です。CloudFrontが署名付きのリクエストをS3へ送り、バケットポリシーでそのディストリビューションを許可します。バケットを公開する必要はなく、利用者がS3のURLへ直接アクセスしても拒否されます。
+
+以前からあるオリジンアクセスアイデンティティ（OAI）も同じ目的の機能ですが、AWSはOACを推奨しています。OACは、SSE-KMSで暗号化したオブジェクトや、S3へのPUTとDELETEにも対応します。
+
+S3の静的ウェブサイトエンドポイントをオリジンにすると、OACは使えません（[S3オリジンへのアクセスの制限](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)）。
 
 ### CloudFrontの地理的制限
 
@@ -23,7 +31,7 @@ order: 7
 | 要件 | 選ぶ機能 |
 |---|---|
 | 配信するコンテンツ全体を国単位で制限する | CloudFrontの地理的制限 |
-| 特定のパスだけを国で制限する、国以外の条件も使う | [AWS WAF](/books/aws-saa-c03/application-security#aws-wafを使う場面)で、地理的一致とURIパスやIPアドレスの条件を組み合わせる |
+| 特定のパスだけを国で制限する、国以外の条件も使う | [AWS WAF](/books/aws-saa-c03/application-security#aws-waf)で、地理的一致とURIパスやIPアドレスの条件を組み合わせる |
 | 国や大陸ごとに接続先を変える | [Route 53の位置情報ルーティング](/books/aws-saa-c03/route-53#ルーティングポリシー) |
 
 CloudFrontとAWS WAFの条件は、AWS公式の[コンテンツの地理的配分を制限する](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/georestrictions.html)と[地理的一致ルールステートメント](https://docs.aws.amazon.com/ja_jp/waf/latest/developerguide/waf-rule-statement-type-geo-match.html)で確認できます。
@@ -63,11 +71,13 @@ DNSの応答で接続先を選ぶ場合は、[Route 53](/books/aws-saa-c03/route
 
 ## ロードバランサーとリソース配置
 
+ロードバランサーは、届いた通信を複数のサーバーへ振り分けます。機能は[Elastic Load Balancing](/books/aws-saa-c03/scalability-and-ha#elastic-load-balancingelb)で説明しています。
+
 | ロードバランサー | 主な判断軸 |
 |---|---|
 | Application Load Balancer（ALB） | HTTP・HTTPS、ホスト・パス・ヘッダーなどによるレイヤー7ルーティング |
 | Network Load Balancer（NLB） | TCP・UDP・TLS、固定IP、高スループットなレイヤー4接続 |
-| Gateway Load Balancer（GWLB） | ファイアウォールなど仮想ネットワークアプライアンスの透過的な挿入 |
+| Gateway Load Balancer（GWLB） | ファイアウォールなどの仮想アプライアンスに通信を通す（[GWLB](/books/aws-saa-c03/scalability-and-ha#gateway-load-balancer)） |
 
 インターネット向けALB・NLBはパブリックサブネットに配置し、ターゲットのEC2やコンテナはプライベートサブネットに配置できます。ロードバランサーを複数AZで有効にし、正常なターゲットへ通信を分散します。種類と動作はAWS公式の[Elastic Load Balancingとは](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/userguide/what-is-load-balancing.html)で確認できます。
 
@@ -141,15 +151,7 @@ Gateway VPC Endpointはルートテーブルの経路で、Interface VPC Endpoin
   maxHeight="none"
 />
 
-設計では次を確認します。
-
-1. 画像とキャッシュ可能なAPIレスポンスをCloudFrontから配信する
-2. キャッシュキーへ不要なCookieやヘッダーを含めず、キャッシュヒット率を測る
-3. ALBとアプリケーションを複数AZへ配置する
-4. S3や対応AWSサービスへの通信をVPC Endpointへ分離する
-5. オンプレミス接続をDirect ConnectとVPNで冗長化する
-6. Transit Gatewayのルートテーブルで本番、開発、共有サービスの通信を分離する
-7. レイテンシー、パケット損失、帯域幅、正常なターゲット数を監視する
+利用者からのリクエストはCloudFrontで受け、キャッシュできないAPIのリクエストだけをALBへ送ります。オンプレミスからの通信は、Direct Connectの障害に備えて、Site-to-Site VPNも用意します。
 
 ---
 
@@ -169,26 +171,6 @@ Gateway VPC Endpointはルートテーブルの経路で、Interface VPC Endpoin
 | Private SubnetからSecrets Managerへプライベートに接続したい | Interface VPC Endpoint | PrivateLinkのプライベートIPを使える |
 | オンプレミスとAWSを専用ネットワークで継続接続したい | Direct Connect | インターネットを経由しない接続を用意できる |
 | 暗号化した接続を短期間で用意したい | Site-to-Site VPN | インターネット上にIPsecトンネルを作成できる |
-
----
-
-## よくあるハマりどころ
-
-### CloudFrontとGlobal Acceleratorを固定IPだけで選ぶ
-
-CloudFrontはコンテンツ配信とキャッシュ、Global Acceleratorは固定Anycast IPとネットワーク経路の最適化が中心です。プロトコル、キャッシュ、オリジン、クライアントの固定IP要件を分けます。
-
-### VPCピアリングを経由して別のVPCへ到達しようとする
-
-VPCピアリングは推移的ルーティングを提供しません。多数VPCを相互接続する場合はTransit Gatewayなどのハブ構成を検討します。
-
-### VPC Endpointを作ればすべての外向き通信が不要になると思う
-
-VPC Endpointは対応するサービスへの経路です。OSパッケージ配布サイト、外部API、VPC Endpointに対応しないサービスにはNAT Gatewayなど別の経路が必要です。
-
-### Direct Connectだけで暗号化と冗長化も完了したと思う
-
-Direct Connectの物理経路と暗号化要件を分けて確認します。接続、ロケーション、ルーターの冗長化と、必要に応じたVPNを設計します。
 
 ---
 

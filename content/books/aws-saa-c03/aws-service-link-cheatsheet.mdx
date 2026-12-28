@@ -14,28 +14,29 @@ chapterLabel: '付録'
 | AWSサービス・機能 | 主な役割 | 解説見出し |
 |---|---|---|
 | AWS Identity and Access Management（IAM） | ユーザー、ロール、ポリシーによる認証・認可 | [IAMの基本構成](/books/aws-saa-c03/iam-and-least-privilege#iamの基本構成) |
-| IAM Access Analyzer | 外部からアクセスできるリソースと、使われていない権限を検出 | [IAM Access Analyzerで外部アクセスと未使用の権限を見つける](/books/aws-saa-c03/iam-and-least-privilege#iam-access-analyzerで外部アクセスと未使用の権限を見つける) |
-| ABAC（属性ベースのアクセス制御） | タグの値をもとに操作を許可 | [ABACでタグの値をもとに許可する](/books/aws-saa-c03/iam-and-least-privilege#abacでタグの値をもとに許可する) |
-| AWS Security Token Service（STS） | 期限付きの一時認証情報を発行 | [AWS STS](/books/aws-saa-c03/iam-and-least-privilege#aws-stsで一時認証情報を発行する) |
-| 外部ID | 第三者にロールを引き受けさせるときの信頼ポリシーの条件 | [外部ID](/books/aws-saa-c03/multi-account-and-federation#外部idで第三者にロールを許可する) |
-| IAM Roles Anywhere | AWSの外のサーバーに、証明書を使って一時認証情報を発行 | [IAM Roles Anywhere](/books/aws-saa-c03/iam-and-least-privilege#iam-roles-anywhereでawsの外のサーバーにロールを渡す) |
+| IAM Access Analyzer | 外部からアクセスできるリソースと、使われていない権限を検出 | [IAM Access Analyzer](/books/aws-saa-c03/iam-and-least-privilege#iam-access-analyzer) |
+| ABAC（属性ベースのアクセス制御） | タグの値をもとに操作を許可 | [ABAC](/books/aws-saa-c03/iam-and-least-privilege#abac) |
+| AWS Security Token Service（STS） | 期限付きの一時認証情報を発行 | [AWS STS](/books/aws-saa-c03/iam-and-least-privilege#aws-sts) |
+| 外部ID | 第三者にロールを引き受けさせるときの信頼ポリシーの条件 | [外部ID](/books/aws-saa-c03/multi-account-and-federation#外部id) |
+| IAM Roles Anywhere | AWSの外のサーバーに、証明書を使って一時認証情報を発行 | [IAM Roles Anywhere](/books/aws-saa-c03/iam-and-least-privilege#iam-roles-anywhere) |
 | IAM Identity Center | 社員のAWSアカウントアクセスを一元管理 | [IAM Identity Center](/books/aws-saa-c03/multi-account-and-federation#iam-identity-center) |
-| AWS Organizations | 複数のAWSアカウントを組織として管理 | [AWS Organizationsで複数アカウントを管理する](/books/aws-saa-c03/multi-account-and-federation#aws-organizationsで複数アカウントを管理する) |
-| Service Control Policy（SCP） | 組織・OU・アカウントの権限上限を設定 | [SCPで使える操作の上限を決める](/books/aws-saa-c03/multi-account-and-federation#scpで使える操作の上限を決める) |
-| AWS Control Tower | マルチアカウント環境の初期構築と統制を自動化 | [AWS Control Towerでマルチアカウント環境を構築する](/books/aws-saa-c03/multi-account-and-federation#aws-control-towerでマルチアカウント環境を構築する) |
+| AWS Organizations | 複数のAWSアカウントを組織として管理 | [AWS Organizations](/books/aws-saa-c03/multi-account-and-federation#aws-organizations) |
+| Service Control Policy（SCP） | 組織・OU・アカウントの権限上限を設定 | [SCP（サービスコントロールポリシー）](/books/aws-saa-c03/multi-account-and-federation#scpサービスコントロールポリシー) |
+| AWS Control Tower | マルチアカウント環境の初期構築と統制を自動化 | [AWS Control Tower](/books/aws-saa-c03/multi-account-and-federation#aws-control-tower) |
 | AWS Directory Service | Microsoft Active Directoryとの連携やマネージドディレクトリを提供 | [AWS Directory Service](/books/aws-saa-c03/multi-account-and-federation#aws-directory-service) |
-| Amazon Cognito | Web・モバイルアプリケーション利用者の認証 | [Cognitoを使う場面](/books/aws-saa-c03/application-security#cognitoを使う場面) |
-| AWS WAF | Webリクエストをルールで検査・遮断 | [AWS WAFを使う場面](/books/aws-saa-c03/application-security#aws-wafを使う場面) |
-| AWS Shield | DDoS攻撃からAWSリソースを保護 | [AWS Shieldを使う場面](/books/aws-saa-c03/application-security#aws-shieldを使う場面) |
+| Amazon Cognito | Web・モバイルアプリケーション利用者の認証 | [Amazon Cognito](/books/aws-saa-c03/application-security#amazon-cognito) |
+| AWS WAF | Webリクエストをルールで検査・遮断 | [AWS WAF](/books/aws-saa-c03/application-security#aws-waf) |
+| AWS Shield | DDoS攻撃からAWSリソースを保護 | [AWS Shield](/books/aws-saa-c03/application-security#aws-shield) |
 | AWS Firewall Manager | 組織の複数アカウントにWAFやSecurity Groupなどの保護を一括適用 | [AWS Firewall Manager](/books/aws-saa-c03/application-security#aws-firewall-manager) |
 | AWS Network Firewall | VPCを出入りする通信とサブネット間の通信を検査・遮断 | [AWS Network Firewall](/books/aws-saa-c03/application-security#aws-network-firewall) |
-| Amazon GuardDuty | AWSアカウントやワークロードへの脅威を検知 | [Amazon GuardDutyで脅威を検知する](/books/aws-saa-c03/application-security#amazon-guarddutyで脅威を検知する) |
-| Amazon Macie | S3内の個人情報などの機密データを検出 | [Amazon Macieで機密データを検出する](/books/aws-saa-c03/application-security#amazon-macieで機密データを検出する) |
-| Amazon Inspector | EC2、コンテナイメージ、Lambda関数の脆弱性を検出 | [Amazon Inspectorで脆弱性を検出する](/books/aws-saa-c03/application-security#amazon-inspectorで脆弱性を検出する) |
-| AWS Security Hub / Security Hub CSPM | 複数のサービス・アカウントの検出結果を集約。セキュリティ標準の評価はCSPMが担当 | [Security Hubで検出結果を集約する](/books/aws-saa-c03/application-security#security-hubで検出結果を集約する) |
+| Amazon GuardDuty | AWSアカウントやワークロードへの脅威を検知 | [Amazon GuardDuty](/books/aws-saa-c03/application-security#amazon-guardduty) |
+| Amazon Detective | 検出結果の原因と影響範囲を調査 | [Amazon Detective](/books/aws-saa-c03/application-security#amazon-detective) |
+| Amazon Macie | S3内の個人情報などの機密データを検出 | [Amazon Macie](/books/aws-saa-c03/application-security#amazon-macie) |
+| Amazon Inspector | EC2、コンテナイメージ、Lambda関数の脆弱性を検出 | [Amazon Inspector](/books/aws-saa-c03/application-security#amazon-inspector) |
+| AWS Security Hub / Security Hub CSPM | 複数のサービス・アカウントの検出結果を集約。セキュリティ標準の評価はCSPMが担当 | [AWS Security Hub](/books/aws-saa-c03/application-security#aws-security-hub) |
 | AWS Secrets Manager | パスワードやAPIキーなどのシークレットを保管・ローテーション | [Secrets Manager](/books/aws-saa-c03/application-security#secrets-manager) |
-| AWS Key Management Service（KMS） | 暗号鍵を作成・管理し、暗号化を制御 | [KMSの判断軸](/books/aws-saa-c03/data-security#kmsの判断軸) |
-| AWS CloudHSM | 利用者専用のHSMで暗号鍵を保管・使用 | [CloudHSMは専用のHSMで鍵を管理する](/books/aws-saa-c03/data-security#cloudhsmは専用のhsmで鍵を管理する) |
+| AWS Key Management Service（KMS） | 暗号鍵を作成・管理し、暗号化を制御 | [AWS KMS](/books/aws-saa-c03/data-security#aws-kms) |
+| AWS CloudHSM | 利用者専用のHSMで暗号鍵を保管・使用 | [AWS CloudHSM](/books/aws-saa-c03/data-security#aws-cloudhsm) |
 | AWS Certificate Manager（ACM） | AWS統合サービスで使うTLS証明書を発行・更新 | [転送中の暗号化とACM証明書の更新](/books/aws-saa-c03/data-security#転送中の暗号化とacm証明書の更新) |
 | AWS Artifact | AWSのコンプライアンスレポートや契約文書を取得 | [AWS Artifact](/books/aws-saa-c03/data-security#aws-artifact) |
 
@@ -50,18 +51,22 @@ chapterLabel: '付録'
 | Network ACL（NACL） | サブネット境界の通信をステートレスに制御 | [Network ACL（NACL）](/books/aws-saa-c03/vpc-network-security#network-aclnacl) |
 | NAT Gateway | Private Subnetから外向き通信を開始 | [NAT Gateway](/books/aws-saa-c03/vpc-network-security#nat-gateway) |
 | VPC Endpoint | NATやInternet Gatewayを経由せずAWSサービスへ接続 | [VPC Endpoint](/books/aws-saa-c03/vpc-network-security#vpc-endpoint) |
+| S3のGateway Endpoint / Interface Endpoint | 同じVPCから無料で接続 / オンプレミスからも接続 | [S3のGateway EndpointとInterface Endpoint](/books/aws-saa-c03/vpc-network-security#s3のgateway-endpointとinterface-endpoint) |
 | AWS PrivateLink | VPC間でサービスをプライベートに公開・利用 | [AWS PrivateLink](/books/aws-saa-c03/vpc-network-security#aws-privatelink) |
 | Amazon VPC Lattice | VPCやアカウントをまたぐサービス間の通信を接続・制御・監視 | [Amazon VPC Lattice](/books/aws-saa-c03/vpc-network-security#amazon-vpc-lattice) |
 | VPC Peering | 2つのVPCをプライベートに接続 | [VPCピアリング](/books/aws-saa-c03/vpc-network-security#vpcピアリング) |
 | AWS Transit Gateway | 複数VPCやオンプレミス接続をハブ型で集約 | [AWS Transit Gateway](/books/aws-saa-c03/network-performance#aws-transit-gateway) |
 | AWS Site-to-Site VPN | インターネット上のIPsecトンネルで拠点とAWSを接続 | [AWS Site-to-Site VPN](/books/aws-saa-c03/vpc-network-security#aws-site-to-site-vpn) |
-| カスタマーゲートウェイ | オンプレミス側のVPN機器の情報をAWSに登録 | [カスタマーゲートウェイ](/books/aws-saa-c03/vpc-network-security#カスタマーゲートウェイでオンプレミス側の機器を登録する) |
+| カスタマーゲートウェイ | オンプレミス側のVPN機器の情報をAWSに登録 | [カスタマーゲートウェイ](/books/aws-saa-c03/vpc-network-security#カスタマーゲートウェイ) |
 | AWS Client VPN | 社員のPCなどの端末からVPCへ暗号化して接続 | [AWS Client VPN](/books/aws-saa-c03/vpc-network-security#aws-client-vpn) |
 | AWS Direct Connect | 専用ネットワーク接続で拠点とAWSを接続 | [AWS Direct Connect](/books/aws-saa-c03/vpc-network-security#aws-direct-connect) |
 | Elastic Load Balancing（ELB） | 複数ターゲットへ通信を分散 | [Elastic Load Balancing（ELB）](/books/aws-saa-c03/scalability-and-ha#elastic-load-balancingelb) |
+| Gateway Load Balancer | 仮想アプライアンスへ通信を振り分ける | [Gateway Load Balancer](/books/aws-saa-c03/scalability-and-ha#gateway-load-balancer) |
 | Amazon Route 53 | DNS、ルーティング、ヘルスチェックを提供 | [Route 53](/books/aws-saa-c03/route-53) |
+| 地理的近接性ルーティング | 距離で送り先を決め、バイアスで範囲を調整 | [地理的近接性ルーティング](/books/aws-saa-c03/route-53#地理的近接性ルーティング) |
 | Route 53 VPC Resolver | VPCとオンプレミスの間でDNSクエリを転送 | [Route 53 VPC Resolver](/books/aws-saa-c03/route-53#route-53-vpc-resolver) |
 | Amazon CloudFront | CDNとしてコンテンツをエッジから配信・キャッシュ | [Amazon CloudFront](/books/aws-saa-c03/network-performance#amazon-cloudfront) |
+| CloudFrontのOAC | S3へのアクセスをCloudFront経由だけに限定 | [CloudFrontのオリジンアクセスコントロール](/books/aws-saa-c03/network-performance#cloudfrontのオリジンアクセスコントロールoac) |
 | CloudFrontの地理的制限 | アクセス元の国によって配信を許可・拒否 | [CloudFrontの地理的制限](/books/aws-saa-c03/network-performance#cloudfrontの地理的制限) |
 | AWS Global Accelerator | AWSグローバルネットワーク経由でTCP・UDP通信を高速化 | [AWS Global Accelerator](/books/aws-saa-c03/network-performance#aws-global-accelerator) |
 
@@ -71,22 +76,23 @@ chapterLabel: '付録'
 
 | AWSサービス・機能 | 主な役割 | 解説見出し |
 |---|---|---|
-| Amazon EC2 | 仮想サーバーを起動し、OSから制御 | [EC2を選ぶのはOSから制御したいとき](/books/aws-saa-c03/ec2#ec2を選ぶのはosから制御したいとき) |
+| Amazon EC2 | 仮想サーバーを起動し、OSから制御 | [Amazon EC2](/books/aws-saa-c03/ec2#amazon-ec2) |
 | ENI / ENA / EFA | 仮想ネットワークインターフェイス / 拡張ネットワーキング / HPC・機械学習向けの高速通信 | [ENI・ENA・EFA](/books/aws-saa-c03/ec2#enienaefa) |
-| AWS Systems Manager Session Manager | ポート開放や踏み台なしでEC2に接続 | [Session Managerで接続する](/books/aws-saa-c03/ec2#systems-manager-session-managerで接続する) |
-| EC2 Instance Connectエンドポイント | 踏み台やパブリックIPなしでEC2にSSH・RDP接続 | [EC2 Instance Connectエンドポイント](/books/aws-saa-c03/ec2#ec2-instance-connectエンドポイントでsshrdp接続する) |
+| AWS Systems Manager Session Manager | ポート開放や踏み台なしでEC2に接続 | [Session Managerで接続する](/books/aws-saa-c03/ec2#session-manager) |
+| EC2 Instance Connectエンドポイント | 踏み台やパブリックIPなしでEC2にSSH・RDP接続 | [EC2 Instance Connectエンドポイント](/books/aws-saa-c03/ec2#ec2-instance-connectエンドポイント) |
 | EC2 Auto Scaling | 需要やスケジュールに合わせてEC2台数を調整 | [Auto Scaling](/books/aws-saa-c03/scalability-and-ha#auto-scaling) |
-| AWS Lambda | イベントに応じてコードをサーバーレスで実行 | [Lambdaはイベントを受け取って関数を実行する](/books/aws-saa-c03/lambda#lambdaはイベントを受け取って関数を実行する) |
+| AWS Lambda | イベントに応じてコードをサーバーレスで実行 | [AWS Lambda](/books/aws-saa-c03/lambda#aws-lambda) |
 | Lambda SnapStart | スナップショットから再開し、関数の起動を速くする | [Lambda SnapStart](/books/aws-saa-c03/lambda#lambda-snapstart) |
 | Amazon Elastic Container Service（ECS） | AWSでコンテナをオーケストレーション | [ECSの構成要素](/books/aws-saa-c03/ecs#ecsの構成要素) |
-| Amazon ECS Anywhere | 自社のサーバーをECSクラスターに登録してタスクを実行 | [ECS Anywhere](/books/aws-saa-c03/ecs#ecs-anywhereで自社のサーバーでタスクを動かす) |
-| AWS Fargate | ECS・EKSのコンテナをサーバー管理なしで実行 | [タスクを動かす場所を選ぶ](/books/aws-saa-c03/ecs#タスクを動かす場所を選ぶ) |
-| Amazon Elastic Kubernetes Service（EKS） | マネージドKubernetesクラスターを提供 | [EKSはKubernetesのコントロールプレーンを管理する](/books/aws-saa-c03/eks#eksはkubernetesのコントロールプレーンを管理する) |
-| Amazon EKS Anywhere | 自社の環境にKubernetesクラスターを作成・運用 | [EKS Anywhere](/books/aws-saa-c03/eks#eks-anywhereで自社の環境にクラスターを作る) |
+| Amazon ECS Anywhere | 自社のサーバーをECSクラスターに登録してタスクを実行 | [ECS Anywhere](/books/aws-saa-c03/ecs#ecs-anywhere) |
+| AWS Fargate | ECS・EKSのコンテナをサーバー管理なしで実行 | [Fargate・EC2・ECSマネージドインスタンス](/books/aws-saa-c03/ecs#fargateec2ecsマネージドインスタンス) |
+| Amazon Elastic Kubernetes Service（EKS） | マネージドKubernetesクラスターを提供 | [Amazon EKS](/books/aws-saa-c03/eks#amazon-eks) |
+| Amazon EKS Anywhere | 自社の環境にKubernetesクラスターを作成・運用 | [EKS Anywhere](/books/aws-saa-c03/eks#eks-anywhere) |
 | Amazon Elastic Container Registry（ECR） | コンテナイメージを保管・配布 | [リポジトリとイメージURI](/books/aws-saa-c03/ecr#リポジトリとイメージuri) |
 | AWS Elastic Beanstalk | アプリケーションの実行環境を構築・運用 | [Elastic Beanstalkが作って管理するもの](/books/aws-saa-c03/elastic-beanstalk#elastic-beanstalkが作って管理するもの) |
-| AWS Batch | バッチジョブのキューイングと実行基盤を管理 | [ジョブはキューに入り、コンピューティング環境で動く](/books/aws-saa-c03/aws-batch#ジョブはキューに入りコンピューティング環境で動く) |
-| AWS Outposts | 自社施設に設置したラックでAWSのサービスを実行 | [AWS Outpostsで自社施設にAWSのインフラを置く](/books/aws-saa-c03/compute-selection#aws-outpostsで自社施設にawsのインフラを置く) |
+| AWS Batch | バッチジョブのキューイングと実行基盤を管理 | [AWS Batchの構成要素](/books/aws-saa-c03/aws-batch#aws-batchの構成要素) |
+| AWS ParallelCluster / AWS PCS | HPCのクラスターを構築・管理 | [AWS ParallelCluster](/books/aws-saa-c03/aws-batch#aws-parallelcluster) |
+| AWS Outposts | 自社施設に設置したラックでAWSのサービスを実行 | [AWS Outposts](/books/aws-saa-c03/compute-selection#aws-outposts) |
 
 ---
 
@@ -94,25 +100,27 @@ chapterLabel: '付録'
 
 | AWSサービス・機能 | 主な役割 | 解説見出し |
 |---|---|---|
-| Amazon Simple Storage Service（S3） | 高耐久なオブジェクトストレージ | [Amazon S3とは](/books/aws-saa-c03/storage-selection#amazon-s3とは) |
+| Amazon Simple Storage Service（S3） | 高耐久なオブジェクトストレージ | [Amazon S3](/books/aws-saa-c03/storage-selection#amazon-s3) |
+| S3の署名付きURL | 認証情報を持たない相手に、期限付きで操作を許可 | [S3の署名付きURL](/books/aws-saa-c03/storage-selection#s3の署名付きurl) |
 | SSE-S3 / SSE-KMS / SSE-C | S3に保存するオブジェクトの暗号化方式 | [S3のサーバー側暗号化](/books/aws-saa-c03/data-security#s3のサーバー側暗号化) |
-| S3 Storage Lens | S3の使用量とアクティビティを組織やアカウント全体で分析 | [S3 Storage Lens](/books/aws-saa-c03/storage-selection#s3-storage-lensで使用状況を分析する) |
+| S3 Storage Lens | S3の使用量とアクティビティを組織やアカウント全体で分析 | [S3 Storage Lens](/books/aws-saa-c03/storage-selection#s3-storage-lens) |
 | S3 Replication | オブジェクトを別のバケットへ自動で複製 | [S3 Replication](/books/aws-saa-c03/storage-selection#s3-replication) |
 | S3マルチリージョンアクセスポイント | 複数リージョンのバケットを1つのグローバルエンドポイントから利用 | [S3マルチリージョンアクセスポイント](/books/aws-saa-c03/storage-selection#s3マルチリージョンアクセスポイント) |
 | Glacierの取り出しオプション | 迅速・標準・大容量から、復元の時間と料金を選ぶ | [Glacierの取り出しオプション](/books/aws-saa-c03/storage-selection#glacierの取り出しオプション) |
 | S3 Object Lock | オブジェクトの削除・上書きを一定期間防止 | [S3 Object Lock](/books/aws-saa-c03/storage-selection#s3-object-lock) |
+| S3のMFA Delete | バージョンの完全な削除にMFAのコードを必須にする | [S3のMFA Delete](/books/aws-saa-c03/storage-selection#s3のmfa-delete) |
 | S3 Transfer Acceleration | 離れた場所とバケットの間の転送を高速化 | [S3 Transfer Acceleration](/books/aws-saa-c03/storage-selection#s3-transfer-acceleration) |
-| Amazon Elastic Block Store（EBS） | EC2で使う永続ブロックストレージ | [EBSはAZの中でEC2にアタッチするディスク](/books/aws-saa-c03/ebs-volumes#ebsはazの中でec2にアタッチするディスク) |
+| Amazon Elastic Block Store（EBS） | EC2で使う永続ブロックストレージ | [Amazon EBS](/books/aws-saa-c03/ebs-volumes#amazon-ebs) |
 | Amazon Elastic File System（EFS） | 複数のLinux環境で共有できるファイルストレージ | [Amazon EFS](/books/aws-saa-c03/efs-and-fsx#amazon-efs) |
 | Amazon FSx | Windows、Lustre、ONTAP、OpenZFS向けファイルストレージ | [Amazon FSx](/books/aws-saa-c03/efs-and-fsx#amazon-fsx) |
-| AWS Storage Gateway | オンプレミスからAWSストレージを利用 | [ゲートウェイは3種類](/books/aws-saa-c03/storage-gateway#ゲートウェイは3種類) |
+| AWS Storage Gateway | オンプレミスからAWSストレージを利用 | [ゲートウェイの種類](/books/aws-saa-c03/storage-gateway#ゲートウェイの種類) |
 | AWS DataSync | オンプレミス・AWS・他クラウド間でデータをオンライン転送 | [AWS DataSync](/books/aws-saa-c03/migration-and-transfer#aws-datasync) |
 | AWS Snow Family | ネットワーク転送が難しい大容量データを物理デバイスで移動（新規の利用者には提供終了） | [Snow Family](/books/aws-saa-c03/migration-and-transfer#snow-family) |
 | AWS Transform MGN | サーバーをブロック単位で継続複製し、EC2へ移行 | [AWS Transform MGN](/books/aws-saa-c03/migration-and-transfer#aws-transform-mgn) |
-| AWS Backup | 複数サービスのバックアップ計画と保持を一元管理 | [AWS Backupで複数サービスを一元管理する](/books/aws-saa-c03/data-security#aws-backupで複数サービスを一元管理する) |
+| AWS Backup | 複数サービスのバックアップ計画と保持を一元管理 | [AWS Backup](/books/aws-saa-c03/data-security#aws-backup) |
 | AWS Backup Vault Lock | バックアップの削除と保持期間の変更を防止 | [コンプライアンスモードとガバナンスモード](/books/aws-saa-c03/data-security#コンプライアンスモードとガバナンスモード) |
 | ポイントインタイムリカバリ（PITR） | RDS、Aurora、DynamoDBのデータを、指定した日時の状態で復元 | [ポイントインタイムリカバリ](/books/aws-saa-c03/disaster-recovery#ポイントインタイムリカバリ) |
-| AWS Elastic Disaster Recovery | サーバーを継続複製し、AWS上で復旧 | [AWS Elastic Disaster Recoveryでサーバーを復旧する](/books/aws-saa-c03/disaster-recovery#aws-elastic-disaster-recoveryでサーバーを復旧する) |
+| AWS Elastic Disaster Recovery | サーバーを継続複製し、AWS上で復旧 | [AWS Elastic Disaster Recovery](/books/aws-saa-c03/disaster-recovery#aws-elastic-disaster-recovery) |
 
 ---
 
@@ -123,15 +131,15 @@ chapterLabel: '付録'
 | Amazon Relational Database Service（RDS） | リレーショナルデータベースをマネージドで運用 | [Amazon RDS](/books/aws-saa-c03/database-selection#amazon-rds) |
 | Amazon Aurora | AWS向けに設計されたMySQL・PostgreSQL互換DB | [Amazon Aurora](/books/aws-saa-c03/database-selection#amazon-aurora) |
 | Aurora Serverless | 負荷に応じてAuroraの容量を自動で増減 | [Aurora Serverless](/books/aws-saa-c03/database-selection#aurora-serverless) |
-| Amazon RDS Proxy | DB接続をプールして接続急増を吸収 | [RDS Proxyで接続急増を吸収する](/books/aws-saa-c03/scalability-and-ha#rds-proxyで接続急増を吸収する) |
+| Amazon RDS Proxy | DB接続をプールして接続急増を吸収 | [RDS Proxy](/books/aws-saa-c03/scalability-and-ha#rds-proxy) |
 | Amazon DynamoDB | サーバーレスなキーバリュー・ドキュメントDB | [DynamoDB](/books/aws-saa-c03/database-selection#dynamodb) |
-| DynamoDB Streams | 項目の追加・更新・削除を24時間記録し、Lambdaなどで処理 | [DynamoDB Streams](/books/aws-saa-c03/database-selection#dynamodb-streamsで項目の変更を記録する) |
-| DynamoDB Accelerator（DAX） | DynamoDB専用のインメモリキャッシュ | [DAXで読み取りを高速化する](/books/aws-saa-c03/database-selection#daxで読み取りを高速化する) |
+| DynamoDB Streams | 項目の追加・更新・削除を24時間記録し、Lambdaなどで処理 | [DynamoDB Streams](/books/aws-saa-c03/database-selection#dynamodb-streams) |
+| DynamoDB Accelerator（DAX） | DynamoDB専用のインメモリキャッシュ | [DAX](/books/aws-saa-c03/database-selection#dax) |
 | Amazon ElastiCache | Valkey・Redis OSS・Memcachedのマネージドキャッシュ | [Amazon ElastiCache](/books/aws-saa-c03/database-selection#amazon-elasticache) |
 | Amazon DocumentDB | MongoDB互換APIを持つドキュメントDB | [Amazon DocumentDB](/books/aws-saa-c03/database-selection#amazon-documentdb) |
 | Amazon Neptune | グラフデータベース | [Amazon Neptune](/books/aws-saa-c03/database-selection#amazon-neptune) |
 | Amazon Redshift | データウェアハウス | [Amazon Redshift](/books/aws-saa-c03/database-selection#amazon-redshift) |
-| RedshiftのゼロETL統合 | AuroraやDynamoDBなどのデータをRedshiftへ自動で複製 | [ゼロETL統合](/books/aws-saa-c03/database-selection#etlを作らずに取り込むゼロetl統合) |
+| RedshiftのゼロETL統合 | AuroraやDynamoDBなどのデータをRedshiftへ自動で複製 | [ゼロETL統合](/books/aws-saa-c03/database-selection#ゼロetl統合) |
 | AWS Database Migration Service（DMS） | データベースの全ロードと継続レプリケーション | [AWS DMS](/books/aws-saa-c03/migration-and-transfer#aws-dms) |
 
 ---
@@ -140,13 +148,14 @@ chapterLabel: '付録'
 
 | AWSサービス・機能 | 主な役割 | 解説見出し |
 |---|---|---|
-| Amazon API Gateway | REST・HTTP・WebSocket APIの入口を管理 | [Amazon API GatewayでAPIの入口を分離する](/books/aws-saa-c03/decoupled-architecture#amazon-api-gatewayでapiの入口を分離する) |
+| Amazon API Gateway | REST・HTTP・WebSocket APIの入口を管理 | [Amazon API Gateway](/books/aws-saa-c03/decoupled-architecture#amazon-api-gateway) |
 | Lambdaオーソライザー | API Gatewayの呼び出しを許可するかをLambda関数で判定 | [Lambdaオーソライザー](/books/aws-saa-c03/decoupled-architecture#lambdaオーソライザー) |
-| Amazon Simple Queue Service（SQS） | メッセージをキューにためて非同期処理 | [SQSの標準キューとFIFOキュー](/books/aws-saa-c03/decoupled-architecture#sqsの標準キューとfifoキュー) |
+| Amazon Simple Queue Service（SQS） | メッセージをキューにためて非同期処理 | [Amazon SQS](/books/aws-saa-c03/decoupled-architecture#amazon-sqs) |
+| SQSのロングポーリング | メッセージが届くまで待って受信し、空の応答を減らす | [SQSのロングポーリング](/books/aws-saa-c03/decoupled-architecture#sqsのロングポーリング) |
 | Amazon Simple Notification Service（SNS） | 1つのメッセージを複数の購読先へ配信 | [Amazon SNS](/books/aws-saa-c03/decoupled-architecture#amazon-sns) |
 | Amazon EventBridge | イベント内容に応じて送信先を振り分け | [Amazon EventBridge](/books/aws-saa-c03/monitoring-and-cloudwatch#amazon-eventbridge) |
 | EventBridge Scheduler | 1回限り・定期・cronのスケジュールでターゲットを実行 | [EventBridge Scheduler](/books/aws-saa-c03/monitoring-and-cloudwatch#eventbridge-scheduler) |
-| AWS Step Functions | 処理の順序、分岐、再試行、状態遷移を管理 | [Step Functionsで処理手順を見える化する](/books/aws-saa-c03/decoupled-architecture#step-functionsで処理手順を見える化する) |
+| AWS Step Functions | 処理の順序、分岐、再試行、状態遷移を管理 | [AWS Step Functions](/books/aws-saa-c03/decoupled-architecture#aws-step-functions) |
 
 ---
 
@@ -155,14 +164,15 @@ chapterLabel: '付録'
 | AWSサービス・機能 | 主な役割 | 解説見出し |
 |---|---|---|
 | Amazon Kinesis Data Streams | ストリームデータを保持し、複数コンシューマーで処理 | [Kinesis Data Streams](/books/aws-saa-c03/data-ingestion-and-analytics#kinesis-data-streams) |
+| Kinesisのシャード | ストリームを分割した、処理能力の単位 | [Kinesisのシャード](/books/aws-saa-c03/data-ingestion-and-analytics#kinesisのシャード) |
 | Amazon Data Firehose | ストリームデータをS3やOpenSearchなどへ配信 | [Amazon Data Firehose](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-data-firehose) |
 | Amazon Managed Streaming for Apache Kafka（MSK） | Apache Kafkaをマネージドで運用 | [Amazon MSK](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-msk) |
-| AWS Glue | データカタログ、クローラー、ETLを提供 | [GlueでカタログとETLを管理する](/books/aws-saa-c03/data-ingestion-and-analytics#glueでカタログとetlを管理する) |
-| AWS Lake Formation | S3データレイクの構築と権限管理を支援 | [Lake Formationでデータレイクを保護する](/books/aws-saa-c03/data-ingestion-and-analytics#lake-formationでデータレイクを保護する) |
-| Amazon Athena | S3上のデータをSQLで直接分析 | [AthenaはS3スキャン量がコストに直結する](/books/aws-saa-c03/data-ingestion-and-analytics#athenaはs3スキャン量がコストに直結する) |
-| Amazon EMR | Spark・Hadoopなどの分散処理基盤を提供 | [Amazon EMRで分散処理する](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-emrで分散処理する) |
+| AWS Glue | データカタログ、クローラー、ETLを提供 | [AWS Glue](/books/aws-saa-c03/data-ingestion-and-analytics#aws-glue) |
+| AWS Lake Formation | S3データレイクの構築と権限管理を支援 | [AWS Lake Formation](/books/aws-saa-c03/data-ingestion-and-analytics#aws-lake-formation) |
+| Amazon Athena | S3上のデータをSQLで直接分析 | [Amazon Athena](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-athena) |
+| Amazon EMR | Spark・Hadoopなどの分散処理基盤を提供 | [Amazon EMR](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-emr) |
 | EMRのインスタンスフリート | 複数のインスタンスタイプとAZを候補にしてクラスターを起動 | [EMRのインスタンスフリート](/books/aws-saa-c03/data-ingestion-and-analytics#emrのインスタンスフリート) |
-| Amazon QuickSight | データをダッシュボードで可視化 | [QuickSightで可視化する](/books/aws-saa-c03/data-ingestion-and-analytics#quicksightで可視化する) |
+| Amazon QuickSight | データをダッシュボードで可視化 | [Amazon QuickSight](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-quicksight) |
 | Amazon OpenSearch Service | 検索、ログ分析、可視化を提供 | [Amazon OpenSearch Service](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-opensearch-service) |
 | AWS Transfer Family | SFTP・FTPS・FTP・AS2でAWSストレージへファイル転送 | [AWS Transfer Family](/books/aws-saa-c03/migration-and-transfer#aws-transfer-family) |
 
@@ -190,19 +200,20 @@ IaC（Infrastructure as Code）は、AWS構成をコードで定義し、同じ�
 | AWSサービス・機能 | 主な役割 | 解説見出し |
 |---|---|---|
 | Amazon CloudWatch | メトリクス、アラーム、ログ、ダッシュボードを管理 | [CloudWatchの全体像](/books/aws-saa-c03/monitoring-and-cloudwatch#cloudwatchの全体像) |
-| CloudWatch Container Insights | ECSやEKSのコンテナのメトリクスとログを収集 | [Container Insights](/books/aws-saa-c03/monitoring-and-cloudwatch#container-insightsでコンテナを監視する) |
+| CloudWatch Container Insights | ECSやEKSのコンテナのメトリクスとログを収集 | [Container Insights](/books/aws-saa-c03/monitoring-and-cloudwatch#container-insights) |
 | CloudWatch Logs Insights | CloudWatch Logsをクエリで横断分析 | [CloudWatch Logs Insights](/books/aws-saa-c03/monitoring-and-cloudwatch#cloudwatch-logs-insights) |
-| AWS CloudTrail | AWS API操作を記録 | [AWS CloudTrailでAPI操作を記録する](/books/aws-saa-c03/monitoring-and-cloudwatch#aws-cloudtrailでapi操作を記録する) |
-| AWS Config | AWSリソースの設定履歴と準拠状態を記録・評価 | [AWS Configで設定の履歴と準拠を確認する](/books/aws-saa-c03/monitoring-and-cloudwatch#aws-configで設定の履歴と準拠を確認する) |
-| AWS X-Ray | 分散トレースでサービス間の遅延やエラーを分析 | [AWS X-Rayで分散トレーシングする](/books/aws-saa-c03/monitoring-and-cloudwatch#aws-x-rayで分散トレーシングする) |
+| AWS CloudTrail | AWS API操作を記録 | [AWS CloudTrail](/books/aws-saa-c03/monitoring-and-cloudwatch#aws-cloudtrail) |
+| AWS Config | AWSリソースの設定履歴と準拠状態を記録・評価 | [AWS Config](/books/aws-saa-c03/monitoring-and-cloudwatch#aws-config) |
+| AWS X-Ray | 分散トレースでサービス間の遅延やエラーを分析 | [AWS X-Ray](/books/aws-saa-c03/monitoring-and-cloudwatch#aws-x-ray) |
 | AWS Cost Explorer | AWS費用と使用量を分析 | [AWS Cost Explorer](/books/aws-saa-c03/cost-explorer-and-budgets#aws-cost-explorer) |
 | AWS Budgets | 予算、使用量、RI・Savings Plansの利用状況を通知 | [AWS Budgets](/books/aws-saa-c03/cost-explorer-and-budgets#aws-budgets) |
-| AWS Compute Optimizer | メトリクスからリソースの適正化候補を提示 | [AWS Compute Optimizerでサイズを見直す](/books/aws-saa-c03/cost-explorer-and-budgets#aws-compute-optimizerでサイズを見直す) |
-| Service Quotas | AWSサービスのクォータを確認・引き上げ申請 | [待機系のサービスクォータも事前に確認する](/books/aws-saa-c03/disaster-recovery#待機系のサービスクォータも事前に確認する) |
-| AWS CloudFormation | テンプレートからAWSリソースをスタックとして管理 | [CloudFormationとは](/books/aws-saa-c03/infrastructure-as-code-and-operations#cloudformationとは) |
-| AWS Cloud Development Kit（CDK） | プログラミング言語からCloudFormationテンプレートを生成 | [AWS CDKとの違い](/books/aws-saa-c03/infrastructure-as-code-and-operations#aws-cdkとの違い) |
-| CloudFormation StackSets | 複数アカウント・複数リージョンへスタックを展開 | [StackSetsで複数アカウント・複数リージョンに展開する](/books/aws-saa-c03/infrastructure-as-code-and-operations#stacksetsで複数アカウント複数リージョンに展開する) |
-| AWS Systems Manager Automation | 運用作業やAWS Configの修復をランブックで実行 | [Systems Manager Automationで運用作業を自動化する](/books/aws-saa-c03/infrastructure-as-code-and-operations#systems-manager-automationで運用作業を自動化する) |
+| AWS Compute Optimizer | メトリクスからリソースの適正化候補を提示 | [AWS Compute Optimizer](/books/aws-saa-c03/cost-explorer-and-budgets#aws-compute-optimizer) |
+| Service Quotas | AWSサービスのクォータを確認・引き上げ申請 | [待機系のサービスクォータ](/books/aws-saa-c03/disaster-recovery#待機系のサービスクォータ) |
+| AWS CloudFormation | テンプレートからAWSリソースをスタックとして管理 | [AWS CloudFormation](/books/aws-saa-c03/infrastructure-as-code-and-operations#aws-cloudformation) |
+| AWS Cloud Development Kit（CDK） | プログラミング言語からCloudFormationテンプレートを生成 | [AWS CDK](/books/aws-saa-c03/infrastructure-as-code-and-operations#aws-cdk) |
+| CloudFormation StackSets | 複数アカウント・複数リージョンへスタックを展開 | [StackSets](/books/aws-saa-c03/infrastructure-as-code-and-operations#stacksets) |
+| AWS Service Catalog | 承認済みの構成を利用者がセルフサービスで起動 | [AWS Service Catalog](/books/aws-saa-c03/infrastructure-as-code-and-operations#aws-service-catalog) |
+| AWS Systems Manager Automation | 運用作業やAWS Configの修復をランブックで実行 | [Systems Manager Automation](/books/aws-saa-c03/infrastructure-as-code-and-operations#systems-manager-automation) |
 | AWS CodeBuild（試験範囲外） | `buildspec.yml` のコマンドでビルド・テストを実行 | [CodeBuildとは](/books/github-actions/aws-codebuild#codebuildとは) |
 | AWS CodeConnections（試験範囲外） | CodeBuildなどのAWSサービスとGitHubなどの外部リポジトリを連携 | [CodeConnectionsでGitHubとつなぐ](/books/github-actions/aws-codebuild#codeconnectionsでgithubとつなぐ) |
 | AWS CodePipeline / AWS CodeDeploy（試験範囲外） | ビルド・デプロイの手順をつなぐ / EC2・ECS・Lambdaへデプロイ | [CodePipeline・CodeDeployとの役割分担](/books/github-actions/aws-codebuild#codepipelinecodedeployとの役割分担) |
@@ -217,7 +228,7 @@ CloudWatchは状態を監視し、CloudTrailは操作を記録し、AWS Config�
 
 | 迷いやすい組み合わせ | 判断の軸 | 解説見出し |
 |---|---|---|
-| ECR / ECS / Fargate | イメージ保管 / コンテナ管理 / サーバー管理なしの実行 | [タスクを動かす場所を選ぶ](/books/aws-saa-c03/ecs#タスクを動かす場所を選ぶ) |
+| ECR / ECS / Fargate | イメージ保管 / コンテナ管理 / サーバー管理なしの実行 | [Fargate・EC2・ECSマネージドインスタンス](/books/aws-saa-c03/ecs#fargateec2ecsマネージドインスタンス) |
 | CloudWatch / CloudTrail / AWS Config / X-Ray | 監視 / API操作 / 設定履歴 / 分散トレース | [監視設計の全体像](/books/aws-saa-c03/monitoring-and-cloudwatch#監視設計の全体像) |
 | SQS / SNS / EventBridge / Step Functions | 蓄積 / 配信 / 振り分け / ワークフロー | [SQS、SNS、EventBridge、Step Functionsの使い分け](/books/aws-saa-c03/decoupled-architecture#sqssnseventbridgestep-functionsの使い分け) |
 | CloudFront / Global Accelerator | CDN / ネットワーク高速化 | [CloudFrontとGlobal Acceleratorを使い分ける](/books/aws-saa-c03/network-performance#cloudfrontとglobal-acceleratorを使い分ける) |

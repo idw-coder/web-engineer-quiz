@@ -44,7 +44,7 @@ ECRのイメージとロードバランサー（ALB）も含めると、次の�
 
 ---
 
-## タスクを動かす場所を選ぶ
+## Fargate・EC2・ECSマネージドインスタンス
 
 <SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
 ECSとFargateは、どちらを使えばいいですか？
@@ -68,7 +68,7 @@ AWS上でタスクを動かすインフラは、主に次の3つから選びま�
 
 ---
 
-## ECS Anywhereで自社のサーバーでタスクを動かす
+## ECS Anywhere
 
 **Amazon ECS Anywhere**は、オンプレミスのサーバーや仮想マシンを**外部インスタンス**としてECSクラスターに登録し、AWS上のECSからタスクを動かす機能です。
 
@@ -85,11 +85,11 @@ AWS上でタスクを動かすインフラは、主に次の3つから選びま�
 
 ELBには対応していません。外部からリクエストを受けるアプリケーションより、データを処理するタスクや、外向きの通信をするタスクに向きます。
 
-[AWS Outposts](/books/aws-saa-c03/compute-selection#aws-outpostsで自社施設にawsのインフラを置く)はAWSが所有・管理する機器を設置しますが、ECS Anywhereは手持ちのサーバーを使います。制限の一覧はAWS公式の[Amazon ECS Anywhere](https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/ecs-anywhere.html)で確認できます。
+[AWS Outposts](/books/aws-saa-c03/compute-selection#aws-outposts)はAWSが所有・管理する機器を設置しますが、ECS Anywhereは手持ちのサーバーを使います。制限の一覧はAWS公式の[Amazon ECS Anywhere](https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/ecs-anywhere.html)で確認できます。
 
 ---
 
-## タスク定義はリビジョンで更新する
+## タスク定義のリビジョン
 
 タスク定義を変更するときは、既存のものを書き換えるのではなく、新しい**リビジョン**を登録します。リビジョンは現在のタスク定義をコピーし、変更した値だけを置き換えたものです。
 
@@ -112,7 +112,7 @@ my-app:3  ← イメージを v1.2.4 に変えた
 
 ---
 
-## サービスがタスクの数を保つ
+## ECSのサービス
 
 サービスは、指定した数（`desiredCount`）のタスクを動かし続けます。タスクが失敗・停止したり、コンテナのヘルスチェックやロードバランサーのターゲットグループのヘルスチェックで異常と判定されたりすると、新しいタスクを起動して置き換えます。
 
@@ -140,7 +140,7 @@ my-app:3  ← イメージを v1.2.4 に変えた
 
 ---
 
-## Fargateのタスクはawsvpcネットワークで動く
+## Fargateのネットワーク
 
 Fargateのタスクは、ネットワークモードが常に `awsvpc` です。タスクごとにENIが1つ付き、プライベートIPアドレスを持ちます。
 
@@ -161,13 +161,13 @@ Fargateのタスクは、ネットワークモードが常に `awsvpc` です。
 
 ---
 
-## ログはawslogsでCloudWatch Logsへ送る
+## ECSのログ
 
 コンテナの標準出力と標準エラー出力は、タスク定義の `logConfiguration` で `awslogs` ログドライバーを指定すると、CloudWatch Logsに送られます。Fargateでは、送信にタスク実行ロールの権限を使います。
 
 CloudWatch Logs以外のAWSサービスやパートナーのツールへ送りたい場合は、**FireLens**を使います。FireLensはFluent BitやFluentdのコンテナをタスクに加えてログを転送する機能で、送信先のサービスへの権限はタスクロールに付けます。
 
-ログの検索や保持期間は[監視と運用](/books/aws-saa-c03/monitoring-and-cloudwatch)、タスク単位のメトリクスは[Container Insights](/books/aws-saa-c03/monitoring-and-cloudwatch#container-insightsでコンテナを監視する)で扱います。
+ログの検索や保持期間は[監視と運用](/books/aws-saa-c03/monitoring-and-cloudwatch)、タスク単位のメトリクスは[Container Insights](/books/aws-saa-c03/monitoring-and-cloudwatch#container-insights)で扱います。
 
 ---
 

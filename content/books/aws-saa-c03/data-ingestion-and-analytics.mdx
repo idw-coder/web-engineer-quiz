@@ -8,18 +8,18 @@ order: 23
 
 ---
 
-## データ取り込みサービス
+## この章で扱うサービス
 
 | サービス | 主な用途 |
 |---|---|
 | Kinesis Data Streams | ストリーミングデータを低レイテンシで処理 |
-| Kinesis Data Firehose | S3、Redshift、OpenSearchへ簡単に配信 |
-| AWS Glue | ETL、データカタログ |
+| Amazon Data Firehose | 届いたデータをS3、Redshift、OpenSearchなどへ配信 |
+| AWS Glue | データを分析しやすい形に変換 |
 | Amazon Athena | S3上のデータをSQLでクエリ |
 | Amazon OpenSearch Service | ログ分析、全文検索、リアルタイムダッシュボード |
 | Amazon EMR | Apache Sparkなどによる大規模分散処理 |
-| AWS Lake Formation | S3データレイクの権限・ガバナンス |
-| Amazon QuickSight | ダッシュボードとBIによる可視化 |
+| AWS Lake Formation | S3に集めた分析用データのアクセス権限を管理 |
+| Amazon QuickSight | 分析結果をグラフやダッシュボードで表示 |
 | AWS DataSync | オンプレミスや他ストレージからAWSへデータ転送 |
 | AWS Transfer Family | SFTP/FTPS/FTPでS3やEFSへ転送 |
 
@@ -29,7 +29,23 @@ order: 23
 
 **Amazon Kinesis Data Streams** は、ログやクリックなどのデータを継続して受け取り、アプリケーションで処理するためのサービスです。受け取ったデータ（レコード）を既定で24時間、最長365日保持するため、複数の読み取り側アプリケーション（コンシューマー）が同じデータを読んだり、後から読み直したりできます。
 
-ストリームは**シャード**の集まりです。レコードをどのシャードに入れるかは、レコードに付けるパーティションキーで決まります。同じパーティションキーのレコードは同じシャードに入り、シャードの中では順序が保たれます。
+### Kinesisのシャード
+
+**シャード**は、データの入れ物であるストリームを分割した1つ1つで、処理能力の単位です。1シャードで処理できる量は決まっていて、シャードを増やすと、ストリーム全体で処理できる量も増えます。
+
+| | 1シャードの上限 |
+|---|---|
+| 書き込み | 1秒あたり1 MB、1,000レコード |
+| 読み取り | 1秒あたり2 MB |
+
+たとえば、1秒あたり3 MBを書き込むなら、シャードは3つ以上必要です。
+
+各レコードには**パーティションキー**という文字列を付け、その値でどのシャードに入るかが決まります。
+
+- 同じキーのレコードは同じシャードに入り、シャードの中では順序が保たれる。利用者IDをキーにすると、利用者ごとの順序を保てる
+- 1つのキーに書き込みが集中すると、そのシャードだけが上限に達する。書き込みが分散するキーを選ぶ
+
+シャード数の決め方は、次の2つの**容量モード**から選びます。
 
 | 容量モード | 向く要件 |
 |---|---|
@@ -69,15 +85,7 @@ Amazon Data Firehose（旧 Kinesis Data Firehose）は、ストリーミング�
 
 FirehoseからS3へ配信する場合は、Firehoseが引き受けるIAMロールへ対象バケットの `s3:PutObject` など必要な操作を許可します。別アカウントのS3へ配信する場合は、バケットポリシー側でもFirehoseの配信ロールを許可します。S3のアクセス制御は[S3とストレージの大分類](/books/aws-saa-c03/storage-selection)で扱います。
 
-<Callout type="note">
-### Firehoseの特徴まとめ
-
-- フルマネージド — サーバー管理・スケーリング不要
-- ニアリアルタイム — サイズまたは時間のバッファリング後に配信
-- 変換可能 — Lambdaを使ったデータ変換をインラインで実行できる
-- 失敗データの保護 — 配信先と設定に応じてS3へバックアップできる
-
-</Callout>
+配信の前に、Lambdaでデータを変換できます。変換や配信に失敗したデータは、設定に応じてS3へ保存できます。
 
 ---
 
@@ -97,51 +105,46 @@ FirehoseからS3へ配信する場合は、Firehoseが引き受けるIAMロー�
 
 ---
 
-## S3を中心にした分析
+## Amazon Athena
 
-典型構成:
+**Amazon Athena**は、S3に保存したデータを、SQLで直接分析するサービスです。データベースへ取り込む必要がなく、サーバーも用意しません。
 
-```text
-アプリログ / IoT / 業務データ
-  -> Kinesis Firehose / DataSync
-  -> S3
-  -> Glue Data Catalog
-  -> Athena / Redshift Spectrum
-```
+料金は、クエリが読み取ったデータの量で決まります。読み取る量や時間は、S3への保存のしかたで減らせます。
 
-実務では、S3のプレフィックス設計、ファイル形式、パーティション、ライフサイクルも性能とコストに影響します。
-
-Athenaは、標準SQLを使ってS3上のデータを分析するサーバーレスクエリサービスです。役割はAWS公式の[Amazon Athenaとは](https://docs.aws.amazon.com/ja_jp/athena/latest/ug/what-is.html)で確認できます。
-
-<Callout type="note">
-### AthenaはS3スキャン量がコストに直結する
-
-**Amazon Athena** は、S3に保存したデータをSQLで直接分析するサービスです。サーバーレスなので、クエリを動かすサーバーを用意しません。
-
-AthenaのSQLクエリは、スキャンしたデータ量に基づく料金体系です。Parquetなどの列指向フォーマット、圧縮、パーティション分割で読み取るデータを減らせます。最新条件はAWS公式の[Amazon Athenaの料金](https://aws.amazon.com/jp/athena/pricing/)で確認します。
-
-</Callout>
-
-### GlueでカタログとETLを管理する
-
-**AWS Glue** は、分析に使うデータの検出、変換、統合を行うサーバーレスのサービスです。
-
-**ETL**（Extract、Transform、Load）は、データを抽出し、分析しやすい形へ変換して、保存先へロードする処理です。AWS Glue Data Catalogは、S3などに保存したデータのデータベース、テーブル、列、パーティションをメタデータとして管理します。Glueクローラーはデータストアを読み取り、スキーマを推測してカタログへ登録できます。
-
-Glue ETLジョブでは、CSVやJSONなどの行指向データを、Parquetのような列指向形式へ変換できます。列指向形式は分析で必要な列だけを読みやすく、圧縮と組み合わせてAthenaのスキャン量を減らせます。
-
-| 最適化 | 効果 |
+| 保存のしかた | 効果 |
 |---|---|
-| Parquet・ORC | 必要な列を選んで読み取りやすくする |
-| 圧縮 | S3の保存量と読み取りデータ量を減らす |
-| パーティション | 日付、リージョン、テナントなどで読み取り範囲を絞る |
-| 適切なファイルサイズ | 大量の小ファイルによる一覧取得と計画処理の負荷を避ける |
+| ParquetやORCなどの列指向形式にする | データが列ごとにまとまるので、クエリに必要な列だけを読める |
+| 圧縮する | 保存する量と読み取る量が減る |
+| 日付などの値ごとに保存先を分ける（パーティション） | 必要な日付の範囲だけを読める |
+| 小さなファイルをまとめる | ファイルを1つずつ開く時間が減り、クエリが速くなる |
 
-GlueのカタログとETL機能はAWS公式の[AWS Glueとは](https://docs.aws.amazon.com/ja_jp/glue/latest/dg/what-is-glue.html)、Athena向けのファイル形式、圧縮、パーティションは[データ最適化によるAthena性能チューニング](https://docs.aws.amazon.com/ja_jp/athena/latest/ug/performance-tuning-data-optimization-techniques.html)で確認できます。
+Athenaは分析用のサービスです。アプリケーションのトランザクション処理や、キーを指定した低レイテンシーの検索には、RDSやDynamoDBなどを使います。
 
-### Lake Formationでデータレイクを保護する
+詳細はAWS公式の[Amazon Athenaとは](https://docs.aws.amazon.com/ja_jp/athena/latest/ug/what-is.html)、[料金](https://aws.amazon.com/jp/athena/pricing/)、[データの最適化](https://docs.aws.amazon.com/ja_jp/athena/latest/ug/performance-tuning-data-optimization-techniques.html)で確認できます。
 
-AWS Lake Formationは、S3上のデータレイクとGlue Data Catalogを使い、データへのアクセス許可を一元管理するサービスです。データベース、テーブル、列などの単位で権限を付与し、IAMだけで個別のS3パスを管理する負荷を減らします。
+---
+
+## AWS Glue
+
+**AWS Glue**は、S3やデータベースにあるデータを取り出し、分析しやすい形に変換して保存するサービスです。データの抽出（Extract）、変換（Transform）、書き込み（Load）という一連の処理を、**ETL**と呼びます。サーバーは用意しません。
+
+| 機能 | 役割 |
+|---|---|
+| ETLジョブ | データを変換する。たとえば、CSVをParquetに変換してS3に保存する |
+| Data Catalog | データの保存場所と、テーブル名、列名、データ型、パーティションを記録する |
+| クローラー | データを読み取って列名やデータ型を推測し、Data Catalogに登録する |
+
+Athenaは、Data Catalogに登録された情報を使って、S3のファイルを表として読みます。たとえばS3にCSVのログがあるときは、クローラーでData Catalogに登録し、ETLジョブでParquetに変換してから、AthenaのSQLで分析します。
+
+詳細はAWS公式の[AWS Glueとは](https://docs.aws.amazon.com/ja_jp/glue/latest/dg/what-is-glue.html)で確認できます。
+
+---
+
+## AWS Lake Formation
+
+**AWS Lake Formation**は、データレイクのデータに誰がアクセスできるかを、まとめて管理するサービスです。**データレイク**は、ログや業務データなどを、さまざまな形式のまま集めておく保存場所で、AWSではS3に作ります。
+
+Lake Formationでは、Glue Data Catalogに登録したデータベース、テーブル、列の単位で権限を付けます。S3のパスごとにIAMポリシーを書くより、管理の手間を減らせます。
 
 <Figure
   src="/images/aws-saa-c03-data-lake.drawio.svg"
@@ -152,13 +155,13 @@ AWS Lake Formationは、S3上のデータレイクとGlue Data Catalogを使い�
   maxHeight="none"
 />
 
-Lake FormationだけでS3の保護が完了するとは限りません。登録するS3ロケーション、IAMロール、データカタログ権限、暗号化、監査を合わせて設計します。役割はAWS公式の[AWS Lake Formationとは](https://docs.aws.amazon.com/ja_jp/lake-formation/latest/dg/what-is-lake-formation.html)で確認できます。
+Lake Formationで許可しても、IAMの権限やS3ロケーションの登録がないと、データを読めません。データをKMSキーで暗号化している場合は、KMSキーの権限も必要です。役割はAWS公式の[AWS Lake Formationとは](https://docs.aws.amazon.com/ja_jp/lake-formation/latest/dg/what-is-lake-formation.html)で確認できます。
 
-S3データレイクの設計は[S3とストレージの大分類](/books/aws-saa-c03/storage-selection)、FSx for Lustreは[EFSとFSx](/books/aws-saa-c03/efs-and-fsx)で扱います。
+---
 
-### Amazon EMRで分散処理する
+## Amazon EMR
 
-Amazon EMRは、Apache Spark、Apache Hadoopなどの分散データ処理フレームワークをAWS上で実行するサービスです。大規模なETL、機械学習の前処理、ログ処理など、複数ノードで並列処理する要件に使います。
+**Amazon EMR**は、大量のデータを複数のサーバーに分けて並列に処理するサービスです。処理には、Apache SparkやApache Hadoopなどのオープンソースのソフトウェアを使います。大規模なデータの変換、機械学習の前処理、ログの集計などに使います。
 
 Apache Hadoopは、大量のデータを複数のサーバーに分けて保存し、並列に処理するオープンソースのフレームワークです。主に次の3つで構成されます。
 
@@ -213,15 +216,19 @@ EMRクラスターのノードは、すべて同じアベイラビリティー�
 | 容量不足で起動できない可能性を減らしたい | インスタンスフリート |
 | コアノードでオンデマンドインスタンスとスポットインスタンスを組み合わせたい | インスタンスフリート |
 
-### QuickSightで可視化する
+---
 
-Amazon QuickSightは、データソースへ接続して分析とダッシュボードを作成し、利用者へ共有するビジネスインテリジェンスサービスです。Athena、Redshift、RDSなどの分析結果をグラフや表で提供する最終層として使います。
+## Amazon QuickSight
 
-データ取り込みやETLをQuickSightに担当させるのではなく、分析可能なデータセットを用意してから可視化します。機能はAWS公式の[Amazon QuickSightとは](https://docs.aws.amazon.com/ja_jp/quicksight/latest/user/welcome.html)で確認できます。
+**Amazon QuickSight**は、Athena、Redshift、RDSなどのデータをグラフや表のダッシュボードにして、利用者へ共有するサービスです。今の公式ドキュメントと試験ガイドには、Amazon Quickの名称で載っています。
+
+データの変換は、GlueなどでQuickSightに渡す前に済ませておきます。機能はAWS公式の[Amazon QuickSightとは](https://docs.aws.amazon.com/ja_jp/quicksight/latest/user/welcome.html)で確認できます。
 
 AthenaとRedshiftの選択は[データベース選択](/books/aws-saa-c03/database-selection)で詳しく扱います。
 
-### DataSyncとTransfer Familyでファイルを取り込む
+---
+
+## DataSyncとTransfer Family
 
 オンプレミスや他のクラウドにあるファイルを分析基盤のS3へ取り込むときは、AWS DataSyncで定期的に転送します。取引先がSFTPなどで送ってくるファイルは、AWS Transfer Familyで受け取ってS3に保存します。
 
@@ -250,10 +257,12 @@ ECSで動かしているサービスのログは、CloudWatch Logsに送るの�
 ECS Task (awslogs driver)
   -> CloudWatch Logs
   -> サブスクリプションフィルター
-  -> Kinesis Data Firehose
+  -> Amazon Data Firehose
   -> OpenSearch Service
   -> OpenSearch Dashboards で検索・可視化
 ```
+
+**サブスクリプションフィルター**は、CloudWatch Logsに届いたログのうち、条件に合うものを別のサービスへ送る設定です。
 
 <Callout type="note">
 ### CloudWatch Logsとの使い分け
@@ -262,15 +271,11 @@ CloudWatch Logsではログ保存、Logs Insightsによるクエリ、メトリ�
 
 </Callout>
 
-### OpenSearchの設計ポイント
+### OpenSearchの可用性とデータの保持
 
-| 項目 | 設計判断 |
-|---|---|
-| ドメインのAZ配置 | Multi-AZで高可用性を確保 |
-| データノード | インスタンスタイプとストレージをログ量に合わせる |
-| アクセス制御 | VPC内に配置 + きめ細かなアクセスポリシー |
-| Firehose連携 | Firehoseからの直接配信で運用をシンプルに |
-| インデックス管理 | ISM（Index State Management）で古いインデックスを自動削除 |
+**ドメイン**は、OpenSearchのクラスターです。本番では、ノードを複数のAZに置きます。インターネットへ公開しない場合はVPC内に置き、セキュリティグループとアクセスポリシーで接続元を絞ります。
+
+**インデックス**は、検索するデータを入れる単位です。古いインデックスは、ISM（Index State Management）のポリシーで自動的に削除できます。インデックスを作り直せるように、元のログはS3などにも保存しておきます。
 
 ### 参考リンク
 
@@ -295,15 +300,7 @@ ECサイトのクリックと注文イベントを継続収集し、リアルタ
   maxHeight="none"
 />
 
-設計では次を確認します。
-
-1. イベントのパーティションキーが一部へ集中しないようにする
-2. コンシューマーの失敗時に再処理できる位置と保持期間を決める
-3. Firehoseのバッファリング、変換失敗、配信失敗の保存先を決める
-4. Raw Zoneは元データを保持し、Curated ZoneへParquetとパーティションを適用する
-5. Lake Formationでテーブル・列への権限を分ける
-6. Athenaのスキャン量、Glueジョブ、Kinesis処理遅延、OpenSearch容量を監視する
-7. QuickSightでは利用者ごとの共有範囲と更新頻度を決める
+同じイベントを、すぐに検知する経路と、S3にためて日次で分析する経路の2つに分けます。
 
 ---
 
@@ -322,30 +319,6 @@ ECサイトのクリックと注文イベントを継続収集し、リアルタ
 | 分析結果を業務利用者へグラフで共有したい | QuickSight | BIダッシュボードを作成・共有できる |
 | オンプレミスの大量ファイルをS3・EFS・FSxへ転送したい | DataSync | オンライン転送と検証を管理できる |
 | 取引先のSFTPクライアントを維持してS3へ受信したい | Transfer Family | マネージドSFTPエンドポイントを提供できる |
-
----
-
-## よくあるハマりどころ
-
-### Kinesis Data StreamsとFirehoseを同じ用途で選ぶ
-
-独自コンシューマーでレコードを処理・再処理するならKinesis Data Streams、対応する配信先へバッファリングして届けるならFirehoseを検討します。
-
-### 小さなJSONファイルを大量に作る
-
-小さなファイルが増えると、Athenaや分散処理でファイル一覧取得と計画処理の負荷が増えます。Glueなどで適切なサイズのParquetへまとめ、パーティションと圧縮を設計します。
-
-### Lake FormationだけでS3アクセスがすべて決まると思う
-
-Lake Formationの許可に加えて、IAM、S3ロケーション登録、暗号化キー、サービスロールを確認します。拒否時はどの許可レイヤーで止まったかを分けて調べます。
-
-### AthenaをトランザクションAPIのデータベースに使う
-
-AthenaはS3上のデータを対話的に分析するサービスです。低レイテンシーなキー検索やトランザクションは、RDS、Aurora、DynamoDBなど要件に合うデータベースを選びます。
-
-### OpenSearchを唯一の保存先にする
-
-再取り込みできるよう、元ログやイベントをS3などへ保持します。OpenSearchのインデックスは検索用途として、保持と復旧方法を別に設計します。
 
 ---
 

@@ -56,7 +56,7 @@ AWSのすべてのサービスをVPCの中に作るわけではありません�
 
 <Marker>Internet Gatewayへの直接のルートがないPrivate Subnetでは、EC2からS3やDynamoDBを使うために、[NAT Gateway](#nat-gateway)か[VPC Endpoint](#vpc-endpoint)への経路が必要です。</Marker>同じVPCのRDSへは、どちらも使わずに接続できます。どちらの場合も、EC2側のSecurity Groupで、接続先への通信を許可しておきます。
 
-Lambda関数は、Lambdaが管理するVPCの中で動きます。自分のVPCにあるRDSなどへ接続するときは、[関数を自分のVPCに接続](/books/aws-saa-c03/lambda#vpcに接続したときの通信経路)します。
+Lambda関数は、Lambdaが管理するVPCの中で動きます。自分のVPCにあるRDSなどへ接続するときは、[関数を自分のVPCに接続](/books/aws-saa-c03/lambda#lambdaのvpc接続)します。
 
 接続のしかたは、AWS公式の[VPC内のDBインスタンスの使用](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/USER_VPC.WorkingWithRDSInstanceinaVPC.html)と[ゲートウェイエンドポイント](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/gateway-endpoints.html)で確認できます。
 
@@ -68,7 +68,7 @@ Lambda関数は、Lambdaが管理するVPCの中で動きます。自分のVPC�
 
 | サブネット | 特徴 | 置くもの |
 |---|---|---|
-| Public Subnet | Internet Gatewayへの直接のルートを持つ | ALB、ゾーンNAT Gateway、踏み台（Bastion）を置く場合はそのサーバー |
+| Public Subnet | Internet Gatewayへの直接のルートを持つ | ALB（ロードバランサー）、[ゾーンNAT Gateway](#nat-gateway)、踏み台（Bastion）を置く場合はそのサーバー |
 | Private Subnet | Internet Gatewayへの直接のルートを持たない | EC2、ECS Task、RDS、ElastiCache |
 | Isolated Subnet | VPC外へのルートを持たない | 外部通信が不要なデータストアや内部処理 |
 
@@ -99,6 +99,8 @@ Private SubnetのEC2からインターネットへ出る通信は、[NAT Gateway
 />
 
 Public SubnetのEC2がInternet Gateway経由でIPv4の通信をするには、このルートに加えて、パブリックIPv4アドレスかElastic IPも必要です。
+
+[VPC Block Public Access](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/security-vpc-bpa.html)を有効にすると、除外したVPCやサブネットを除いて、Internet Gateway経由の通信が遮断されます。双方向を遮断するか、インバウンドだけを遮断するかを選べます。
 
 AWS公式の[サブネットの設定](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/configure-subnets.html)と[ルートテーブル](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/VPC_Route_Tables.html)で、サブネット種別と経路の決まり方を確認できます。
 
@@ -254,9 +256,29 @@ AWSはNAT Gatewayを勧めています（[NAT GatewayとNATインスタンスの
 | Gateway Endpoint | <Marker>Amazon S3、DynamoDB</Marker> | ルートテーブルへ経路を追加する。PrivateLinkは使わない |
 | Interface Endpoint | 対応するAWSサービス、SaaS、自社のエンドポイントサービス | サブネットにプライベートIPを持つENIを作る。[AWS PrivateLink](#aws-privatelink)を使う。ENIに付けたSecurity Groupで、EC2などからの通信を許可する |
 
-S3とDynamoDBには、Interface Endpointでも接続できます。オンプレミスや、別リージョンのピアリング先VPCからはGateway Endpointを使えないため、Interface Endpointを使います（[Amazon S3のゲートウェイエンドポイント](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/vpc-endpoints-s3.html)）。
+エンドポイントの種類は、AWS公式の[AWS PrivateLinkの概念](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/concepts.html)で確認できます。
 
-エンドポイントポリシーで、そのエンドポイントを経由して実行できる操作やアクセス先を絞れるサービスもあります。エンドポイントの種類とポリシーは、AWS公式の[AWS PrivateLinkの概念](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/concepts.html)で確認できます。
+### S3のGateway EndpointとInterface Endpoint
+
+S3には、Gateway EndpointとInterface Endpointのどちらでも接続できます。同じVPCで両方を使うこともできます。
+
+| | Gateway Endpoint | Interface Endpoint |
+|---|---|---|
+| 接続のしかた | ルートテーブルに経路を追加し、S3のパブリックIPアドレスへ送る | サブネットに作ったENIの、プライベートIPアドレスへ送る |
+| Security Group | エンドポイントには付けない | ENIに付ける |
+| オンプレミスからの接続 | できない | できる |
+| 別リージョンのVPCからの接続 | できない | できる（VPCピアリングかTransit Gatewayを使う） |
+| エンドポイントの料金 | なし | あり |
+
+<Marker>同じリージョンのVPCからS3へ接続するだけなら、無料のGateway Endpointを選びます。オンプレミスからVPN・Direct Connect経由でS3へプライベートに接続するなら、Interface Endpointを選びます。</Marker>
+
+DynamoDBにも、同じように両方の種類があります。S3での違いはAWS公式の[AWS PrivateLink for Amazon S3](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/privatelink-interface-endpoints.html)で確認できます。
+
+### エンドポイントポリシー
+
+**エンドポイントポリシー**は、そのエンドポイントを通して実行できる操作と、アクセスできるリソースを絞るポリシーです。何も指定しなければ、すべて許可されます。
+
+エンドポイントポリシーで許可しても、IAMポリシーやバケットポリシーの許可は別に必要です（[エンドポイントポリシー](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/vpc-endpoints-access.html)）。
 
 ### VPC Endpointの料金
 
@@ -370,7 +392,7 @@ PrivateLinkの利用者は、インターネットゲートウェイ、NATデバ
   maxHeight="none"
 />
 
-### カスタマーゲートウェイでオンプレミス側の機器を登録する
+### カスタマーゲートウェイ
 
 **カスタマーゲートウェイ**は、オンプレミス側のVPN機器やソフトウェアの情報をAWSに登録するために作るリソースです。機器やソフトウェアそのものは、**カスタマーゲートウェイデバイス**と呼びます。
 
@@ -475,20 +497,6 @@ Direct Connectを主経路、Site-to-Site VPNをバックアップにする場�
 
 ---
 
-## 公開Webと社内管理経路を分離する構成例
-
-インターネット向けWebアプリケーションと、オンプレミスからの管理アクセスを同じVPCに構築する例です。
-
-1. 複数のAvailability ZoneにPublic Subnet、Private Subnet、DB用のIsolated Subnetを作る
-2. Public SubnetのALBだけをInternet Gateway経由で公開する
-3. Application Security GroupはALB Security Groupからのアプリケーションポートだけを許可する
-4. Database Security GroupはApplication Security GroupからのDBポートだけを許可する
-5. アプリケーションからS3とSecrets Managerへの通信はVPC Endpointへ分離する
-6. 外部APIへの通信だけをNAT Gatewayへ送る
-7. オンプレミスからの管理経路はSite-to-Site VPNまたはDirect ConnectとTransit Gatewayへ集約する
-
----
-
 ## 試験問題での判断パターン
 
 | 問題文の要件 | 選ぶ候補 | 注意点 |
@@ -505,30 +513,6 @@ Direct Connectを主経路、Site-to-Site VPNをバックアップにする場�
 | オンプレミスとVPCをIPsecで暗号化したい | Site-to-Site VPN | インターネット経由の暗号化トンネル |
 | 自宅や外出先のPCからVPCへ接続したい | Client VPN | 拠点どうしの接続はSite-to-Site VPN |
 | オンプレミスからインターネットを経由しない専用経路が必要 | Direct Connect | デフォルトでは暗号化されない |
-
----
-
-## よくあるハマりどころ
-
-### Public Subnetという名前だけで公開されると思う
-
-インターネットと通信するには、Internet Gatewayへのルート、リソースのパブリックIPアドレス、Security GroupとNACLの許可がすべて必要です。さらに、[VPC Block Public Access](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/security-vpc-bpa.html)が有効なら、除外したVPCやサブネットを除いて、Internet Gateway経由の通信が遮断されます。モードによって、双方向を遮断するか、インバウンドだけを遮断するかが変わります。
-
-### NAT GatewayをPrivate Subnetへ置く
-
-ゾーンNAT GatewayはPublic Subnetへ置き、そのサブネットからInternet Gatewayへの経路を持たせます。リージョナルNAT GatewayはPublic Subnetに置きません。どちらの場合も、Private SubnetのデフォルトルートはNAT Gatewayへ向けます。
-
-### NACLでインバウンドだけを許可する
-
-NACLはステートレスなので、応答に必要なアウトバウンドルールも必要です。Security Groupのステートフルな動作と混同しないようにします。
-
-### VPCピアリングを中継に使う
-
-VPCピアリングは推移しません。接続数が増える場合やオンプレミス接続を集約する場合は、Transit Gatewayを検討します。
-
-### Direct Connectなら暗号化済みだと思う
-
-Direct Connectはデフォルトで転送中のトラフィックを暗号化しません。機密性の要件があればMACsecやVPNとの組み合わせを検討します。
 
 ---
 

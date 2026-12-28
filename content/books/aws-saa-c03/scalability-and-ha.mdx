@@ -17,9 +17,9 @@ ELB、Auto Scaling、Multi-AZ、Route 53は、それぞれ異なる層の負荷�
 
 ---
 
-## 単一障害点を避ける
+## 単一障害点
 
-基本構成:
+**単一障害点**は、そこが止まるとシステム全体が止まる箇所です。次のように、各部分を複数のAZに分けて置き、単一障害点をなくします。
 
 <Figure
   src="/images/aws-saa-c03-ha-basic.drawio.svg"
@@ -45,25 +45,45 @@ EC2が複数台あっても、すべて同じAZにあればAZ障害が単一障�
 
 **Elastic Load Balancing**（ELB）は、受け取った通信を複数のEC2インスタンスやコンテナなどへ自動で分散するサービスです。登録したターゲットの状態を監視し、正常なターゲットにだけ送ります。
 
-ロードバランサーはリスナーで受信プロトコルとポートを待ち受け、ルールに従ってターゲットグループへ転送します。ターゲットグループにはEC2インスタンス、IPアドレス、Lambda関数など、ロードバランサーの種類が対応するターゲットを登録します。
+ロードバランサーは、**リスナー**で指定したプロトコルとポートで通信を受け取り、ルールに従って**ターゲットグループ**（振り分け先のまとまり）へ送ります。ターゲットグループにはEC2インスタンス、IPアドレス、Lambda関数など、ロードバランサーの種類が対応するターゲットを登録します。
 
 ### ALB・NLB・GWLBの使い分け
 
 | 種類 | 主な用途 |
 |---|---|
-| ALB | HTTP/HTTPS、パスベースルーティング、Webアプリ |
-| NLB | TCP/UDP、高スループット、固定IPが必要な場合 |
-| GWLB | セキュリティアプライアンスの挿入 |
+| ALB（Application Load Balancer） | HTTP/HTTPS、パスやホスト名での振り分け、Webアプリ |
+| NLB（Network Load Balancer） | TCP/UDP、高スループット、固定IPが必要な場合 |
+| GWLB（Gateway Load Balancer） | ファイアウォールなどの仮想アプライアンスに通信を通す |
 
 WebアプリケーションでHTTPヘッダー、ホスト名、パスなどに基づいて振り分けるならALBを選びます。TCP・UDP・TLSの接続を低いレイヤーで分散し、ゾーンごとの固定IPが必要ならNLBを検討します。
 
-### ヘルスチェックで異常なターゲットを外す
+### ALBのリスナールール
 
-ALBはターゲットグループごとにパス、ポート、成功コード、間隔、タイムアウト、正常・異常判定のしきい値を設定し、正常なターゲットへリクエストを送ります。`/health` が単にプロセスの起動だけでなく、アプリケーションがリクエストを処理できる状態を確認するように設計します。
+ALBは、リスナールールの条件に合うリクエストを、指定したターゲットグループへ送ります。1台のALBで複数のアプリケーションを公開できます。
+
+| 条件 | 振り分けの例 |
+|---|---|
+| パス（パスベースルーティング） | `/api/*` はAPI用、`/images/*` は画像用のターゲットグループへ送る |
+| ホスト名（ホストベースルーティング） | `api.example.com` と `www.example.com` を別のターゲットグループへ送る |
+| HTTPヘッダー、HTTPメソッド、クエリ文字列、送信元IP | 特定の `User-Agent`、`POST`、`?version=v1`、社内のIPアドレス範囲のリクエストだけを、別のターゲットグループへ送る |
+
+使える条件はAWS公式の[リスナールールの条件タイプ](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/application/rule-condition-types.html)で確認できます。
+
+### Gateway Load Balancer
+
+**Gateway Load Balancer**（GWLB）は、ファイアウォールや侵入検知・防御システムなどの仮想アプライアンスへ通信を振り分けるロードバランサーです。ネットワーク層（レイヤー3）で動き、すべてのポートのIPパケットを受け取ります。
+
+アプリケーション側のVPCには**Gateway Load Balancerエンドポイント**を作り、ルートテーブルで通信をそこへ向けます。通信は別のVPCにあるGWLBとアプライアンスで検査され、同じエンドポイントを通って戻ります。
+
+<Marker>「サードパーティのファイアウォール製品で、VPCを出入りする通信を検査したい」という要件なら、GWLBを選びます。</Marker>GWLBとアプライアンスの間では、GENEVEプロトコル（ポート6081）を使います（[Gateway Load Balancerとは](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/gateway/introduction.html)）。
+
+### ELBのヘルスチェック
+
+**ヘルスチェック**は、ターゲットが正常に応答するかを定期的に調べる機能です。異常と判定したターゲットには、通信を送りません。ALBはターゲットグループごとにパス、ポート、成功コード、間隔、タイムアウト、正常・異常判定のしきい値を設定し、正常なターゲットへリクエストを送ります。`/health` が単にプロセスの起動だけでなく、アプリケーションがリクエストを処理できる状態を確認するように設計します。
 
 Elastic Load Balancingの分散動作はAWS公式の[Elastic Load Balancingの仕組み](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html)、ALBの判定項目は[ターゲットグループのヘルスチェック](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/application/target-group-health-checks.html)で確認できます。
 
-### スティッキーセッションで同じターゲットへ送る
+### スティッキーセッション
 
 ALBは通常、リクエストごとに独立してターゲットを選びます。**スティッキーセッション**（セッションアフィニティ）を有効にすると、同じ利用者のリクエストを、一定の期間は同じターゲットへ送ります。ログイン状態などをサーバーのメモリに持つアプリケーションで使います。設定はターゲットグループごとに行います。
 
@@ -85,7 +105,7 @@ ALBで使うには、利用者のブラウザなどがCookieに対応してい�
 
 Auto Scalingは、負荷に応じてEC2インスタンス数を増減します。
 
-EC2 Auto Scalingでは、起動テンプレートにAMI、インスタンスタイプ、Security Group、IAM Instance Profile、User Dataなどを定義します。Auto Scaling Groupでは、最小・希望・最大キャパシティと、インスタンスを起動する複数AZのサブネットを指定します。
+EC2 Auto Scalingでは、**起動テンプレート**に、起動するEC2の設定を書きます。AMI（OSを含むイメージ）、インスタンスタイプ、Security Group、IAMロールを渡すインスタンスプロファイル、起動時に実行するスクリプト（ユーザーデータ）などです。**Auto Scaling Group**では、最小・希望・最大キャパシティと、インスタンスを起動する複数AZのサブネットを指定します。
 
 <Figure
   src="/images/aws-saa-c03-auto-scaling-group.drawio.svg"
@@ -107,7 +127,9 @@ Auto Scaling Groupはインスタンスの状態を監視し、異常と判断�
 
 SQSキューの長さを使う場合は、AWS公式の[SQSキューに基づくスケーリング](https://docs.aws.amazon.com/ja_jp/autoscaling/ec2/userguide/as-using-sqs-queue.html)を参考に、ワーカー1台あたりが許容できるバックログ量へ正規化したカスタムメトリクスを検討します。SQSがアクセスの山を吸収する構成は[疎結合アーキテクチャ](/books/aws-saa-c03/decoupled-architecture)で扱います。
 
-### スケーリングポリシーを選ぶ
+### スケーリングポリシー
+
+**スケーリングポリシー**は、EC2の台数をいつ、どれだけ増減するかを決める設定です。
 
 | ポリシー | 動作 | 向く要件 |
 |---|---|---|
@@ -130,13 +152,13 @@ SQSキューの長さを使う場合は、AWS公式の[SQSキューに基づく�
 
 ## RDS Multi-AZとリードレプリカ
 
+**RDS Multi-AZ**は、別のAZにスタンバイを置き、障害時に自動で切り替える機能です。**リードレプリカ**（Read Replica）は、読み取り専用の複製を作り、読み取りの負荷を分ける機能です。
+
 | 機能 | 目的 |
 |---|---|
 | RDS Multi-AZ | 可用性向上、自動フェイルオーバー |
 | RDS Read Replica | 読み取りスケール、分析用途 |
 | Aurora Replica | 読み取りスケールと高速フェイルオーバー |
-
-試験では、Multi-AZとRead Replicaの目的を混同しないことが重要です。可用性ならMulti-AZ、読み取り性能ならRead Replicaです。
 
 単一スタンバイを持つRDS Multi-AZ DBインスタンス配置では、プライマリのデータを別AZのスタンバイへ同期的に複製します。スタンバイはフェイルオーバー用であり、読み取りトラフィックの分散には使いません。読み取り負荷を分散したい場合はRead Replicaを追加します。
 
@@ -153,9 +175,9 @@ Aurora Replicaは読み取り処理を分散でき、Writer障害時にはフェ
 
 RDS Multi-AZ DBインスタンスの同期スタンバイはAWS公式の[RDS Multi-AZ DBインスタンス](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html)、Aurora Replicaの読み取り分散とフェイルオーバーは[Auroraのレプリケーション](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html)で確認できます。
 
-### RDS Proxyで接続急増を吸収する
+### RDS Proxy
 
-Lambdaやコンテナが短時間に増えると、各実行環境がDB接続を作り、RDSの接続上限やCPU・メモリを圧迫する場合があります。**Amazon RDS Proxy**は、アプリケーションとRDS・Auroraの間でデータベース接続をプールして共有します。
+**Amazon RDS Proxy**は、アプリケーションとRDS・Auroraの間でデータベース接続をプールして共有するサービスです。Lambdaやコンテナが短時間に増えて、RDSの接続上限やCPU・メモリを圧迫するときに使います。
 
 <Figure
   src="/images/aws-saa-c03-rds-proxy.drawio.svg"
@@ -187,16 +209,7 @@ Read Replicaは読み取り処理を増やし、RDS Proxyは接続を効率化�
   maxHeight="none"
 />
 
-設計では次を確認します。
-
-1. ALBとAuto Scaling Groupで2つ以上のAZを有効にする
-2. 起動テンプレートから同じ構成のEC2を再作成できるようにする
-3. ALBヘルスチェックをAuto Scaling Groupの置換判断へ連携する
-4. 通常の変動にはターゲット追跡、開始時刻が決まったイベントにはスケジュールまたは予測スケーリングを使う
-5. スケールイン時に処理中リクエストを完了できる猶予を取る
-6. RDS Multi-AZでDBインスタンス障害とAZ障害に備える
-7. 接続数が急増するならRDS Proxyで接続をプールする
-8. CloudWatchで正常なターゲット数、レイテンシー、エラー、CPU、DB接続数を監視する
+EC2の台数が増えるとデータベースへの接続も増えるため、RDS Proxyで接続を共有します。
 
 ---
 
@@ -216,30 +229,6 @@ Read Replicaは読み取り処理を増やし、RDS Proxyは接続を効率化�
 | RDSの読み取り負荷を分散したい | Read Replica | 読み取り専用の複製へ問い合わせを分散できる |
 | Lambda急増時のDB接続数を抑えたい | RDS Proxy | 接続をプールして共有できる |
 | 異常なリージョンのエンドポイントからDNSを切り替えたい | [Route 53フェイルオーバールーティング](/books/aws-saa-c03/route-53#ヘルスチェックとdnsフェイルオーバー) | ヘルスチェック結果で応答先を切り替えられる |
-
----
-
-## よくあるハマりどころ
-
-### Auto Scaling Groupを1つのAZだけに置く
-
-インスタンス障害には対応できても、AZ全体の障害には耐えられません。複数AZのサブネットを指定し、ALBも同じAZを有効にします。
-
-### CPU使用率だけでスケーリングする
-
-ワークロードによっては、CPUよりALBのターゲットあたりリクエスト数、SQSバックログ、レイテンシーなどが処理能力を正確に表します。1台増えたときに負荷がどう分散するかを確認して指標を選びます。
-
-### 新しいインスタンスが起動した瞬間に負荷を流す
-
-アプリケーションの起動やキャッシュの準備が終わる前にヘルスチェックへ合格させると、エラーが増えます。ウォームアップとヘルスチェックの猶予期間を実測値に合わせます。
-
-### Multi-AZを読み取りスケールに使おうとする
-
-単一スタンバイ型のRDS Multi-AZ DBインスタンスでは、スタンバイは読み取りに使いません。可用性はMulti-AZ、読み取りスケールはRead Replicaと目的を分けます。
-
-### RDS Proxyで遅いSQLも速くなると思う
-
-RDS Proxyが改善する中心は接続の再利用とフェイルオーバー時の接続管理です。SQL、インデックス、DBインスタンスの処理能力は別に改善します。
 
 ---
 

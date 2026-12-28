@@ -38,14 +38,14 @@ order: 25
 
 多くのAWSサービスはデフォルト暗号化に対応していますが、実務では「どのKMSキーで暗号化するか」「誰が復号できるか」まで設計します。
 
-### 保存時暗号化をサービスごとに選ぶ
+### サービスごとの保存時暗号化
 
 | サービス | 保存時暗号化の判断 |
 |---|---|
 | Amazon S3 | 新規オブジェクトはサーバー側暗号化が適用される。鍵の利用監査やアクセス制御が必要ならSSE-KMSを検討する |
 | Amazon EBS | アカウントとリージョン単位でEBS暗号化をデフォルトにできる |
 | Amazon RDS | DB作成時に暗号化を有効化し、ストレージ、ログ、自動バックアップ、スナップショット、リードレプリカを保護する |
-| Amazon DynamoDB | 保管時暗号化が常に有効。AWS所有キー、AWSマネージドキー、カスタマーマネージドキーから要件に合う鍵を選ぶ |
+| Amazon DynamoDB | 保管時暗号化が常に有効。鍵は[AWS所有キー、AWSマネージドキー、カスタマーマネージドキー](#aws-kms)から選ぶ |
 
 暗号化の挙動と選択肢は、AWS公式の[S3のデフォルト暗号化](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/default-bucket-encryption.html)、[EBS暗号化をデフォルトにする](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/encryption-by-default.html)、[RDSリソースの暗号化](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/Overview.Encryption.html)、[DynamoDBの保管時の暗号化](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/EncryptionAtRest.html)で確認できます。
 
@@ -58,7 +58,7 @@ order: 25
 
 ---
 
-## KMSの判断軸
+## AWS KMS
 
 **AWS KMS**（Key Management Service）は、暗号鍵を管理するマネージドサービスです。
 
@@ -68,9 +68,17 @@ order: 25
 | 鍵の利用権限をIAMやKey Policyで制御したい | KMS |
 | 自分専用のHSMクラスターで鍵を管理したい | CloudHSM |
 
-KMSでは、IAMポリシーだけでなくKey Policyも重要です。特にクロスアカウントで暗号化データを扱う場合、データ本体への権限とKMSキーへの権限の両方が必要になります。
+KMSキーは、誰が管理するかで3種類に分かれます。
 
-### CloudHSMは専用のHSMで鍵を管理する
+| 種類 | 管理する人 | 選ぶ場面 |
+|---|---|---|
+| カスタマーマネージドキー | 利用者が作り、使える人やローテーションを決める | 鍵の権限を制御したい、別のアカウントと共有したい |
+| AWSマネージドキー | AWSのサービスが、利用者のアカウントに作って管理する | 利用者のアカウントで鍵の使用を確認したいが、管理はしたくない |
+| AWS所有キー | AWSのサービスが、AWS側のアカウントで管理する | 鍵の管理も確認も必要ない |
+
+別のアカウントが暗号化したデータを読むには、データ本体への権限と、KMSキーへの権限の両方が必要です。種類の詳細はAWS公式の[AWS KMSのキー](https://docs.aws.amazon.com/ja_jp/kms/latest/developerguide/concepts.html)で確認できます。
+
+### AWS CloudHSM
 
 HSM（ハードウェアセキュリティモジュール）は、暗号鍵を保管し、暗号処理を行う専用の機器です。**AWS CloudHSM**では、ほかの利用者と共有しないHSMをクラスターとして用意し、自分のVPCから使います。EBSやRDSの暗号化に専用のHSMを使いたいときは、KMSの**カスタムキーストア**にCloudHSMクラスターを関連付けます。
 
@@ -100,7 +108,7 @@ HSMが1台だけでは、そのAZの障害時に鍵を使えません。本番�
 
 仕様はAWS公式の[AWS CloudHSMとは](https://docs.aws.amazon.com/ja_jp/cloudhsm/latest/userguide/introduction.html)、[CloudHSMのユーザー](https://docs.aws.amazon.com/ja_jp/cloudhsm/latest/userguide/hsm-users.html)、[KMSのキーストア](https://docs.aws.amazon.com/ja_jp/kms/latest/developerguide/key-store-overview.html)で確認できます。
 
-### KMSキーへのアクセスを制御する
+### KMSキーのアクセス制御
 
 KMSキーへ誰がアクセスできるかは、主にキーポリシー、IAMポリシー、KMS Grantの組み合わせで決まります。キーポリシーはKMSキーに付くリソースベースポリシーです。IAMポリシーによる許可を有効にする記述がキーポリシーにない場合、IAM側の許可だけではKMSキーを使えません。
 
@@ -131,9 +139,11 @@ S3オブジェクトへの `s3:GetObject` があっても、SSE-KMSで暗号化�
 
 </Callout>
 
-### KMSキーをローテーションする
+### KMSキーのローテーション
 
-カスタマーマネージドKMSキーでは、対応する対称暗号化キーの自動ローテーションを有効化できます。自動ローテーションではKMSキーのIDとARNが変わらず、過去のキーマテリアルも保持されるため、既存の暗号文を復号できます。
+**ローテーション**は、KMSキーの中身である暗号化用の鍵データ（キーマテリアル）を、新しいものに替えることです。
+
+カスタマーマネージドキーのうち、KMSがキーマテリアルを生成した対称暗号化キー（暗号化と復号に同じ鍵を使うキー）では、自動ローテーションを有効にできます。KMSキーのIDとARNは変わらず、過去のキーマテリアルも残るため、前に暗号化したデータも復号できます。
 
 非対称KMSキー、HMAC KMSキー、カスタムキーストア内のKMSキーなど、自動ローテーションに対応しないキーは、新しいKMSキーを作ってエイリアスやアプリケーションの参照先を切り替える手動ローテーションを検討します。ローテーション方式と対象はAWS公式の[KMSキーのローテーション](https://docs.aws.amazon.com/ja_jp/kms/latest/developerguide/rotate-keys.html)で確認します。
 
@@ -210,14 +220,14 @@ ACMの更新条件はAWS公式の[DNSで検証されたドメインの更新](ht
 | 要件 | 代表サービス・機能 |
 |---|---|
 | 複数サービスのバックアップを集中管理 | AWS Backup |
-| S3の誤削除対策 | Versioning、MFA Delete、Object Lock |
+| S3の誤削除対策 | Versioning、[MFA Delete](/books/aws-saa-c03/storage-selection#s3のmfa-delete)、Object Lock |
 | リージョンをまたいだS3複製 | S3 Cross-Region Replication |
 | RDSの復旧 | Automated Backup、Snapshot、Point-in-time recovery |
 | DynamoDBの復旧 | PITR、On-demand backup |
 
 実務では、バックアップを取るだけでなく、復旧手順と復旧時間を確認します。
 
-### AWS Backupで複数サービスを一元管理する
+### AWS Backup
 
 **AWS Backup** は、EBS、RDS、EFS、DynamoDBなど、複数のAWSサービスのバックアップを一元管理するサービスです。
 
@@ -241,7 +251,7 @@ AWS Backupの設定要素は、AWS公式の[バックアッププラン](https:/
 
 </Callout>
 
-### レプリケーションとバックアップを分けて考える
+### レプリケーションとバックアップの違い
 
 S3 Replicationは、オブジェクトを同一リージョンまたは別リージョンのバケットへ自動的に複製します。別リージョンへの配置、所有権の異なるアカウントへの複製、集約バケットへのコピーなどに使えます。
 

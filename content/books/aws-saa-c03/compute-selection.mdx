@@ -35,13 +35,13 @@ order: 8
 | Kubernetes APIとそのツールが必要 | Amazon EKS | [EKS](/books/aws-saa-c03/eks) |
 | コードをアップロードするだけでWebアプリケーションを公開したい | AWS Elastic Beanstalk | [Elastic Beanstalk](/books/aws-saa-c03/elastic-beanstalk) |
 | 大量のバッチジョブをキューに入れて実行したい | AWS Batch | [AWS Batch](/books/aws-saa-c03/aws-batch) |
-| 自社の施設でAWSと同じインフラを使いたい | AWS Outposts | [AWS Outposts](#aws-outpostsで自社施設にawsのインフラを置く) |
+| 自社の施設でAWSと同じインフラを使いたい | AWS Outposts | [AWS Outposts](#aws-outposts) |
 
 FargateはECSだけでなく、EKSやAWS Batchでもコンテナを動かす場所として使えます。ECSとFargateの関係は[ECSとFargate](/books/aws-saa-c03/ecs)で扱います。
 
 ---
 
-## AWS Outpostsで自社施設にAWSのインフラを置く
+## AWS Outposts
 
 **AWS Outposts** は、AWSが所有・管理するラックを自社のデータセンターなどに設置し、AWSのサービスをオンプレミスで動かすサービスです。リージョンと同じAPIやツールで、EC2、EBS、ECS、RDSなどを使えます。
 
@@ -57,9 +57,9 @@ VPCにOutpost用のサブネットを追加し、そこにEC2などを配置し�
 
 ---
 
-## このページで扱わない実行基盤と関連する設計
+## EMR・Auto Scaling・Wavelengthなどの参照先
 
-タスク3.2に含まれる内容でも、次のものは別の章や公式ドキュメントで確認します。
+コンピューティングに関わるサービスのうち、次のものは別の章や公式ドキュメントで説明しています。
 
 | 要件 | サービス・設計 | 参照先 |
 |---|---|---|
@@ -68,8 +68,8 @@ VPCにOutpost用のサブネットを追加し、そこにEC2などを配置し�
 | 処理をキューでつなぎ、部品ごとにスケールさせたい | SQS、SNS、EventBridge | [疎結合アーキテクチャ](/books/aws-saa-c03/decoupled-architecture) |
 | 料金を下げたい（Savings Plans、スポットインスタンス） | 購入方式 | [EC2の購入方式](/books/aws-saa-c03/ec2#購入方式の使い分け) |
 | 通信事業者のネットワークの端で、モバイル端末に低レイテンシーで処理を返したい | AWS Wavelength | 章末の参考リンク |
-| オンプレミスの自社サーバーで、ECSのタスクを動かしたい | Amazon ECS Anywhere | [ECS Anywhere](/books/aws-saa-c03/ecs#ecs-anywhereで自社のサーバーでタスクを動かす) |
-| オンプレミスの自社環境に、Kubernetesクラスターを作りたい | Amazon EKS Anywhere | [EKS Anywhere](/books/aws-saa-c03/eks#eks-anywhereで自社の環境にクラスターを作る) |
+| オンプレミスの自社サーバーで、ECSのタスクを動かしたい | Amazon ECS Anywhere | [ECS Anywhere](/books/aws-saa-c03/ecs#ecs-anywhere) |
+| オンプレミスの自社環境に、Kubernetesクラスターを作りたい | Amazon EKS Anywhere | [EKS Anywhere](/books/aws-saa-c03/eks#eks-anywhere) |
 
 ---
 

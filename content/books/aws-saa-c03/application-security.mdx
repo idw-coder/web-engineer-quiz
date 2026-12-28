@@ -4,7 +4,7 @@ description: 'AWS WAF、AWS Shield、AWS Firewall Manager、AWS Network Firewall
 order: 24
 ---
 
-Security GroupとNACLはIPアドレス・ポート・プロトコルで通信を許可・拒否し、HTTPリクエストの中身は検査しません。SQLインジェクションやXSSを含むリクエストの遮断にはAWS WAFを使います。
+[Security GroupとNACL](/books/aws-saa-c03/vpc-network-security#security-groupとnaclを使い分ける)は、IPアドレス、ポート、プロトコルで通信を許可・拒否し、HTTPリクエストの中身は検査しません。SQLインジェクション（入力欄から不正なSQLを実行させる攻撃）やXSS（ページに不正なスクリプトを埋め込む攻撃）を含むリクエストは、AWS WAFで遮断します。
 
 ---
 
@@ -41,7 +41,7 @@ Webアプリケーションの入口では、CloudFront、ALB、API Gatewayな�
 
 ---
 
-## AWS WAFを使う場面
+## AWS WAF
 
 AWS WAFは、CloudFront、Application Load Balancer、API Gateway、AppSync、Cognito user poolなどに関連付けて、HTTP/HTTPSリクエストを検査するWeb Application Firewallです。
 
@@ -64,9 +64,9 @@ WAFが候補になる要件:
 | IP set          | 許可・拒否したいIPアドレス範囲のリスト                            |
 
 <Callout type="note">
-### 最初はCountで様子を見る
+### WAFのCountアクション
 
-WAFのルールをいきなりBlockにすると、正常なユーザーまで止める可能性があります。実務ではまずCountでログを確認し、誤検知を調整してからBlockへ切り替える設計が安全です。
+**Count**は、ルールに一致したリクエストを止めずに数えるアクションです。WAFのルールをいきなりBlockにすると、正常なユーザーまで止める可能性があります。実務ではまずCountでログを確認し、誤検知を調整してからBlockへ切り替える設計が安全です。
 
 </Callout>
 
@@ -88,7 +88,7 @@ WAFは攻撃を減らす防御層ですが、入力検証、認可チェック�
 
 ---
 
-## AWS Shieldを使う場面
+## AWS Shield
 
 AWS ShieldはDDoS攻撃に対するマネージド保護サービスです。DDoSは、攻撃者が大量の通信や大量のリクエストを送り、正規ユーザーがサービスを使えない状態にする攻撃です。
 
@@ -136,7 +136,7 @@ CloudFrontを前段に置くと、エッジでトラフィックを受け、オ�
 
 ---
 
-## Cognitoを使う場面
+## Amazon Cognito
 
 Amazon Cognitoは、アプリケーションのエンドユーザー認証に使います。社員がAWSマネジメントコンソールへログインする仕組みではありません。従業員のAWSアクセス管理ならIAM Identity CenterやIAMを検討します。
 
@@ -200,15 +200,6 @@ DBパスワードやAPIキーをEC2の環境変数、AMI、コンテナイメー
 
 アプリ（LambdaやECSなど）はコードにパスワードを書かず、起動時にSecrets ManagerへAPIリクエストを送り、`{ "username": "admin", "password": "..." }` のようなJSON形式で認証情報を受け取ってDBに接続します。
 
-<Callout type="note">
-### 実務でもそのまま使うパターン
-
-本番環境のECSタスクやLambdaでは、環境変数にパスワードを直書きする代わりに、起動時にSecrets ManagerのAPIを呼んで認証情報を取得するコードを書くのが一般的です。
-AWS SDKを使えば数行で実装でき、取得した値をそのままDBクライアントの接続設定に渡します。
-GitHubにパスワードが混入するリスクがなくなり、ローテーションも自動化できるため、セキュリティ要件が厳しい現場ではほぼ必須の構成です。
-
-</Callout>
-
 RDS・Redshift・DocumentDBなどのマネージドDBとネイティブに連携し、**自動ローテーション**を設定できます。ローテーション時は、Lambda方式ならLambda関数が、RDSなどのDBサービスが管理する認証情報ならそのサービス自身がDBのパスワードを変更し、Secrets Managerの値も更新します。ただし、アプリが起動時に1回だけ取得した値や、ECSタスクの起動時に環境変数として渡した値は、ローテーション後も古いままです。接続に失敗したときや一定時間ごとにSecrets Managerから取り直す（ECSなら新しいタスクを起動する）ことで、最新の認証情報を使い続けられます。
 
 - 保存例：DBパスワード、APIキー、OAuthトークン、SSHキー
@@ -236,28 +227,17 @@ Standard Tierは追加コストなしで利用でき、高頻度な設定値の�
 | 設定値を暗号化して保存したい               | Parameter Store（SecureString） |
 
 <Callout type="warning">
-### 取得権限はIAMロールで絞る
+### シークレットの取得権限
 
 Secrets Managerに保存しても、アプリケーションに広すぎるIAM権限を与えると意味がありません。Lambda実行ロール、ECSタスクロール、EC2インスタンスプロファイルなどに、必要なシークレットだけ取得できる権限を付与します。
 
 </Callout>
 
-### ECSやLambdaでの典型パターン
-
-アプリ起動時にSecrets Managerからシークレットを取得し、DBへ接続するのが典型的な構成です。
-
-```text
-アプリケーション起動
-  -> IAMロールでSecrets Managerへアクセス
-  -> DB認証情報を取得
-  -> RDSへ接続
-```
-
-Private Subnet内のLambdaやECSタスクからSecrets Managerへ閉域アクセスしたい場合は、Interface VPC Endpointを検討します。これは[ネットワーク性能](/books/aws-saa-c03/network-performance)や[VPCネットワークセキュリティ](/books/aws-saa-c03/vpc-network-security)の章でも扱った考え方です。
+Private Subnet内のLambdaやECSタスクからSecrets Managerへ閉域アクセスしたい場合は、[Interface VPC Endpoint](/books/aws-saa-c03/vpc-network-security#vpc-endpoint)を使います。
 
 ---
 
-## ACMでTLS証明書を管理する
+## AWS Certificate Manager（ACM）
 
 AWS Certificate Manager（ACM）は、AWS上で利用するTLS証明書の発行、インポート、管理、更新を担います。HTTPS化の要件では、ALB、CloudFront、API Gatewayなどと組み合わせて出題されます。
 
@@ -277,7 +257,7 @@ CloudFrontに関連付けるACM証明書は、米国東部（バージニア北�
 
 ---
 
-## Amazon GuardDutyで脅威を検知する
+## Amazon GuardDuty
 
 Amazon GuardDutyは、AWS環境のログを継続して分析し、攻撃や不正利用の疑いがある動きを検知するサービスです。侵害された認証情報の利用、不審なAPI呼び出し、暗号資産のマイニング、マルウェアなどを検出します。
 
@@ -299,7 +279,7 @@ S3、EKS、RDS、Lambdaなどの脅威は、対象ごとの「保護プラン」
 
 ---
 
-## Amazon Macieで機密データを検出する
+## Amazon Macie
 
 Amazon Macieは、S3に保存されたオブジェクトを調べ、個人情報や認証情報などの機密データを見つけるサービスです。機械学習とパターンマッチングを使います。
 
@@ -317,7 +297,7 @@ Amazon Macieは、S3に保存されたオブジェクトを調べ、個人情報
 
 ---
 
-## Amazon Inspectorで脆弱性を検出する
+## Amazon Inspector
 
 Amazon Inspectorは、EC2、ECRのコンテナイメージ、Lambda関数を継続してスキャンし、ソフトウェアの脆弱性を見つけるサービスです。EC2では、意図しないネットワークの露出も調べます。
 
@@ -341,7 +321,7 @@ Amazon Inspectorは、EC2、ECRのコンテナイメージ、Lambda関数を継�
 
 ---
 
-## Security Hubで検出結果を集約する
+## AWS Security Hub
 
 Security Hubでは、GuardDuty、Macie、Inspectorなどの検出結果を、複数のアカウントとリージョンからまとめて確認できます。セキュリティ標準に照らした評価は、Security Hub CSPMが担当します。
 
@@ -356,6 +336,12 @@ AWSのセキュリティ標準の評価には、主にAWS Configのルールを�
 
 ---
 
+## Amazon Detective
+
+**Amazon Detective**は、GuardDutyなどの検出結果について、原因と影響範囲を調べるサービスです。AWSのログを自動で集め、関連する操作や通信をグラフで表示します（[Amazon Detectiveとは](https://docs.aws.amazon.com/ja_jp/detective/latest/userguide/what-is-detective.html)）。
+
+---
+
 ## 検知と調査のサービスを使い分ける
 
 | 確認したいこと | サービス |
@@ -363,12 +349,12 @@ AWSのセキュリティ標準の評価には、主にAWS Configのルールを�
 | 不審なAPI呼び出しや通信など、攻撃の疑いがないか | GuardDuty |
 | S3に機密データがないか | Macie |
 | EC2、コンテナイメージ、Lambda関数にソフトウェアの脆弱性がないか | Inspector |
-| 検出結果の原因や影響範囲を調べたい | Detective |
+| 検出結果の原因や影響範囲を調べたい | [Detective](#amazon-detective) |
 | 各サービスの検出結果をまとめて確認したい | Security Hub |
 
 ---
 
-## 典型構成で理解する
+## Webアプリでの各サービスの配置
 
 インターネット公開のWebアプリを例にすると、各サービスの担当は次のように分かれます。
 

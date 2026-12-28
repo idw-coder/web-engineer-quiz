@@ -103,7 +103,7 @@ AWS公式の[Multi-Site Active/Active](https://docs.aws.amazon.com/ja_jp/whitepa
 
 ---
 
-## 代表サービス
+## 災害対策で使うサービス
 
 | 要件 | サービス・機能 |
 |---|---|
@@ -112,9 +112,10 @@ AWS公式の[Multi-Site Active/Active](https://docs.aws.amazon.com/ja_jp/whitepa
 | S3のリージョン間複製 | S3 Cross-Region Replication |
 | RDSの復旧 | Snapshot、Automated Backup、Read Replica |
 | DNSフェイルオーバー | Route 53 Failover Routing |
-| グローバルな入口 | CloudFront、Global Accelerator |
+| 正常なリージョンのエンドポイントへ通信を送る | [Global Accelerator](/books/aws-saa-c03/network-performance#aws-global-accelerator) |
+| 失敗したリクエストを予備のオリジンへ送る | [CloudFront](/books/aws-saa-c03/network-performance#amazon-cloudfront)のオリジンフェイルオーバー |
 
-### バックアップと継続レプリケーションを使い分ける
+### AWS BackupとS3 Cross-Region Replication
 
 AWS Backupは、対応するAWSサービスのバックアップスケジュール、保持、バックアップボールト、別リージョンや別アカウントへのコピーを一元管理します。S3 Cross-Region Replicationは、S3オブジェクトを別リージョンのバケットへ継続的に複製します。
 
@@ -138,28 +139,30 @@ Aurora MySQLには、新しいクラスターを作らず、元のクラスタ�
 
 仕様はAWS公式の[RDSの特定時点への復元](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/USER_PIT.html)、[Auroraのバックアップ](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/Aurora.Managing.Backups.html)、[DynamoDBのPITR](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/Point-in-time-recovery.html)、[Auroraのバックトラック](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/AuroraMySQL.Managing.Backtrack.html)で確認できます。
 
-### RDSの復旧ポイントを選ぶ
+### RDSの復旧ポイント
 
 手動スナップショットは、DBインスタンスを削除しても残ります。自動バックアップは、削除時に保持を選ばないと一緒に削除されます。自動バックアップ、スナップショット、Read Replicaは保持方法と目的が異なるため、RPO、RTO、リージョン障害への要件から選びます。
 
-### AWS Elastic Disaster Recoveryでサーバーを復旧する
+### AWS Elastic Disaster Recovery
 
 **AWS Elastic Disaster Recovery**（AWS DRS）は、ソースサーバーのブロックストレージをAWS上のステージング領域へ継続的にレプリケートし、復旧時にAWS上のインスタンスとして起動するサービスです。オンプレミスや他クラウドを含むサーバーワークロードをAWSへ復旧する場合の候補になります。
 
 通常時は低コストのステージングリソースを使い、復旧訓練と本番切り替えでは起動設定に基づいて復旧用インスタンスを作成します。対応するOS、ネットワーク、ライセンス、復旧後の依存関係を事前に検証します。仕組みはAWS公式の[AWS Elastic Disaster Recoveryとは](https://docs.aws.amazon.com/ja_jp/drs/latest/userguide/what-is-drs.html)で確認できます。
 
-### Route 53で復旧先へ通信を切り替える
+### Route 53のフェイルオーバー
 
 Route 53のフェイルオーバールーティングで、プライマリが異常なときに復旧先を返します。DNSのキャッシュが残る時間も含めてRTOを評価します。設定と動作は[Route 53のヘルスチェックとDNSフェイルオーバー](/books/aws-saa-c03/route-53#ヘルスチェックとdnsフェイルオーバー)で扱います。
 
 <Callout type="warning">
-### 待機系のサービスクォータも事前に確認する
+### 待機系のサービスクォータ
 
 別リージョンへフェイルオーバーしても、EC2、Elastic IP、ロードバランサーなどのサービスクォータが必要容量を下回れば復旧できません。待機先リージョンのクォータを棚卸しし、必要な引き上げを障害発生前に申請します。申請方法はAWS公式の[クォータ引き上げのリクエスト](https://docs.aws.amazon.com/ja_jp/servicequotas/latest/userguide/request-quota-increase.html)で確認できます。
 
 </Callout>
 
-### 切り替えを人が判断するならARCのルーティングコントロール
+### ARCのルーティングコントロール
+
+**ルーティングコントロール**は、復旧先への切り替えを、人の判断でOnとOffのスイッチとして操作する機能です。Amazon Application Recovery Controller（ARC）で使います。
 
 ヘルスチェックやアラームで自動的に始まるフェイルオーバーは、誤ったアラームで不要な切り替えを起こすことがあります。Pilot Lightのようなアクティブ/パッシブ構成では、復旧時間も復旧ポイントも0より大きいため、不要な切り替えでもダウンタイムとデータ損失が生じます。そのためAWSのDRホワイトペーパーは、手動で開始するフェイルオーバーが多く使われると説明しています。
 
@@ -170,11 +173,17 @@ ARCには、同じリージョン内で障害のあるAZから正常なAZへト�
 手動フェイルオーバーとARCの位置づけはAWS公式の[パイロットライトのAWSサービス](https://docs.aws.amazon.com/ja_jp/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html#aws-services-1)、各機能は[ルーティングコントロール](https://docs.aws.amazon.com/ja_jp/r53recovery/latest/dg/routing-control.html)、[ゾーンシフト](https://docs.aws.amazon.com/ja_jp/r53recovery/latest/dg/arc-zonal-shift.html)、[ゾーンオートシフト](https://docs.aws.amazon.com/ja_jp/r53recovery/latest/dg/arc-zonal-autoshift.html)で確認できます。
 
 <Callout type="note">
-### DRは復旧演習まで含めて設計
+### 復旧演習
 
 バックアップやレプリケーションを設定していても、実際に切り替えられなければDRにはなりません。実務では復旧手順、権限、DNS切り替え、データ整合性、定期訓練まで設計します。
 
 </Callout>
+
+---
+
+## フェイルバック
+
+**フェイルバック**は、障害が解消した後に、稼働場所を元のリージョンへ戻す作業です。障害中に更新されたデータは復旧先にあるため、先に復旧先から元のリージョンへデータを同期します。切り戻しの間は、両方のリージョンに書き込まれないように、書き込み先を1つに限定します。
 
 ---
 
@@ -235,15 +244,7 @@ Global Tablesを選ぶときは、利用可能な整合性モードとリージ�
   maxHeight="none"
 />
 
-設計と復旧手順では次を確認します。
-
-1. 注文、在庫、商品画像などデータごとにRPOを決める
-2. DRリージョンのネットワーク、IAMロール、KMSキー、証明書を準備する
-3. Infrastructure as Codeから同じ構成を再作成できるようにする
-4. データ複製の遅延とバックアップコピーの完了を監視する
-5. 待機系を必要容量へ拡張してからRoute 53で通信を切り替える
-6. 決済、通知、外部APIなどリージョン外の依存先も疎通確認する
-7. 復旧後のデータ整合性を確認し、元リージョンへ戻すフェイルバック手順を用意する
+復旧先のリージョンには、ネットワーク、IAMロール、KMSキー、証明書も事前に用意します。データだけを複製しても、これらがなければアプリケーションを起動できません。決済や通知など、リージョンの外にある依存先へ接続できるかも確認します。待機系を必要な容量まで増やしてから、Route 53で通信を切り替えます。
 
 ---
 
@@ -260,26 +261,6 @@ Global Tablesを選ぶときは、利用可能な整合性モードとリージ�
 | オンプレミスのサーバー群をAWSへ継続複製して復旧する | AWS Elastic Disaster Recovery | ブロックレベルで複製しAWS上で復旧できる |
 | 誤って更新・削除したデータを、数分前の状態で取り出したい | ポイントインタイムリカバリ | 保持期間内の日時を指定して復元できる |
 | 複数サービスの復旧ポイントを別リージョンへ保管する | AWS Backup | バックアッププランとコピーを一元管理できる |
-
----
-
-## よくあるハマりどころ
-
-### Multi-AZだけでリージョン障害にも対応できると思う
-
-Multi-AZは同一リージョン内のAZ障害へ備える構成です。リージョン障害を要件に含める場合は、別リージョンへのデータ配置、アプリケーション起動、通信切り替えを設計します。
-
-### レプリケーションをバックアップの代わりにする
-
-論理破損や意図しない更新が複製先へ伝わる可能性があります。過去の復旧ポイントへ戻すバックアップと、別リージョンへ追従させるレプリケーションを要件に応じて組み合わせます。
-
-### DRリージョンのクォータと鍵を確認しない
-
-バックアップがあっても、復旧先のサービスクォータ、KMSキー、IAM権限、証明書、ネットワークが準備できていなければRTO内に復旧できません。復旧訓練ではデータ以外の依存要素も確認します。
-
-### 切り替えだけを試してフェイルバックを試さない
-
-元リージョンの復旧後に、どちらのデータを正として同期し直すかを決めます。切り戻し中の二重書き込みを防ぎ、フェイルバックまでを手順化します。
 
 ---
 

@@ -10,7 +10,7 @@ IAMユーザーとIAMロールの基本は[IAMと最小権限](/books/aws-saa-c0
 
 ---
 
-## AWS Organizationsで複数アカウントを管理する
+## AWS Organizations
 
 **AWS Organizations** は、複数のAWSアカウントを1つの組織にまとめて管理するサービスです。
 
@@ -40,8 +40,8 @@ IAMユーザーとIAMロールの基本は[IAMと最小権限](/books/aws-saa-c0
 |---|---|
 | dev / stg / prod | 環境ごとの事故を分離する |
 | workloadごと | チームやシステム単位で権限を分ける |
-| security account | GuardDuty、Security Hub、監査ログを集中管理する |
-| log archive account | CloudTrailやVPC Flow Logsを改ざんされにくく保管する |
+| security account | 脅威を検知するGuardDutyや、検出結果を集めるSecurity Hubを集中管理する |
+| log archive account | API操作の記録（CloudTrail）や通信の記録（VPC Flow Logs）を、改ざんされにくく保管する |
 
 本番アカウントと開発アカウントを分けると、開発者が誤って本番RDSや本番S3を削除するリスクを下げられます。
 
@@ -69,7 +69,7 @@ Organizationsの管理アカウントは、組織のポリシーやメンバー�
 
 ---
 
-## SCPで使える操作の上限を決める
+## SCP（サービスコントロールポリシー）
 
 **SCP**（Service Control Policy）は、メンバーアカウントで使える操作の上限を決めるOrganizationsのポリシーです。組織ルート、OU、アカウントにアタッチします。
 
@@ -102,9 +102,9 @@ SCPはメンバーアカウントのIAMユーザー、IAMロール、ルート�
 
 ---
 
-## AWS Control Towerでマルチアカウント環境を構築する
+## AWS Control Tower
 
-AWS Organizationsは複数アカウント管理の基盤です。**AWS Control Tower** はOrganizations、IAM Identity Center、AWS Service Catalogなどを組み合わせ、ベストプラクティスに沿ったマルチアカウント環境の初期構築と継続的なガバナンスを自動化します。
+**AWS Control Tower**は、複数アカウントの環境を、AWSのベストプラクティスに沿って自動で構築し、管理するサービスです。Organizations、IAM Identity Center、AWS Service Catalogなどを組み合わせて使います。
 
 | 機能 | 役割 | 要件の読み取り方 |
 |---|---|---|
@@ -127,9 +127,9 @@ AWS Control Towerのコントロールには次の3種類があります。
 「OrganizationsでアカウントとSCPを自分で管理する」のか、「Control Towerで標準のランディングゾーンと継続的な統制まで整える」のかを、問題文の運用要件で見分けます。
 </SpeechBubble>
 
-### Account Factoryの利用例
+### Account Factory
 
-新しいプロジェクトへAWSアカウントを渡すたびに、管理者がOU、アクセス権、ネットワーク設定を手作業でそろえると差異が生まれます。Account Factoryでは、承認済みのアカウント設定をテンプレート化し、ランディングゾーンへ新しいメンバーアカウントをプロビジョニングします（[Account Factoryでのアカウント管理](https://docs.aws.amazon.com/ja_jp/controltower/latest/userguide/account-factory.html)）。
+**Account Factory**は、決めた設定どおりのAWSアカウントを作成する、Control Towerの機能です。新しいプロジェクトへAWSアカウントを渡すたびに、管理者がOU、アクセス権、ネットワーク設定を手作業でそろえると差異が生まれます。Account Factoryでは、承認済みのアカウント設定をテンプレート化し、ランディングゾーンへ新しいメンバーアカウントをプロビジョニングします（[Account Factoryでのアカウント管理](https://docs.aws.amazon.com/ja_jp/controltower/latest/userguide/account-factory.html)）。
 
 <Marker>標準化された新規アカウントを継続的に払い出す要件では、Control TowerのAccount Factoryが候補です。</Marker>
 
@@ -240,7 +240,7 @@ aws sts assume-role \
 
 IAMロールを使えば、アクセス元のIDを維持したまま、アクセス先で許可された権限を一時的に使えます。長期アクセスキーをアカウントごとに発行する必要はありません。
 
-### 外部IDで第三者にロールを許可する
+### 外部ID
 
 監視サービスの会社のように、複数の顧客のAWSアカウントを操作する第三者へロールを提供するときは、**外部ID**を信頼ポリシーの条件に入れます。
 
@@ -268,19 +268,6 @@ IAMロールを使えば、アクセス元のIDを維持したまま、アクセ
 
 ---
 
-## 開発チームへ標準アカウントを渡す構成例
-
-複数の開発チームが新しいサービスを立ち上げる企業を考えます。
-
-1. Control TowerでSecurity OU、Infrastructure OU、Workloads OUを含むランディングゾーンを構築する
-2. Security OUにログ保管用と監査用のアカウントを分離する
-3. Account Factoryで、ネットワークや監査設定をそろえた開発・本番アカウントを払い出す
-4. IAM Identity Centerで「開発者」「本番閲覧」「監査」などのアクセス許可セットを作る
-5. Workloads OUへSCPを適用し、許可していないリージョンの利用や監査機能の無効化を防ぐ
-6. Control Towerのダッシュボードで非準拠リソースを確認する
-
----
-
 ## 試験問題での判断パターン
 
 | 問題文の要件 | 選ぶ候補 | 判断の理由 |
@@ -296,26 +283,6 @@ IAMロールを使えば、アクセス元のIDを維持したまま、アクセ
 | 外部企業へクロスアカウントロールを提供したい | IAMロールと外部ID | 第三者を識別する条件を信頼ポリシーへ追加する |
 
 <Marker>Organizationsはアカウント管理の基盤、Control Towerはその上で標準環境の構築と継続的なガバナンスを自動化します。</Marker>
-
----
-
-## よくあるハマりどころ
-
-### SCPで権限を付与しようとする
-
-SCPは最大権限を制限するだけです。メンバーアカウント内のIAMポリシーやリソースベースポリシーによる許可が別に必要です。
-
-### 管理アカウントもSCPで制限できると思う
-
-SCPはOrganizationsの管理アカウントには影響しません。管理アカウントは組織管理専用に近づけ、アクセスできる人と処理を限定します。
-
-### IAM Identity CenterとIAMユーザーをアカウントごとに併用する
-
-人の通常アクセスをIAM Identity Centerへ集約しても、各アカウントに日常利用のIAMユーザーを残すと、退職・異動時の停止漏れや長期認証情報の管理が残ります。緊急アクセスなど必要な例外を明確にします。
-
-### クロスアカウントロールの片側だけを許可する
-
-アクセス先ロールの信頼ポリシーだけでなく、アクセス元にも `sts:AssumeRole` の許可が必要です。ロールを引き受けた後の操作は、アクセス先ロールのアクセス許可ポリシーで絞ります。
 
 ---
 

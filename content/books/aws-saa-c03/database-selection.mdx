@@ -4,13 +4,13 @@ description: 'RDS、Aurora、Aurora Serverless、DynamoDB、ElastiCache、Redshi
 order: 21
 ---
 
-<Marker>最初にデータモデルではなく、アプリケーションが必要とする読み書き、検索、整合性、トランザクションを列挙します。そのアクセスパターンを効率よく満たすデータベースを選びます。</Marker>
+<Marker>データベースは、アプリケーションがデータをどう読み書きするか（アクセスパターン）を先に書き出してから選びます。</Marker>
 
 | 判断軸 | 確認する内容 |
 |---|---|
-| データモデル | リレーショナル、キーバリュー、ドキュメント、グラフ、分析用の列指向 |
+| データモデル | 表と表を結合するリレーショナル、キーで1件を取り出すキーバリュー、JSONを保存するドキュメント、データ同士のつながりをたどるグラフ、集計に向く列指向 |
 | アクセスパターン | 主キー検索、範囲検索、結合、集計、グラフ探索 |
-| 書き込み特性 | トランザクション、同時更新、整合性、書き込み量 |
+| 書き込み特性 | トランザクション（複数の更新をまとめて成功か失敗にする）、整合性（書き込んだ内容が直後の読み取りに反映されるか）、書き込み量 |
 | 性能と拡張 | レイテンシー、読み書き比率、急増、データ量 |
 | 可用性と復旧 | Multi-AZ、レプリカ、バックアップ、マルチリージョン |
 | 運用 | パッチ、容量管理、接続数、移行方式、費用 |
@@ -44,9 +44,9 @@ order: 21
 
 RDS Multi-AZは可用性、Read Replicaは読み取りスケールです。単一スタンバイ型のRDS Multi-AZでは、スタンバイを読み取り負荷の分散に使いません。動作はAWS公式の[RDS Multi-AZ DBインスタンス](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html)、Multi-AZとRead Replicaの構成は[スケーラビリティと高可用性](/books/aws-saa-c03/scalability-and-ha)で詳しく扱います。
 
-### RDS Proxyで接続を共有する
+### RDS Proxy
 
-Lambdaやコンテナが短時間に増えると、アプリケーションごとにDB接続を作り、RDSやAuroraの接続数とCPU・メモリを圧迫する場合があります。**Amazon RDS Proxy**はアプリケーションとDBの間で接続をプールして共有します。
+**Amazon RDS Proxy**は、アプリケーションとRDS・Auroraの間でデータベース接続をプールして共有するサービスです。Lambdaやコンテナが短時間に増えて、接続数やDBのCPU・メモリを圧迫するときに使います。
 
 <Figure
   src="/images/aws-saa-c03-rds-proxy.drawio.svg"
@@ -75,7 +75,7 @@ RDS Proxyは接続管理とフェイルオーバー時の影響軽減に使い�
 
 仕様はAWS公式の[Aurora Serverless](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html)と[自動一時停止](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html)で確認できます。
 
-### Aurora Global Databaseで別リージョンへ複製する
+### Aurora Global Database
 
 Aurora Global Databaseは、プライマリリージョンのAuroraクラスターからセカンダリリージョンへデータを複製します。通常の書き込み先はプライマリで、セカンダリは読み取りと災害復旧に利用できます。
 
@@ -117,7 +117,7 @@ Aurora Global Databaseは、プライマリリージョンのAuroraクラスタ�
 
 ## DynamoDB
 
-DynamoDBは、フルマネージドなNoSQLデータベースです。高スループット、低レイテンシ、サーバーレスな運用が特徴です。
+**Amazon DynamoDB**は、キーを指定して項目を読み書きするデータベースです。SQLで表を結合するデータベースとは違い、**NoSQL**に分類されます。サーバーの管理は不要で、データやアクセスが増えても低いレイテンシーを保ちます。
 
 向いている要件:
 
@@ -125,8 +125,6 @@ DynamoDBは、フルマネージドなNoSQLデータベースです。高スル�
 - アクセスが急増する
 - サーバー管理を避けたい
 - グローバルにデータを複製したい
-
-必要なクエリを先に列挙してから、パーティションキー、ソートキー、GSIを決めます。キーで絞れないScanに依存すると、読み取り量と応答時間が増えます。
 
 代表機能:
 
@@ -137,7 +135,7 @@ DynamoDBは、フルマネージドなNoSQLデータベースです。高スル�
 - TTL（有効期限）
 - Streams
 
-DynamoDBでは、テーブルの各項目を一意に識別するプライマリキーを設計します。パーティションキーだけの単純プライマリキー、またはパーティションキーとソートキーを組み合わせた複合プライマリキーを使います。GSI（グローバルセカンダリインデックス）は、テーブルの主キーとは異なるキーで検索するアクセスパターンに使います。
+DynamoDBでは、テーブルの各項目を一意に識別するプライマリキーを設計します。パーティションキーだけの単純プライマリキー、またはパーティションキーとソートキーを組み合わせた複合プライマリキーを使います。GSI（グローバルセカンダリインデックス）は、プライマリキーとは別のキーで検索するために作ります。キーを使わずにテーブル全体を読む**Scan**は、読み取り量と応答時間が増えるため、必要なクエリを先に書き出してからキーとGSIを決めます。
 
 | キャパシティモード | 向く要件 |
 |---|---|
@@ -150,11 +148,11 @@ GSIにもテーブルとは別に保存量と読み書きの料金がかかる�
 
 誤って更新・削除したデータに備えるときは、**ポイントインタイムリカバリ**（PITR）を有効にします。復元すると新しいテーブルが作られるため、アプリケーションの接続先を切り替えます。戻せる範囲は[ポイントインタイムリカバリ](/books/aws-saa-c03/disaster-recovery#ポイントインタイムリカバリ)で扱います。
 
-### DAXで読み取りを高速化する
+### DAX
 
-**DAX**（DynamoDB Accelerator）は、DynamoDB専用のインメモリキャッシュです。結果整合性のある読み取りの応答時間を、ミリ秒単位からマイクロ秒単位へ短縮します。強力な整合性のある読み取りが必要なアプリケーションには向きません（[DAX](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/DAX.html)）。
+**DAX**（DynamoDB Accelerator）は、DynamoDB専用のインメモリキャッシュです。結果整合性のある読み取り（書き込みの直後は古い値が返ることがある読み取り）の応答時間を、ミリ秒単位からマイクロ秒単位へ短縮します。強力な整合性のある読み取りが必要なアプリケーションには向きません（[DAX](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/DAX.html)）。
 
-### DynamoDB Streamsで項目の変更を記録する
+### DynamoDB Streams
 
 **DynamoDB Streams**は、テーブルの項目の追加・更新・削除を記録し、24時間保持する機能です。同じ項目への変更は、起きた順にストリームに記録されます。記録する内容は、キーのみ、変更後の項目、変更前の項目、変更前と変更後の両方から選びます。
 
@@ -171,7 +169,7 @@ DynamoDBの変更は、Kinesis Data Streamsにも送れます。
 
 比較の詳細はAWS公式の[DynamoDBの変更データキャプチャ](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/streamsmain.html)にあります。
 
-### TTLで期限切れの項目を削除する
+### DynamoDBのTTL
 
 **TTL**は、期限を過ぎた項目を自動で削除する機能です。テーブルでTTLを有効にし、期限をUnixエポック時刻（秒）の数値で項目に持たせます。
 
@@ -181,16 +179,14 @@ TTLによる削除は書き込み容量を消費しません。ただし、Globa
 
 DynamoDB Streamsで変更前の項目を記録しておくと、TTLで削除された項目をLambdaでS3などへ保管できます。
 
-### Global Tablesで複数リージョンへ配置する
+### DynamoDB Global Tables
 
 DynamoDB Global Tablesは、選択したリージョンにテーブルのレプリカを作成するマルチリージョン機能です。複数リージョンのアプリケーションが近いレプリカを利用する構成や、リージョン障害時に別リージョンで処理を継続する構成に使えます。
 
 利用できる整合性モードとリージョン、同じ項目への同時書き込み、再試行を設計します。機能と構成条件はAWS公式の[DynamoDB Global Tables](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/GlobalTables.html)、Aurora Global Databaseとの違いは[災害復旧](/books/aws-saa-c03/disaster-recovery)で扱います。
 
 <Callout type="warning">
-### DynamoDBはアクセスパターンから設計する
-
-RDBのように後から自由に検索条件を増やす設計には向きません。パーティションキー、ソートキー、GSIを、必要なクエリから逆算して設計します。
+### パーティションキーへのアクセスの集中
 
 アクセスが一部のパーティションキーへ集中すると、テーブル全体に容量があってもボトルネックになる可能性があります。利用者ID、注文ID、時系列などの候補が、書き込みと読み取りを十分に分散できるか確認します。パーティションキー設計はAWS公式の[パーティションキーを効率的に設計する](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/bp-partition-key-design.html)で確認できます。
 
@@ -222,7 +218,7 @@ RDBのように後から自由に検索条件を増やす設計には向きま�
 
 詳細はAWS公式の[Amazon Redshiftとは](https://docs.aws.amazon.com/ja_jp/redshift/latest/mgmt/welcome.html)で確認できます。
 
-### ETLを作らずに取り込むゼロETL統合
+### ゼロETL統合
 
 **ゼロETL統合**は、AuroraやRDS、DynamoDBなどのデータをRedshiftへ自動で複製する機能です。データを抽出・変換して取り込む処理（ETL）を、自分で作って運用する必要がありません。
 
@@ -263,11 +259,11 @@ Auroraに書き込まれたデータは、ほぼリアルタイムでRedshiftか
 | Auroraの取引データを、ETLを作らずにほぼリアルタイムで分析したい | RedshiftのゼロETL統合 |
 | S3上のデータをSQLで分析したい | Athena |
 
-Redshiftは継続的に取り込んだ大規模データを繰り返し分析する場合、[Athena](/books/aws-saa-c03/data-ingestion-and-analytics#athenaはs3スキャン量がコストに直結する)はS3上のデータを取り込まずに分析する場合に向きます。
+Redshiftは継続的に取り込んだ大規模データを繰り返し分析する場合、[Athena](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-athena)はS3上のデータを取り込まずに分析する場合に向きます。
 
 ---
 
-## AWS DMSでデータベースを移行する
+## AWS DMS
 
 **AWS Database Migration Service**（AWS DMS）は、移行元のデータベースから移行先のデータベースへデータを移すサービスです。最初に全データを移し（全ロード）、その後の変更を継続的に反映する（変更データキャプチャ、CDC）ことで、移行元を動かしたまま停止時間を短くできます。
 
@@ -290,14 +286,7 @@ Redshiftは継続的に取り込んだ大規模データを繰り返し分析す
   maxHeight="none"
 />
 
-設計では次を確認します。
-
-1. 注文はトランザクションとSQLが必要なためAuroraを選ぶ
-2. 商品参照は既知のキーによる大規模アクセスとしてDynamoDBを検討する
-3. セッションと頻繁に読む値はElastiCacheへ置き、TTLと無効化を決める
-4. 分析クエリを本番DBへ直接流さず、S3、Athena、Redshiftへ分離する
-5. LambdaやコンテナからAuroraへの接続が急増するならRDS Proxyを使う
-6. Multi-AZ、バックアップ、別リージョンへの復旧方式をデータストアごとに決める
+注文はトランザクションとSQLが必要なのでAurora、商品はキーを指定した大量の読み取りなのでDynamoDBを使います。分析のクエリは、本番のデータベースに負荷をかけないように、S3のデータに対して実行します。
 
 ---
 

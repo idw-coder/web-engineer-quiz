@@ -4,13 +4,15 @@ description: 'AWS Storage GatewayのS3 File Gateway、Volume Gateway（キャッ
 order: 20
 ---
 
-AWS Storage Gatewayは、オンプレミスのサーバーやアプリケーションに、ファイル共有、ディスク、テープの接続口を提供し、データをAWSのストレージに保存するサービスです。オンプレミスのアプリケーションは今までと同じNFS、SMB、iSCSIで接続するため、アプリケーションを変更せずに保存先をAWSに移せます。
+AWS Storage Gatewayは、オンプレミスのサーバーやアプリケーションに、ファイル共有、ディスク、テープの接続口を提供し、データをAWSのストレージに保存するサービスです。オンプレミスのアプリケーションは今までと同じ方式で接続するため、アプリケーションを変更せずに保存先をAWSに移せます。
+
+接続方式は、NFS（主にLinuxのファイル共有）、SMB（主にWindowsのファイル共有）、iSCSI（ネットワーク越しのディスク接続）の3つです。
 
 S3・EBS・EFS・FSxの選び方は[S3とストレージの大分類](/books/aws-saa-c03/storage-selection)、[EBSとは？ボリュームタイプとスナップショットの選び方](/books/aws-saa-c03/ebs-volumes)、[EFSとFSx](/books/aws-saa-c03/efs-and-fsx)で扱います。
 
 ---
 
-## Storage Gatewayは今のシステムの一部として動き続ける
+## AWS Storage Gateway
 
 <Marker>Storage Gatewayは、オンプレミスのアプリケーションがAWSのストレージを使い続けるためのサービスです。データを一度移して終わるサービスではありません。</Marker>
 
@@ -36,7 +38,7 @@ S3・EBS・EFS・FSxの選び方は[S3とストレージの大分類](/books/aws
 
 ---
 
-## ゲートウェイは3種類
+## ゲートウェイの種類
 
 | ゲートウェイ | アプリケーションからの見え方 | 接続プロトコル | AWS側の保存先 |
 |---|---|---|---|
@@ -103,14 +105,6 @@ Tape Gatewayは、既存のバックアップソフトウェアに対して仮�
 ---
 
 ## DataSyncとの使い分け
-
-<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-DataSyncもオンプレミスからS3へデータを送るサービスですよね。Storage Gatewayとどう違うんですか？
-</SpeechBubble>
-
-<SpeechBubble character="/images/fork_suit_man_color.png" name="先生" side="right">
-どちらもオンプレミスとAWSの間でデータを扱いますが、目的が違います。Storage Gatewayはアプリケーションが毎日使うストレージの接続口で、DataSyncはデータを転送する作業を実行するサービスです。
-</SpeechBubble>
 
 | 観点 | Storage Gateway | AWS DataSync |
 |---|---|---|

@@ -56,7 +56,7 @@ EC2の標準メトリクスにはCPU使用率やネットワークは含まれ�
 
 ---
 
-## CloudWatch Alarmsのしきい値・評価期間・アクション
+## CloudWatch Alarms
 
 CloudWatch Alarmは、選んだメトリクスまたは数式を一定間隔で評価し、条件に応じて状態を変更します。
 
@@ -72,7 +72,7 @@ CloudWatch Alarmは、選んだメトリクスまたは数式を一定間隔で�
 
 たとえば「1分平均のCPU使用率が、直近5期間のうち3期間で80%を超えたら通知する」と設定すると、単発の短い上昇ではなく継続的な負荷を検知できます。どの程度の変動を許容するかはワークロードごとに決めます。
 
-### 3つの状態
+### アラームの状態
 
 | 状態 | 意味 |
 |---|---|
@@ -200,9 +200,9 @@ Logs Insightsはクエリごとのアドホック分析に向いています。�
 
 サービス固有メトリクスはAWS公式の[ECSのCloudWatchメトリクス](https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/cloudwatch-metrics.html)、[Lambdaメトリクス](https://docs.aws.amazon.com/ja_jp/lambda/latest/dg/monitoring-metrics-types.html)、[RDSのモニタリング](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/MonitoringOverview.html)、[AWS DMSのモニタリング](https://docs.aws.amazon.com/ja_jp/dms/latest/userguide/CHAP_Monitoring.html)、[VPC Flow Logs](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/flow-logs.html)で確認できます。
 
-CloudWatchは性能と可用性の監視が中心です。費用と使用量はCost Explorer・AWS Budgets、S3の利用傾向は[S3 Storage Lens](/books/aws-saa-c03/storage-selection#s3-storage-lensで使用状況を分析する)で確認します。費用の分析は[Cost ExplorerとAWS Budgets](/books/aws-saa-c03/cost-explorer-and-budgets)で扱います。
+CloudWatchは性能と可用性の監視が中心です。費用と使用量はCost Explorer・AWS Budgets、S3の利用傾向は[S3 Storage Lens](/books/aws-saa-c03/storage-selection#s3-storage-lens)で確認します。費用の分析は[Cost ExplorerとAWS Budgets](/books/aws-saa-c03/cost-explorer-and-budgets)で扱います。
 
-### Container Insightsでコンテナを監視する
+### Container Insights
 
 **CloudWatch Container Insights**は、ECSやEKSなどで動くコンテナのメトリクスとログを集める機能です。CPU、メモリ、ディスク、ネットワークなどの使用状況を、ECSではクラスター、サービス、タスク、EKSではクラスター、ノード、Pod、サービスの単位で確認できます。集めたメトリクスにはCloudWatch Alarmsを設定できます。
 
@@ -218,7 +218,7 @@ ECSの標準メトリクスとの違いは次のとおりです。
 - **ECS**: 既存のクラスターはクラスターの設定で有効にする。アカウント設定で有効にすると、以後に作るクラスターへ適用される。AWSはオブザーバビリティ強化版を推奨している
 - **EKS**: CloudWatch Observabilityアドオン、または同じ構成のHelmチャートをクラスターに入れる
 
-ECSでContainer Insightsが集めるログは、メトリクスの元になる性能データです。アプリケーションのログは、[awslogs](/books/aws-saa-c03/ecs#ログはawslogsでcloudwatch-logsへ送る)などで別に送ります。EKSのアドオンは、既定でコンテナのログも集めます。
+ECSでContainer Insightsが集めるログは、メトリクスの元になる性能データです。アプリケーションのログは、[awslogs](/books/aws-saa-c03/ecs#ecsのログ)などで別に送ります。EKSのアドオンは、既定でコンテナのログも集めます。
 
 名前の似たCloudWatch Logs Insightsは、CloudWatch Logsのログをクエリで検索する機能です。
 
@@ -226,7 +226,7 @@ ECSでContainer Insightsが集めるログは、メトリクスの元になる�
 
 ---
 
-## AWS CloudTrailでAPI操作を記録する
+## AWS CloudTrail
 
 AWS CloudTrailは、AWSアカウント内の操作をイベントとして記録するサービスです。誰が、いつ、どのAPIを呼んだかを調べられます。コンソール、CLI、SDKからの操作と、AWSサービスによる操作が対象です。
 
@@ -252,7 +252,7 @@ AWS Organizationsを使っている場合は、組織の証跡で全アカウン
 
 ---
 
-## AWS Configで設定の履歴と準拠を確認する
+## AWS Config
 
 AWS Configは、AWSリソースの設定と、リソース同士の関係（EC2インスタンスとセキュリティグループなど）を記録するサービスです。記録を有効にすると、その時点の設定を取り込み、以後は変更のたびに履歴を残します。有効にする前の設定は確認できません。誰が変更したかは、CloudTrailで調べます。
 
@@ -260,7 +260,7 @@ AWS Configは、AWSリソースの設定と、リソース同士の関係（EC2�
 |---|---|
 | 設定履歴 | リソースが過去のある時点でどの設定だったか、いつ変わったかを確認する |
 | Config Rules | 設定が基準に合っているかを評価し、準拠・非準拠を判定する。AWSが用意したマネージドルールと、自分で作るカスタムルールがある |
-| 修復アクション | 非準拠のリソースを、[Systems Manager Automation](/books/aws-saa-c03/infrastructure-as-code-and-operations#systems-manager-automationで運用作業を自動化する)のランブックで直す |
+| 修復アクション | 非準拠のリソースを、[Systems Manager Automation](/books/aws-saa-c03/infrastructure-as-code-and-operations#systems-manager-automation)のランブックで直す |
 | アグリゲーター | 複数のアカウントとリージョンの設定と準拠状況を、1か所で確認する |
 
 たとえば「暗号化されていないEBSボリュームがないか」をConfig Rulesで評価できます。
@@ -283,9 +283,9 @@ AWS Configは、AWSリソースの設定と、リソース同士の関係（EC2�
 
 ---
 
-## AWS X-Rayで分散トレーシングする
+## AWS X-Ray
 
-分散トレーシングは、1つのリクエストが複数のサービスや依存先を通る経路と処理時間を関連付けて追跡する方法です。メトリクスで「APIが遅い」と分かっても原因サービスを特定できないとき、AWS X-Rayのトレースを使ってリクエスト単位で調べます。
+**AWS X-Ray**は、分散トレーシングのサービスです。**分散トレーシング**は、1つのリクエストが複数のサービスや依存先を通る経路と処理時間を関連付けて追跡する方法です。メトリクスで「APIが遅い」と分かっても原因サービスを特定できないとき、AWS X-Rayのトレースを使ってリクエスト単位で調べます。
 
 | 用語 | 役割 |
 |---|---|
@@ -340,7 +340,7 @@ Amazon EventBridgeは、もともと **CloudWatch Events** という名前でし
 | ルール | イベントパターンまたはスケジュールに基づいてターゲットを呼び出す |
 | ターゲット | Lambda、SQS、SNS、Step Functions、ECS Taskなど |
 
-### よく使われるパターン
+### EventBridgeの使用例
 
 | ユースケース | イベントソース | ターゲット |
 |---|---|---|
@@ -354,7 +354,7 @@ EventBridgeは[疎結合アーキテクチャ](/books/aws-saa-c03/decoupled-arch
 </SpeechBubble>
 
 <Callout type="note">
-### EventBridge vs SNS
+### EventBridgeとSNSの違い
 
 どちらもイベントを配信しますが、EventBridgeは**イベントの内容でフィルタリング**できるのが強みです。SNSはシンプルなPub/Subで、EventBridgeはイベントパターンマッチングによる細かいルーティングが可能です。
 
@@ -510,9 +510,9 @@ SaaSのイベントを受け取るには、パートナー側で作られた**�
 
 ## EventBridge Scheduler
 
-決まった時刻に処理を動かすには、ルールにスケジュールを設定するやり方（**スケジュールルール**）もありますが、AWSの公式ドキュメントは、スケジュールでターゲットを呼び出すなら **EventBridge Scheduler** を使うよう勧めています。スケジュールルールは「EventBridgeのレガシー機能」と書かれています（[スケジュールに従って実行するルールの作成](https://docs.aws.amazon.com/ja_jp/eventbridge/latest/userguide/eb-create-rule-schedule.html)）。
+**EventBridge Scheduler**は、指定した日時や間隔で、Lambdaなどのターゲットを呼び出すサービスです。イベントバスやルールは使わず、スケジュールにターゲットを1つ設定します。
 
-EventBridge Schedulerは、**スケジュールの作成・実行・管理だけを受け持つサーバーレスのサービス**です。イベントバスやルールは使わず、スケジュールそのものにターゲットを1つ設定します。
+EventBridgeのルールにもスケジュールを設定できますが（**スケジュールルール**）、AWSはこれをレガシー機能とし、EventBridge Schedulerを使うよう勧めています（[スケジュールに従って実行するルールの作成](https://docs.aws.amazon.com/ja_jp/eventbridge/latest/userguide/eb-create-rule-schedule.html)）。
 
 ### スケジュールルールとの違い
 
@@ -660,7 +660,7 @@ ALB、ECS、RDSで動くAPIを監視する場合、通知だけで終わらず�
 | 誰がSecurity Groupを変更したか調べたい | CloudTrail | APIを呼び出した主体と操作を記録する |
 | Security Groupが過去にどの設定だったか調べたい | AWS Config | リソース設定と関係の履歴を確認できる |
 | 設定が組織の基準に準拠するか評価したい | AWS Config Rules | 設定をルールで評価できる |
-| 基準に準拠していない設定を自動で直したい | AWS Config Rules + [Systems Manager Automation](/books/aws-saa-c03/infrastructure-as-code-and-operations#systems-manager-automationで運用作業を自動化する) | Configの修復アクションが、手順を書いたランブックを実行する |
+| 基準に準拠していない設定を自動で直したい | AWS Config Rules + [Systems Manager Automation](/books/aws-saa-c03/infrastructure-as-code-and-operations#systems-manager-automation) | Configの修復アクションが、手順を書いたランブックを実行する |
 | マイクロサービス間の遅延箇所を追いたい | AWS X-Ray / Application Signals | リクエスト経路と依存先をトレースできる |
 | AWSリソースの状態変化に反応したい | EventBridge Rule | イベントパターンで選び、ターゲットを呼べる |
 | 指定日時やcronで処理を実行したい | EventBridge Scheduler | タイムゾーン、1回限り、rate、cronを扱える |

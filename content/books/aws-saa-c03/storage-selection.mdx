@@ -10,7 +10,7 @@ order: 17
 
 ---
 
-## Amazon S3とは
+## Amazon S3
 
 Amazon S3（Simple Storage Service）は、AWSが提供するオブジェクトストレージサービスです。ファイルを「オブジェクト」として保存し、容量を事前にプロビジョニングせず、高い耐久性を持つストレージとして利用できます。S3 Standardなどの耐久性目標はAWS公式の[Amazon S3](https://aws.amazon.com/jp/s3/)で確認できます。
 
@@ -31,7 +31,7 @@ EBS上に構成したファイルシステムやEFSは、ディレクトリ構�
 
 | 用語 | 説明 |
 |---|---|
-| バケット（Bucket） | オブジェクトを入れる器。汎用バケット名はAWSパーティション内で一意にし、リージョンを指定して作成する |
+| バケット（Bucket） | オブジェクトを入れる器。汎用バケット名は、ほかのAWSアカウントのバケットとも重複できない。リージョンを指定して作成する |
 | オブジェクト（Object） | S3に保存されるデータの単位。ファイル本体 + メタデータで構成される |
 | オブジェクトキー（Key） | バケット内でオブジェクトを一意に識別する名前。`logs/2024/access.log` のようにスラッシュで階層を表現できる |
 | バージョンID | バージョニング有効時に付与される識別子。同じキーに上書きしても過去のバージョンを保持・復元できる |
@@ -40,9 +40,9 @@ EBS上に構成したファイルシステムやEFSは、ディレクトリ構�
 | バケットポリシー | バケット単位のアクセス制御。JSON形式のIAMポリシーで、誰がどの操作を許可・拒否されるかを定義する |
 | ACL（アクセス制御リスト） | オブジェクトやバケット単位のアクセス許可。S3 Object Ownershipで無効化できる |
 
-### バケットポリシーの実務と試験
+### バケットポリシー
 
-バケットポリシーはS3バケットに付けるリソースベースポリシーです。JSON形式でPrincipal（誰が）、Action（何を）、Resource（どのバケットまたはオブジェクトに）、Effect（許可または拒否）を指定します。
+**バケットポリシー**は、バケットに誰がアクセスできるかを、バケット側に書くポリシーです。リソースの側に付けるので、リソースベースポリシーと呼ばれる種類に当たります。JSON形式でPrincipal（誰が）、Action（何を）、Resource（どのバケットまたはオブジェクトに）、Effect（許可または拒否）を指定します。
 
 IAMポリシーは「ユーザーやロールに対して何を許可するか」、バケットポリシーは「バケットに対して誰のアクセスを許可するか」という視点の違いがあります。
 
@@ -58,7 +58,7 @@ IAMポリシーは「ユーザーやロールに対して何を許可するか�
 | 特定アカウントにのみ読み取りを許可 | PrincipalにクロスアカウントのARN（Amazon Resource Name）を指定し `s3:GetObject` を許可 |
 | HTTPS通信のみを許可 | Conditionで `aws:SecureTransport: false` のリクエストを `Deny` |
 | 特定のVPCエンドポイントからのみアクセス | Conditionで `aws:sourceVpce` を指定して `Deny` |
-| CloudFrontからのみアクセス | Origin Access Control（OAC）とバケットポリシーでCloudFrontディストリビューションを許可 |
+| CloudFrontからのみアクセス | [オリジンアクセスコントロール（OAC）](/books/aws-saa-c03/network-performance#cloudfrontのオリジンアクセスコントロールoac)とバケットポリシーでCloudFrontディストリビューションを許可 |
 | Data Firehoseからの書き込みを許可 | 配信ストリームが使うIAMロールに `s3:PutObject` を許可 |
 
 <Callout type="warning">
@@ -67,6 +67,18 @@ IAMポリシーは「ユーザーやロールに対して何を許可するか�
 S3 Object OwnershipのBucket owner enforcedではACLが無効になり、バケットポリシーなどのポリシーでアクセスを制御します。新しい汎用バケットではBucket owner enforcedがデフォルトです。動作はAWS公式の[S3 Object Ownership](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/about-object-ownership.html)で確認できます。
 
 </Callout>
+
+### S3の署名付きURL
+
+**署名付きURL**は、AWSの認証情報を持たない相手に、期限付きでオブジェクトのダウンロードやアップロードを許可するURLです。バケットを公開せずに、特定のファイルだけを渡せます。
+
+- URLでできる操作は、URLを作成したIAMユーザーやロールの権限の範囲に限られる
+- 期限内なら、URLを知っている人は誰でも何度でも使える
+- 有効期間は、IAMユーザーの認証情報で作ると最長7日。IAMロールなどの一時認証情報で作ると、その認証情報の期限が切れた時点でURLも使えなくなる
+
+CloudFrontから配信するファイルを特定の利用者に限定する場合は、CloudFrontの署名付きURLか署名付きCookieを使います。個別のファイルには署名付きURL、複数のファイルには署名付きCookieが向いています。
+
+仕様はAWS公式の[S3の署名付きURL](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/using-presigned-url.html)と[CloudFrontの署名付きURLと署名付きCookieの選択](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/private-content-choosing-signed-urls-cookies.html)で確認できます。
 
 ### 参考リンク
 
@@ -91,21 +103,34 @@ S3はファイルシステムではなくオブジェクトストレージです
 
 ## S3ストレージクラス
 
-| ストレージクラス | 向いているデータ | 最小保存期間 | 取り出し料金 |
-|---|---|---|---|
-| S3 Standard | 頻繁にアクセスするデータ | なし | なし |
-| S3 Intelligent-Tiering | アクセス頻度が読みにくいデータ | なし | なし（監視と自動化の料金がかかる） |
-| S3 Standard-IA | 低頻度だが、すぐ取り出したいデータ | 30日 | あり |
-| S3 One Zone-IA | 低頻度で、失っても作り直せるデータ | 30日 | あり |
-| S3 Glacier Instant Retrieval | 四半期に1回程度だが、すぐ取り出したいアーカイブ | 90日 | あり |
-| S3 Glacier Flexible Retrieval | 取り出しに数分から数時間かけてよい<u>アーカイブ</u> | 90日 | あり |
-| S3 Glacier Deep Archive | 取り出しに数時間以上かけてよい長期保管 | 180日 | あり |
+S3のストレージクラスは、アクセスの頻度と、取り出しにかけられる時間で選びます。耐久性は、次のどのクラスも99.999999999%（イレブンナイン）です。
 
-最小保存期間より早く削除しても、その期間分の料金がかかります。One Zone-IAは1つのAZにだけ保存するため、そのAZが失われるとデータも失われます。条件はAWS公式の[S3ストレージクラス](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/storage-class-intro.html)で確認できます。
+### すぐに取り出せるストレージクラス
+
+| ストレージクラス | 向いているデータ | 取り出し時間 | 可用性 | 最小保存期間 | 取り出し料金 |
+|---|---|---|---|---|---|
+| S3 Standard | 頻繁にアクセスする | ミリ秒 | 99.99% | なし | なし |
+| S3 Intelligent-Tiering | アクセス頻度が読めない、変わる | ミリ秒 | 99.9% | なし | なし（監視と自動化の料金がかかる） |
+| S3 Standard-IA | 月1回程度のアクセスで、失うと困る | ミリ秒 | 99.9% | 30日 | あり |
+| S3 One Zone-IA | 月1回程度のアクセスで、失っても作り直せる | ミリ秒 | 99.5% | 30日 | あり |
+
+IAはInfrequent Access（低頻度アクセス）の略です。One Zone-IAは1つのAZにだけ保存するため、Standard-IAより安い代わりに、そのAZが失われるとデータも失われます。
+
+Intelligent-Tieringは、30日間アクセスのないオブジェクトを低頻度アクセス用の階層へ、90日間アクセスのないオブジェクトをさらに安い階層へ自動で移します。アクセスされると、高頻度アクセス用の階層へ戻します。どの階層でもミリ秒で取り出せます。任意で有効にするアーカイブ用の2つの階層だけは、Glacierと同じように復元が必要です。
+
+### S3 Glacierのストレージクラス
+
+| ストレージクラス | 向いているデータ | 取り出し時間 | 可用性 | 最小保存期間 | 取り出し料金 |
+|---|---|---|---|---|---|
+| S3 Glacier Instant Retrieval | 四半期に1回程度のアクセスで、すぐに必要になるアーカイブ | ミリ秒 | 99.9% | 90日 | あり |
+| S3 Glacier Flexible Retrieval | 年に1回程度のアクセスで、待てるアーカイブ | 1分〜12時間（[取り出しオプション](#glacierの取り出しオプション)で変わる） | 99.99%（復元後） | 90日 | あり（大容量は無料） |
+| S3 Glacier Deep Archive | 年に1回未満のアクセスで、長期間保管するアーカイブ | 12時間以内（大容量は48時間以内） | 99.99%（復元後） | 180日 | あり |
+
+最小保存期間より早く削除しても、その期間分の料金がかかります。条件はAWS公式の[S3ストレージクラス](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/storage-class-intro.html)と[S3 Intelligent-Tieringの仕組み](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/intelligent-tiering-overview.html)で確認できます。
 
 ### Glacierの取り出しオプション
 
-S3 Glacier Flexible RetrievalとS3 Glacier Deep Archiveのオブジェクトは、そのままでは読めません。先に復元をリクエストし、完了してから読みます。復元されるのは一時的なコピーで、読める日数をリクエスト時に指定します。復元にかかる時間と料金は、次の3つから選びます。
+S3 Glacier Flexible RetrievalとS3 Glacier Deep Archiveのオブジェクトは、そのままでは読めません。先に復元をリクエストし、完了してから読みます。復元されるのは一時的なコピーで、読める日数をリクエスト時に指定します。復元にかかる時間と料金は、取り出しオプションで変わります。
 
 | オプション | Flexible Retrieval | Deep Archive | 選ぶ場面 |
 |---|---|---|---|
@@ -117,7 +142,9 @@ S3 Glacier Flexible RetrievalとS3 Glacier Deep Archiveのオブジェクトは�
 
 復元を待たずにミリ秒で読みたいアーカイブには、S3 Glacier Instant Retrievalを使います。時間と条件はAWS公式の[アーカイブの取り出しオプション](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/restoring-objects-retrieval-options.html)で確認できます。
 
-### S3 Lifecycleの設定例
+### S3 Lifecycle
+
+**S3 Lifecycle**は、作成からの日数などに応じて、オブジェクトを安いストレージクラスへ移したり、削除したりする機能です。
 
 次の例は、`logs/` プレフィックスの現行オブジェクトを30日後にStandard-IA、90日後にGlacier Flexible Retrievalへ移し、365日後に期限切れにします。非現行バージョンは90日後に削除します。
 
@@ -206,7 +233,7 @@ S3 Versioningでは、上書きや削除後も非現行バージョンや削除�
 
 ---
 
-## S3 Storage Lensで使用状況を分析する
+## S3 Storage Lens
 
 **S3 Storage Lens**は、S3の使用量とアクティビティを、組織やアカウント全体で把握する分析機能です。ダッシュボードで、リージョン、ストレージクラス、バケットなどの単位の内訳を見られます。
 
@@ -267,6 +294,14 @@ S3 Storage Lensと混同しやすい機能が2つあります。
 
 ---
 
+## S3のMFA Delete
+
+**MFA Delete**は、オブジェクトのバージョンの完全な削除と、バージョニングの状態の変更に、MFAのコードを必須にする機能です。バージョニングを使うバケットで設定します。
+
+有効にできるのは、バケットを所有するアカウントのルートユーザーだけです。設定にはAWS CLIかAPIを使い、マネジメントコンソールからは設定できません。S3 Lifecycleを設定したバケットでは使えません（[MFA Deleteの設定](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/MultiFactorAuthenticationDelete.html)）。
+
+---
+
 ## S3 Object Lock
 
 **S3 Object Lock** は、オブジェクトのバージョンを、一定期間、削除・上書きできないようにする機能です。バージョニングを有効にしたバケットで使います。期間を決めずに保護する場合は**リーガルホールド**を付け、解除するまで保護します。監査ログなど、改ざんを防ぐ必要があるデータに使います（[S3 Object Lock](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/object-lock.html)）。
@@ -310,14 +345,7 @@ S3以外のストレージは、それぞれ別の章で詳しく扱います。
   maxHeight="none"
 />
 
-設計では次を確認します。
-
-1. 画像や静的ファイルはS3へ保存し、CloudFrontから配信する
-2. EC2の起動・作業用ブロックストレージはgp3 EBSを基準に測定する
-3. 複数AZのアプリケーションで共有するLinuxファイルはEFSへ置く
-4. 並列処理の高スループットな作業領域はFSx for Lustreを検討する
-5. バックアップ、暗号化、保持期間、復元試験をストレージごとに決める
-6. CloudWatchでIOPS、スループット、キュー、容量、バースト状態を監視する
+EC2ごとに使うディスクはEBS、複数のAZのEC2で共有するファイルはEFSに分けます。
 
 ---
 
