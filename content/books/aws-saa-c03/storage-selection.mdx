@@ -103,6 +103,20 @@ S3はファイルシステムではなくオブジェクトストレージです
 
 最小保存期間より早く削除しても、その期間分の料金がかかります。One Zone-IAは1つのAZにだけ保存するため、そのAZが失われるとデータも失われます。条件はAWS公式の[S3ストレージクラス](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/storage-class-intro.html)で確認できます。
 
+### Glacierの取り出しオプション
+
+S3 Glacier Flexible RetrievalとS3 Glacier Deep Archiveのオブジェクトは、そのままでは読めません。先に復元をリクエストし、完了してから読みます。復元されるのは一時的なコピーで、読める日数をリクエスト時に指定します。復元にかかる時間と料金は、次の3つから選びます。
+
+| オプション | Flexible Retrieval | Deep Archive | 選ぶ場面 |
+|---|---|---|---|
+| 迅速（Expedited） | 1〜5分（250 MB未満のオブジェクト） | 使えない | 一部のデータが急に必要になった。料金は最も高い |
+| 標準（Standard） | 3〜5時間 | 12時間以内 | 数時間待てる。指定しないとこれになる |
+| 大容量（Bulk） | 5〜12時間 | 48時間以内 | 大量のデータを、最も安く取り出したい |
+
+迅速は、混雑しているとリクエストが受け付けられないことがあります。<Marker>必要なときに必ず迅速取り出しを使いたい要件では、**プロビジョンドキャパシティ**を購入します。</Marker>
+
+復元を待たずにミリ秒で読みたいアーカイブには、S3 Glacier Instant Retrievalを使います。時間と条件はAWS公式の[アーカイブの取り出しオプション](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/restoring-objects-retrieval-options.html)で確認できます。
+
 ### S3 Lifecycleの設定例
 
 次の例は、`logs/` プレフィックスの現行オブジェクトを30日後にStandard-IA、90日後にGlacier Flexible Retrievalへ移し、365日後に期限切れにします。非現行バージョンは90日後に削除します。
@@ -255,7 +269,9 @@ S3 Storage Lensと混同しやすい機能が2つあります。
 
 ## S3 Object Lock
 
-**S3 Object Lock** は、オブジェクトのバージョンを、一定期間、削除・上書きできないようにする機能です。バージョニングを有効にしたバケットで使います。期間を決めずに保護する場合は**リーガルホールド**を付け、解除するまで保護します。監査ログなど、改ざんを防ぐ必要があるデータに使います（[S3 Object Lock](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/object-lock.html)）。保持モードの違いは[データ保護](/books/aws-saa-c03/data-security)で扱います。
+**S3 Object Lock** は、オブジェクトのバージョンを、一定期間、削除・上書きできないようにする機能です。バージョニングを有効にしたバケットで使います。期間を決めずに保護する場合は**リーガルホールド**を付け、解除するまで保護します。監査ログなど、改ざんを防ぐ必要があるデータに使います（[S3 Object Lock](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/object-lock.html)）。
+
+保持期間を設定するときは、ルートユーザーも削除できない**コンプライアンスモード**か、権限を持つユーザーは削除できる**ガバナンスモード**を選びます（[2つのモードの違い](/books/aws-saa-c03/data-security#コンプライアンスモードとガバナンスモード)）。
 
 ---
 
@@ -313,6 +329,7 @@ S3以外のストレージは、それぞれ別の章で詳しく扱います。
 | 静的ファイルを高い耐久性で保存し、CloudFrontから配信したい | S3 | 容量を事前に決めずに保存でき、CloudFrontのオリジンにできる |
 | 別アカウントにだけバケットの読み取りを許可したい | バケットポリシー | Principalに別アカウントを指定できる |
 | HTTPSでのアクセスだけを許可したい | バケットポリシーの `aws:SecureTransport` 条件 | HTTPのリクエストを拒否できる |
+| Glacier Flexible Retrievalの一部のデータを、数分で取り出したい | 迅速（Expedited）取り出し | 250 MB未満なら通常1〜5分で復元できる |
 | EC2の起動ディスクやデータベース用のディスク | EBS | EC2へブロックデバイスとしてアタッチできる |
 | Linuxの複数EC2から同じファイルをNFSで共有したい | EFS | 複数AZで共有できるマネージドNFS |
 | WindowsのSMB共有とActive Directory連携が必要 | FSx for Windows File Server | Windowsネイティブのファイル共有を使える |

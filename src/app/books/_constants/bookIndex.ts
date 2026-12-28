@@ -89,6 +89,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
       items: [
         { label: 'S3', chapter: 'storage-selection' },
         { label: 'S3ストレージクラス', chapter: 'storage-selection', heading: 'S3ストレージクラス' },
+        { label: 'Glacierの取り出し', chapter: 'storage-selection', heading: 'Glacierの取り出しオプション' },
         { label: 'S3 Storage Lens', chapter: 'storage-selection', heading: 'S3 Storage Lensで使用状況を分析する' },
         { label: 'S3 Replication', chapter: 'storage-selection', heading: 'S3 Replication' },
         { label: 'S3マルチリージョンアクセスポイント', chapter: 'storage-selection', heading: 'S3マルチリージョンアクセスポイント' },
@@ -177,6 +178,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'S3の暗号化（SSE-S3・SSE-KMS・SSE-C）', chapter: 'data-security', heading: 'S3のサーバー側暗号化' },
         { label: 'Secrets Manager', chapter: 'application-security', heading: 'Secrets Manager' },
         { label: 'Parameter Store', chapter: 'application-security', heading: 'Systems Manager Parameter Store' },
+        { label: 'AWS Artifact', chapter: 'data-security', heading: 'AWS Artifact' },
         { label: 'ACM', chapter: 'application-security', heading: 'ACMでTLS証明書を管理する' },
       ],
     },
@@ -201,6 +203,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
       label: 'バックアップ・災害対策',
       items: [
         { label: 'AWS Backup', chapter: 'data-security', heading: 'AWS Backupで複数サービスを一元管理する' },
+        { label: 'コンプライアンスモード', chapter: 'data-security', heading: 'コンプライアンスモードとガバナンスモード' },
         { label: 'ポイントインタイムリカバリ', chapter: 'disaster-recovery', heading: 'ポイントインタイムリカバリ' },
         { label: '災害対策（RTO・RPO）', chapter: 'disaster-recovery' },
         { label: 'Elastic Disaster Recovery', chapter: 'disaster-recovery', heading: 'AWS Elastic Disaster Recoveryでサーバーを復旧する' },

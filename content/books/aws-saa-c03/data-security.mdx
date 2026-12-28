@@ -234,25 +234,6 @@ ACMの更新条件はAWS公式の[DNSで検証されたドメインの更新](ht
 
 AWS Backupの設定要素は、AWS公式の[バックアッププラン](https://docs.aws.amazon.com/ja_jp/aws-backup/latest/devguide/about-backup-plans.html)で確認できます。サービスやリージョンによって対応機能が異なるため、採用前に[機能の可用性](https://docs.aws.amazon.com/ja_jp/aws-backup/latest/devguide/backup-feature-availability.html)も確認します。
 
-### レプリケーションとバックアップを分けて考える
-
-S3 Replicationは、オブジェクトを同一リージョンまたは別リージョンのバケットへ自動的に複製します。別リージョンへの配置、所有権の異なるアカウントへの複製、集約バケットへのコピーなどに使えます。
-
-ただし、レプリケーションとバックアップは目的が異なります。レプリケーションは可用性や別拠点へのコピーに向き、誤操作や意図しない変更まで複製される可能性を考慮します。世代管理、保持期間、削除防止、復元テストを含むバックアップを別に設計します。S3 Replicationの要件はAWS公式の[オブジェクトのレプリケーション](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/replication.html)で確認できます。
-
-### WORM要件には変更不能な保持を使う
-
-**WORM**（Write Once Read Many）は、一度書いたデータを保持期間中に変更・削除できないようにする考え方です。
-
-| 対象 | 機能 | 主な用途 |
-|---|---|---|
-| S3オブジェクト | S3 Object Lock | オブジェクトバージョンへ保持期間やリーガルホールドを適用する |
-| AWS Backupの復旧ポイント | AWS Backup Vault Lock | バックアップボールトの保持条件を強制する |
-
-S3 Object LockとAWS Backup Vault Lockには、権限を持つ利用者が保護を解除できるガバナンスモードと、保持期間中の変更をより厳格に防ぐコンプライアンスモードがあります。コンプライアンスモードは確定後に解除できない条件があるため、本番適用前に保持期間と費用を検証します。
-
-詳細はAWS公式の[S3 Object Lock](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/object-lock.html)と[AWS Backup Vault Lock](https://docs.aws.amazon.com/ja_jp/aws-backup/latest/devguide/vault-lock.html)で確認できます。
-
 <Callout type="warning">
 ### バックアップ成功だけでは復旧できると証明できない
 
@@ -260,24 +241,42 @@ S3 Object LockとAWS Backup Vault Lockには、権限を持つ利用者が保護
 
 </Callout>
 
+### レプリケーションとバックアップを分けて考える
+
+S3 Replicationは、オブジェクトを同一リージョンまたは別リージョンのバケットへ自動的に複製します。別リージョンへの配置、所有権の異なるアカウントへの複製、集約バケットへのコピーなどに使えます。
+
+ただし、レプリケーションとバックアップは目的が異なります。レプリケーションは可用性や別拠点へのコピーに向き、誤操作や意図しない変更まで複製される可能性を考慮します。世代管理、保持期間、削除防止、復元テストを含むバックアップを別に設計します。S3 Replicationの要件はAWS公式の[オブジェクトのレプリケーション](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/replication.html)で確認できます。
+
+### コンプライアンスモードとガバナンスモード
+
+**コンプライアンスモード**は、保持期間が終わるまで、ルートユーザーを含む誰も、データの上書きと削除をできない設定です。**ガバナンスモード**では、特別な権限を持つユーザーだけが、上書き、削除、設定の変更をできます。
+
+| | コンプライアンスモード | ガバナンスモード |
+|---|---|---|
+| 保持期間中の上書きと削除 | 誰もできない | 権限を持つユーザーはできる |
+| 保護の解除 | できない | 権限を持つユーザーはできる |
+| 向く要件 | 法令などで、管理者による削除も防ぐ | 誤削除を防ぎ、必要なときは管理者が消せるようにする |
+
+<Marker>「ルートユーザーでも削除できない」「管理者も変更できない」という要件なら、コンプライアンスモードです。</Marker>
+
+2つのモードは、次の機能で保護を設定するときに選びます。
+
+| 機能 | 保護する対象 | コンプライアンスモードの動作 |
+|---|---|---|
+| S3 Object Lock | S3オブジェクトのバージョン | 保持期間は延長できるが、短縮はできない |
+| AWS Backup Vault Lock | バックアップボールトの復旧ポイント | 設定時に3日以上の猶予期間を決める。その間はロックを取り消せるが、過ぎると誰も外せない |
+
+コンプライアンスモードで保持期間を長く設定しすぎると、期間が終わるまで消せず、保管料金もかかり続けます。S3は先にガバナンスモードで、AWS Backupは猶予期間のうちに、保持期間が正しいかを確認します。
+
+一度書き込んだデータの変更と削除を防ぐ保存方式を**WORM**（Write Once Read Many）と呼びます。問題文に「WORM」とあれば、この2つの機能が候補です。詳細はAWS公式の[S3 Object Lock](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/object-lock.html)と[AWS Backup Vault Lock](https://docs.aws.amazon.com/ja_jp/aws-backup/latest/devguide/vault-lock.html)で確認できます。
+
 ---
 
-## コンプライアンス要件をAWSの制御へ対応付ける
+## AWS Artifact
 
-コンプライアンス対応では、規格名だけでAWSサービスを選びません。「どのデータを」「誰から」「どれだけの期間」「どの証跡を残して」保護するかを具体的な制御へ分解します。
+**AWS Artifact**は、ISO、PCI、SOCなど、AWSが受けた監査の報告書をダウンロードするサービスです。AWS側の準拠状況を監査人に示すときに使います。
 
-| 要件の例 | AWSでの実装候補 |
-|---|---|
-| 保存データを暗号化し、鍵の利用者を限定する | KMS、Key Policy、IAM Policy、CloudTrail |
-| 通信を暗号化し、証明書を更新する | TLS、ACM、DNS検証、EventBridge通知 |
-| 記録を一定期間変更不能にする | S3 Object Lock、AWS Backup Vault Lock |
-| 指定期間を過ぎたデータを削除する | S3 Lifecycle、AWS Backupのライフサイクル |
-| 操作と構成変更の証跡を残す | CloudTrail、AWS Config |
-| AWSの監査報告書を監査人へ提示する | AWS Artifact |
-
-AWS Artifactでは、ISO、PCI、SOCなどに関するAWSのセキュリティ・コンプライアンス文書をオンデマンドで取得できます。ただし、AWSの報告書が利用者側のアプリケーションや運用の準拠を自動的に証明するわけではありません。AWSと利用者の担当範囲を分け、自社が実装するアクセス制御、暗号化、ログ、保持、復旧の証跡を残します。
-
-AWS Artifactの役割は[AWS Artifactとは](https://docs.aws.amazon.com/ja_jp/artifact/latest/ug/what-is-aws-artifact.html)、責任範囲はAWS公式の[責任共有モデル](https://docs.aws.amazon.com/ja_jp/wellarchitected/latest/security-pillar/shared-responsibility.html)で確認できます。
+報告書で示せるのはAWSが担当する範囲だけです。自社のアプリケーションや運用の準拠は、自社で示します（[AWS Artifactとは](https://docs.aws.amazon.com/ja_jp/artifact/latest/ug/what-is-aws-artifact.html)）。
 
 ---
 
@@ -294,19 +293,9 @@ AWS Artifactの役割は[AWS Artifactとは](https://docs.aws.amazon.com/ja_jp/a
   maxHeight="none"
 />
 
-設計では次を確認します。
+契約書のバケットは、[S3 Block Public Access](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/access-control-block-public-access.html)で公開を防ぎます。業務アプリのIAMロールには、S3の読み書きと、KMSキーの利用の両方を許可します。<Marker>S3へのアクセスを許可しても、KMSキーを使う許可がなければ、暗号化された契約書は読めません。</Marker>
 
-1. S3 Block Public Accessとバケットポリシーで公開アクセスを防ぐ
-2. 業務アプリのIAM Roleへ必要なS3操作だけを許可する
-3. KMSのキーポリシーとIAMポリシーの両方で復号主体を限定する
-4. S3 Lifecycleで契約上の保持期間を実装する
-5. リージョン障害への要件があればS3 Cross-Region Replicationを使う
-6. CloudTrailのデータイベントでオブジェクト操作を記録し、監査ログを変更不能に保護する
-7. 定期的に復元手順とKMSキーへのアクセスをテストする
-
-S3の公開防止はAWS公式の[S3 Block Public Access](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/access-control-block-public-access.html)、オブジェクト操作の記録は[CloudTrailのデータイベント](https://docs.aws.amazon.com/ja_jp/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html)で確認できます。
-
-<Marker>データ本体へのアクセス許可と、暗号化に使うKMSキーの利用許可は別々に確認します。</Marker>
+監査ログのバケットは、S3 Object Lockのコンプライアンスモードにします。管理者の権限が悪用されても、保持期間中はログを消せません。契約書へのアクセスは、CloudTrailの[データイベント](https://docs.aws.amazon.com/ja_jp/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html)を有効にすると記録されます。
 
 ---
 
@@ -315,37 +304,13 @@ S3の公開防止はAWS公式の[S3 Block Public Access](https://docs.aws.amazon
 | 問題文の要件 | 第一候補 | 判断理由 |
 |---|---|---|
 | 複数サービスのバックアップを同じポリシーで管理したい | AWS Backup | スケジュール、保持、コピーを一元管理できる |
-| S3オブジェクトを保持期間中は削除不能にしたい | S3 Object Lockのコンプライアンスモード | WORMの保持を強制できる |
-| 特権利用者によるバックアップ削除も防ぎたい | AWS Backup Vault Lockのコンプライアンスモード | 復旧ポイントの保持条件を変更不能にできる |
+| S3オブジェクトを保持期間中は削除不能にしたい | S3 Object Lockの[コンプライアンスモード](#コンプライアンスモードとガバナンスモード) | ルートユーザーも削除できない |
+| 特権利用者によるバックアップ削除も防ぎたい | AWS Backup Vault Lockの[コンプライアンスモード](#コンプライアンスモードとガバナンスモード) | 猶予期間の後は、誰もロックを解除できない |
 | S3のデータを別リージョンへ継続的に複製したい | S3 Cross-Region Replication | 別リージョンのバケットへオブジェクトを複製できる |
 | 鍵の管理者とデータの利用者を分離したい | カスタマーマネージドKMSキーとKey Policy | キー管理と暗号化操作の権限を分けられる |
 | ALBでHTTPSを終端し、証明書更新の運用を減らしたい | DNS検証のACM証明書 | 統合サービスで証明書の管理された更新を利用できる |
 | AWSのSOCやPCI関連文書を取得したい | AWS Artifact | AWSの監査・コンプライアンス文書を取得できる |
 | 古いS3オブジェクトを自動で移行・削除したい | S3 Lifecycle | 経過日数などに基づく移行と期限切れを自動化できる |
-
----
-
-## よくあるハマりどころ
-
-### 暗号化を有効にすれば誰も読めないと思う
-
-暗号化は、許可された主体による復号を前提にしています。データへのアクセス許可とKMSキーの利用許可が広ければ、暗号化済みでも閲覧できます。IAM、リソースポリシー、キーポリシーを一緒に確認します。
-
-### KMSキーをローテーションすると既存データも再暗号化されると思う
-
-自動ローテーションはキーマテリアルを更新しますが、既存データを再暗号化しません。再暗号化が要件なら、データ移行やアプリケーション側の処理を別に設計します。
-
-### ACM証明書を発行した後にDNS検証用CNAMEを削除する
-
-DNS検証用CNAMEは継続的な自動更新にも使われます。証明書の発行後も残し、更新失敗のイベントを監視します。
-
-### レプリケーションだけで誤削除にも備えたと思う
-
-複製先にも変更や削除の影響が及ぶ条件を確認し、Versioning、Object Lock、AWS Backup、保持ポリシーを要件に応じて組み合わせます。
-
-### 保持期間を決めずにコンプライアンスモードでロックする
-
-変更不能になったデータは、誤った保持期間でも途中で削除できない場合があります。ガバナンスモードで設定と運用を検証し、法務・監査部門の承認後にコンプライアンスモードを適用します。
 
 ---
 

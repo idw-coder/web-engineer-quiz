@@ -37,7 +37,7 @@ chapterLabel: '付録'
 | AWS Key Management Service（KMS） | 暗号鍵を作成・管理し、暗号化を制御 | [KMSの判断軸](/books/aws-saa-c03/data-security#kmsの判断軸) |
 | AWS CloudHSM | 利用者専用のHSMで暗号鍵を保管・使用 | [CloudHSMは専用のHSMで鍵を管理する](/books/aws-saa-c03/data-security#cloudhsmは専用のhsmで鍵を管理する) |
 | AWS Certificate Manager（ACM） | AWS統合サービスで使うTLS証明書を発行・更新 | [転送中の暗号化とACM証明書の更新](/books/aws-saa-c03/data-security#転送中の暗号化とacm証明書の更新) |
-| AWS Artifact | AWSのコンプライアンスレポートや契約文書を取得 | [コンプライアンス要件をAWSの制御へ対応付ける](/books/aws-saa-c03/data-security#コンプライアンス要件をawsの制御へ対応付ける) |
+| AWS Artifact | AWSのコンプライアンスレポートや契約文書を取得 | [AWS Artifact](/books/aws-saa-c03/data-security#aws-artifact) |
 
 ---
 
@@ -99,16 +99,18 @@ chapterLabel: '付録'
 | S3 Storage Lens | S3の使用量とアクティビティを組織やアカウント全体で分析 | [S3 Storage Lens](/books/aws-saa-c03/storage-selection#s3-storage-lensで使用状況を分析する) |
 | S3 Replication | オブジェクトを別のバケットへ自動で複製 | [S3 Replication](/books/aws-saa-c03/storage-selection#s3-replication) |
 | S3マルチリージョンアクセスポイント | 複数リージョンのバケットを1つのグローバルエンドポイントから利用 | [S3マルチリージョンアクセスポイント](/books/aws-saa-c03/storage-selection#s3マルチリージョンアクセスポイント) |
+| Glacierの取り出しオプション | 迅速・標準・大容量から、復元の時間と料金を選ぶ | [Glacierの取り出しオプション](/books/aws-saa-c03/storage-selection#glacierの取り出しオプション) |
 | S3 Object Lock | オブジェクトの削除・上書きを一定期間防止 | [S3 Object Lock](/books/aws-saa-c03/storage-selection#s3-object-lock) |
 | S3 Transfer Acceleration | 離れた場所とバケットの間の転送を高速化 | [S3 Transfer Acceleration](/books/aws-saa-c03/storage-selection#s3-transfer-acceleration) |
 | Amazon Elastic Block Store（EBS） | EC2で使う永続ブロックストレージ | [EBSはAZの中でEC2にアタッチするディスク](/books/aws-saa-c03/ebs-volumes#ebsはazの中でec2にアタッチするディスク) |
-| Amazon Elastic File System（EFS） | 複数のLinux環境で共有できるファイルストレージ | [Amazon EFS — Linux向けのマネージドNFS](/books/aws-saa-c03/efs-and-fsx#amazon-efs) |
-| Amazon FSx | Windows、Lustre、ONTAP、OpenZFS向けファイルストレージ | [Amazon FSx — 特定のファイルシステムをマネージドで使う](/books/aws-saa-c03/efs-and-fsx#amazon-fsx) |
+| Amazon Elastic File System（EFS） | 複数のLinux環境で共有できるファイルストレージ | [Amazon EFS](/books/aws-saa-c03/efs-and-fsx#amazon-efs) |
+| Amazon FSx | Windows、Lustre、ONTAP、OpenZFS向けファイルストレージ | [Amazon FSx](/books/aws-saa-c03/efs-and-fsx#amazon-fsx) |
 | AWS Storage Gateway | オンプレミスからAWSストレージを利用 | [ゲートウェイは3種類](/books/aws-saa-c03/storage-gateway#ゲートウェイは3種類) |
-| AWS DataSync | オンプレミス・AWS・他クラウド間でデータをオンライン転送 | [AWS DataSync — ファイルをオンラインで転送する](/books/aws-saa-c03/migration-and-transfer#aws-datasync) |
-| AWS Snow Family | ネットワーク転送が難しい大容量データを物理デバイスで移動（新規の利用者には提供終了） | [Snow Family — 物理デバイスでデータを運ぶ](/books/aws-saa-c03/migration-and-transfer#snow-family) |
-| AWS Transform MGN | サーバーをブロック単位で継続複製し、EC2へ移行 | [AWS Transform MGN — サーバーをそのままAWSへ移す](/books/aws-saa-c03/migration-and-transfer#aws-transform-mgn) |
+| AWS DataSync | オンプレミス・AWS・他クラウド間でデータをオンライン転送 | [AWS DataSync](/books/aws-saa-c03/migration-and-transfer#aws-datasync) |
+| AWS Snow Family | ネットワーク転送が難しい大容量データを物理デバイスで移動（新規の利用者には提供終了） | [Snow Family](/books/aws-saa-c03/migration-and-transfer#snow-family) |
+| AWS Transform MGN | サーバーをブロック単位で継続複製し、EC2へ移行 | [AWS Transform MGN](/books/aws-saa-c03/migration-and-transfer#aws-transform-mgn) |
 | AWS Backup | 複数サービスのバックアップ計画と保持を一元管理 | [AWS Backupで複数サービスを一元管理する](/books/aws-saa-c03/data-security#aws-backupで複数サービスを一元管理する) |
+| AWS Backup Vault Lock | バックアップの削除と保持期間の変更を防止 | [コンプライアンスモードとガバナンスモード](/books/aws-saa-c03/data-security#コンプライアンスモードとガバナンスモード) |
 | ポイントインタイムリカバリ（PITR） | RDS、Aurora、DynamoDBのデータを、指定した日時の状態で復元 | [ポイントインタイムリカバリ](/books/aws-saa-c03/disaster-recovery#ポイントインタイムリカバリ) |
 | AWS Elastic Disaster Recovery | サーバーを継続複製し、AWS上で復旧 | [AWS Elastic Disaster Recoveryでサーバーを復旧する](/books/aws-saa-c03/disaster-recovery#aws-elastic-disaster-recoveryでサーバーを復旧する) |
 
@@ -130,7 +132,7 @@ chapterLabel: '付録'
 | Amazon Neptune | グラフデータベース | [Amazon Neptune](/books/aws-saa-c03/database-selection#amazon-neptune) |
 | Amazon Redshift | データウェアハウス | [Amazon Redshift](/books/aws-saa-c03/database-selection#amazon-redshift) |
 | RedshiftのゼロETL統合 | AuroraやDynamoDBなどのデータをRedshiftへ自動で複製 | [ゼロETL統合](/books/aws-saa-c03/database-selection#etlを作らずに取り込むゼロetl統合) |
-| AWS Database Migration Service（DMS） | データベースの全ロードと継続レプリケーション | [AWS DMS — データベースを止める時間を抑えて移す](/books/aws-saa-c03/migration-and-transfer#aws-dms) |
+| AWS Database Migration Service（DMS） | データベースの全ロードと継続レプリケーション | [AWS DMS](/books/aws-saa-c03/migration-and-transfer#aws-dms) |
 
 ---
 
@@ -162,7 +164,7 @@ chapterLabel: '付録'
 | EMRのインスタンスフリート | 複数のインスタンスタイプとAZを候補にしてクラスターを起動 | [EMRのインスタンスフリート](/books/aws-saa-c03/data-ingestion-and-analytics#emrのインスタンスフリート) |
 | Amazon QuickSight | データをダッシュボードで可視化 | [QuickSightで可視化する](/books/aws-saa-c03/data-ingestion-and-analytics#quicksightで可視化する) |
 | Amazon OpenSearch Service | 検索、ログ分析、可視化を提供 | [Amazon OpenSearch Service](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-opensearch-service) |
-| AWS Transfer Family | SFTP・FTPS・FTP・AS2でAWSストレージへファイル転送 | [AWS Transfer Family — SFTPなどの受け口をAWSに用意する](/books/aws-saa-c03/migration-and-transfer#aws-transfer-family) |
+| AWS Transfer Family | SFTP・FTPS・FTP・AS2でAWSストレージへファイル転送 | [AWS Transfer Family](/books/aws-saa-c03/migration-and-transfer#aws-transfer-family) |
 
 ---
 
