@@ -61,13 +61,26 @@ AWS Transfer Familyは、SFTP、FTPS、FTP、AS2のファイル転送サーバ�
 | 対応プロトコル | SFTP、FTPS、FTP、AS2。ブラウザーからの転送にも対応する |
 | 保存先 | S3、EFS |
 | ユーザーの認証 | サービスで管理するユーザー、Active Directory、Lambdaなどを使ったカスタムの認証 |
-| エンドポイント | インターネットに公開するか、VPCの中だけで使うかを選ぶ。FTPはVPCの中でだけ使える |
 
 <SpeechBubble character="/images/fork_suit_man_color.png" name="先生" side="right">
 DataSyncとTransfer Familyはどちらもファイルを送りますが、転送を始めるのが誰かが違います。DataSyncは自社がAWSから転送タスクを実行し、Transfer Familyは取引先などの外部がSFTPで送ってきます。
 </SpeechBubble>
 
-仕様はAWS公式の[AWS Transfer Familyとは](https://docs.aws.amazon.com/ja_jp/transfer/latest/userguide/what-is-aws-transfer-family.html)で確認できます。
+### Transfer Familyのエンドポイントを選ぶ
+
+エンドポイントは、取引先や社内のクライアントが接続する宛先です。どこから接続するかと、IPアドレスを固定する必要があるかで選びます。
+
+| エンドポイント | 接続元 | 固定IPアドレス | Security Group | 使えないプロトコル |
+|---|---|---|---|---|
+| パブリック | インターネット | 使えない | 使えない | FTP、FTPS |
+| VPC（インターネット向け） | インターネットとVPC内 | Elastic IPを付けられる | 使える | FTP |
+| VPC（内部） | VPC内と、VPN・Direct Connectなどでつないだ拠点 | プライベートIPアドレスを使う | 使える | なし |
+
+パブリックエンドポイントは、VPCを用意せずに、社外からSFTPで受け取り始められます。<Marker>取引先のファイアウォールに接続先のIPアドレスを登録する要件や、接続元のIPアドレスを制限する要件なら、VPCのインターネット向けエンドポイントを選び、Elastic IPとSecurity Groupを設定します。</Marker>
+
+可用性の面では、パブリックエンドポイントは複数のAZに自動で配置されます。VPCのエンドポイントは、サブネットを自分で選びます。1つでも作成できますが、AZ障害に備えて複数のAZを指定します。
+
+仕様は、AWS公式の[AWS Transfer Familyとは](https://docs.aws.amazon.com/ja_jp/transfer/latest/userguide/what-is-aws-transfer-family.html)、[VPCでサーバーを作成する](https://docs.aws.amazon.com/ja_jp/transfer/latest/userguide/create-server-in-vpc.html)と[Transfer Familyの耐障害性](https://docs.aws.amazon.com/ja_jp/transfer/latest/userguide/disaster-recovery-resiliency.html)で確認できます。
 
 ---
 
@@ -197,6 +210,7 @@ SAA-C03の問題文では、今もSnow Familyが「回線では間に合わな�
 | オンプレミスのNFS・SMBの大量ファイルを、S3・EFS・FSxへ移行したい | DataSync | 転送、検証、スケジュールを管理できる |
 | オンプレミスで毎日作られるファイルを、定期的にS3へ送りたい | DataSync | 転送タスクをスケジュールで繰り返せる |
 | 取引先が使っているSFTPのまま、ファイルをS3で受け取りたい | Transfer Family | マネージドのSFTPエンドポイントを用意できる |
+| SFTPの接続先を固定IPアドレスにして、取引先のファイアウォールに登録したい | Transfer FamilyのVPCエンドポイント（インターネット向け） | Elastic IPを付けられる。パブリックエンドポイントでは固定できない |
 | 多数のサーバーを、アプリケーションを変えずに最小限の停止時間でEC2へ移したい | AWS Transform MGN | ブロック単位で継続的に複製し、短い時間で切り替えられる |
 | データベースを動かしたまま、停止時間を抑えて移行したい | AWS DMS（全ロード + CDC） | 既存のデータと移行中の変更を移せる |
 | OracleからAurora PostgreSQLへ、スキーマごと移したい | DMS Schema ConversionまたはAWS SCT + AWS DMS | スキーマの変換とデータの移行を分けて行う |

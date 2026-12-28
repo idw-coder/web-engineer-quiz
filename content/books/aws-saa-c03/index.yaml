@@ -1,4 +1,4 @@
-title: 'AWS SAA-C03 合格と実務のためのAWS設計入門'
+title: 'AWS SAA-C03 合格と実務のためのAWS入門'
 publishedAt: '2026-06-20'
 description: 'AWS Certified Solutions Architect - Associate (SAA-C03) の出題範囲に沿って、IAM、VPC、EC2、S3、RDS、DynamoDB、CloudFront、SQS、SNS、KMS、CloudFormationなど主要AWSサービスの設計判断を実務目線で学ぶ教科書です。'
 coverImage: '/images/books/cover-aws-saa-c03.svg'

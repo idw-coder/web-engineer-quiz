@@ -73,7 +73,15 @@ Outputs:
 <Callout type="warning">
 ### スタック削除はリソース削除につながる
 
-CloudFormationでスタックを削除すると、原則としてスタック内のリソースも削除されます。S3バケットやRDSなど、削除してはいけないデータを含むリソースでは、DeletionPolicyやバックアップ設計を確認する必要があります。
+CloudFormationでスタックを削除すると、原則としてスタック内のリソースも削除されます。EBSのようにデフォルトで削除されるリソースのデータを残したいときは、テンプレートで `DeletionPolicy` を指定します。
+
+| `DeletionPolicy` の値 | スタックを削除したとき |
+|---|---|
+| `Delete` | リソースも削除する。多くのリソースのデフォルト |
+| `Retain` | リソースを削除せずに残す |
+| `Snapshot` | スナップショットを作ってから削除する。RDSやEBSなど、対応するリソースだけで使える |
+
+RDSのDBクラスターと、クラスターに属さないDBインスタンスは、デフォルトが `Snapshot` です（[DeletionPolicy属性](https://docs.aws.amazon.com/ja_jp/AWSCloudFormation/latest/TemplateReference/aws-attribute-deletionpolicy.html)）。
 
 </Callout>
 
@@ -84,17 +92,6 @@ CloudFormationでスタックを削除すると、原則としてスタック内
 CloudFormationの更新では、テンプレートやパラメータを変更すると、既存リソースに追加・変更・削除が発生します。
 
 本番環境では、いきなり更新するのではなくChange Setで変更内容を確認します。
-
-<MermaidDiagram
-  chart={`
-flowchart LR
-    A["Template変更"] --> B["Change Set作成"]
-    B --> C["差分確認"]
-    C --> D{"問題ない?"}
-    D -->|"Yes"| E["Execute"]
-    D -->|"No"| F["修正して再作成"]
-`}
-/>
 
 Change Setで確認したいポイントは次の通りです。
 
@@ -210,33 +207,6 @@ export class AppStack extends cdk.Stack {
 | インフラ変更をGitでレビューしたい | Infrastructure as Code |
 
 関連する判断として、監査ログやイベント検知は [監視と運用](/books/aws-saa-c03/monitoring-and-cloudwatch)、マルチアカウント管理は [マルチアカウントとフェデレーション](/books/aws-saa-c03/multi-account-and-federation)、バックアップや復旧は [災害対策と復旧設計](/books/aws-saa-c03/disaster-recovery) と組み合わせて考えます。
-
----
-
-## よくあるハマりどころ
-
-### テンプレート外の手動変更を放置する
-
-コンソールで直接変更すると、目の前の問題は解決してもテンプレートとの差分が残ります。緊急対応として手動変更した場合も、後でテンプレートへ反映し、必要ならDrift Detectionで状態を確認します。
-
-### 1つの巨大なスタックに詰め込みすぎる
-
-VPC、アプリ、DB、監視、IAMをすべて1つのスタックにすると、更新影響が大きくなります。ライフサイクルが違うものはスタックを分けると運用しやすくなります。
-
-例:
-
-- ネットワーク基盤スタック
-- アプリケーションスタック
-- 監視・通知スタック
-- 共通IAM・監査スタック
-
-### パラメータを増やしすぎる
-
-環境差分をすべてParametersで吸収しようとすると、スタック作成時の入力が複雑になります。環境ごとにテンプレートを分ける、MappingsやConditionsを使う、CDKで抽象化するなど、読みやすさも含めて判断します。
-
-### データを持つリソースの削除ポリシーを考えない
-
-RDS、DynamoDB、S3、EFSのようにデータを持つリソースは、スタック削除時の扱いが重要です。
 
 ---
 

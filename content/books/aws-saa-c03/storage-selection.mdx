@@ -14,7 +14,18 @@ order: 17
 
 Amazon S3（Simple Storage Service）は、AWSが提供するオブジェクトストレージサービスです。ファイルを「オブジェクト」として保存し、容量を事前にプロビジョニングせず、高い耐久性を持つストレージとして利用できます。S3 Standardなどの耐久性目標はAWS公式の[Amazon S3](https://aws.amazon.com/jp/s3/)で確認できます。
 
-EBS上に構成したファイルシステムやEFSは、ディレクトリ構造でファイルを管理します。一方、オブジェクトストレージはフラットな構造で、各オブジェクトに一意のキーとメタデータを付けて管理します。フォルダのように見える `/images/photo.jpg` も、実際にはフォルダが存在するのではなく、`images/photo.jpg` という1つのキーです。
+EBS上に構成したファイルシステムやEFSは、ディレクトリ構造でファイルを管理します。一方、オブジェクトストレージはフラットな構造で、各オブジェクトに一意のキーとメタデータを付けて管理します。S3コンソールではフォルダに入っているように見えるファイルも、実際には `images/logo.png` という1つのキーを持つオブジェクトです。
+
+<Figure
+  src="/images/aws-saa-c03-s3-flat-keys.drawio.svg"
+  alt="S3コンソールではimagesフォルダとlogsフォルダにファイルが分かれて見えるが、実際に保存されているのはimages/logo.png、images/banner.png、logs/access.logというキーを持つ3つのオブジェクトで、フォルダの階層はないことを示す図"
+  width={662}
+  height={284}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+`images/` のようなキーの先頭部分を**プレフィックス**と呼びます。コンソールは同じプレフィックスのオブジェクトをまとめて、フォルダとして表示します（[フォルダを使用したオブジェクトの整理](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/using-folders.html)）。ライフサイクルルールやバケットポリシーの対象を一部のオブジェクトに絞るときも、プレフィックスを指定します。
 
 ### S3の基本用語
 
@@ -28,23 +39,6 @@ EBS上に構成したファイルシステムやEFSは、ディレクトリ構�
 | ライフサイクルルール | 一定期間後にストレージクラスを変更したり、オブジェクトを自動削除するルール |
 | バケットポリシー | バケット単位のアクセス制御。JSON形式のIAMポリシーで、誰がどの操作を許可・拒否されるかを定義する |
 | ACL（アクセス制御リスト） | オブジェクトやバケット単位のアクセス許可。S3 Object Ownershipで無効化できる |
-
-### S3の構造を図で見る
-
-<MermaidDiagram
-  chart={`
-flowchart TB
-    B["S3 Bucket"] --> O1["Object"]
-    B --> O2["Object"]
-    B --> O3["Object"]
-    O1 --> K1["Key: images/logo.png"]
-    O1 --> D1["Data: file body"]
-    O1 --> M1["Metadata: Content-Type, etc."]
-    O1 --> V1["Version ID: v1, v2..."]
-    O2 --> K2["Key: logs/access.log"]
-    O3 --> K3["Key: backup/db.sql.gz"]
-`}
-/>
 
 ### バケットポリシーの実務と試験
 
@@ -232,6 +226,30 @@ S3 Storage Lensと混同しやすい機能が2つあります。
 | 同一リージョンレプリケーション（SRR） | 複数のバケットのログを1つに集める |
 
 複製されるのは、設定した後に作成または更新されたオブジェクトです。設定前からあるオブジェクトは、S3 Batch Replicationで複製します（[オブジェクトのレプリケーション](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/replication.html)）。バックアップとの違いは[データ保護](/books/aws-saa-c03/data-security)で扱います。
+
+---
+
+## S3マルチリージョンアクセスポイント
+
+**S3マルチリージョンアクセスポイント**は、複数のリージョンにあるS3バケットを、1つのグローバルエンドポイントから利用できるようにする機能です。リージョンごとにルーティングステータスをアクティブかパッシブに設定し、リクエストの送り先を決めます。
+
+| 構成 | リクエストの送り先 | 用途の例 |
+|---|---|---|
+| アクティブ/アクティブ | アクティブなバケットのうち、最も近いリージョンのもの | 世界各地の利用者からのアクセスを速くする |
+| アクティブ/パッシブ | アクティブなバケットだけ。パッシブなバケットには送らない | 災害対策として、別のリージョンに切り替え先を用意する |
+
+<Figure
+  src="/images/aws-saa-c03-s3-mrap.drawio.svg"
+  alt="アクティブ/アクティブ構成では、マルチリージョンアクセスポイントがリージョンAとリージョンBのうち最も近い方のバケットへリクエストを送る。アクティブ/パッシブ構成では、アクティブなリージョンAだけへ送り、パッシブなリージョンBへは送らない。フェイルオーバーでAとBの役割を入れ替える。どちらもバケット間をCRRで双方向に複製する図"
+  width={662}
+  height={390}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+アクティブ/パッシブ構成の切り替えは自動では始まりません。利用者がコンソールやAPIでアクティブとパッシブを入れ替えると、2分以内に送り先が変わります（[フェイルオーバーコントロールの使用](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/UsingFailover.html)）。
+
+<Marker>マルチリージョンアクセスポイントは、データを複製しません。</Marker>バケットの内容を揃えるには、双方向のCRRを設定します。送り先を決めるときにオブジェクトの有無は確認されないため、まだ複製されていないバケットへ送られたGETリクエストは404エラーになります（[リクエストのルーティング](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/MultiRegionAccessPointRequestRouting.html)）。
 
 ---
 

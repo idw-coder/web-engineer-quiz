@@ -218,6 +218,39 @@ Lambda実行ロールやECSタスクロールは、ワークロードのコー�
 
 ポリシーでは、操作を表す `Action` と対象を表す `Resource` に加え、必要なら `Condition` で利用条件を絞ります。たとえば送信元VPCエンドポイント、リクエストのタグ、MFAの有無などを条件にできます。すべてのAWSサービスや操作がリソース単位の指定に対応するわけではないため、利用する操作の[サービス別の認可リファレンス](https://docs.aws.amazon.com/ja_jp/service-authorization/latest/reference/reference_policies_actions-resources-contextkeys.html)で、指定できるリソースタイプと条件キーを確認します。
 
+### ABACでタグの値をもとに許可する
+
+**ABAC**（属性ベースのアクセス制御）は、タグの値を `Condition` の条件にして、操作を許可するかを決める方法です。次のポリシーは、呼び出し元のIAMロールとEC2インスタンスの `project` タグの値が同じときだけ、起動と停止を許可します。
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["ec2:StartInstances", "ec2:StopInstances"],
+      "Resource": "arn:aws:ec2:*:*:instance/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/project": "${aws:PrincipalTag/project}"
+        }
+      }
+    }
+  ]
+}
+```
+
+<Marker>プロジェクトが増えても、ロールとインスタンスに同じ値のタグを付ければよく、ポリシーを書き換える必要はありません。</Marker>
+
+| 条件キー | 確認するもの |
+|---|---|
+| `aws:PrincipalTag/タグキー` | 操作するIAMユーザーやロールのタグ |
+| `aws:ResourceTag/タグキー` | 操作対象のリソースに付いているタグ |
+| `aws:RequestTag/タグキー` | リソースの作成やタグ付けのリクエストで渡されたタグ |
+| `aws:TagKeys` | リクエストに含まれるタグキーの一覧 |
+
+タグを自由に変更できる人は、アクセスできる範囲も変えられます。そのため、`ec2:CreateTags` などのタグを変更する操作も制限します。考え方はAWS公式の[ABACの説明](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/introduction_attribute-based-access-control.html)、キーの仕様は[グローバル条件キー](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/reference_policies_condition-keys.html)で確認できます。
+
 ### 最小権限へ絞る流れ
 
 1. 必要なユースケースを明確にし、動作する権限を用意する

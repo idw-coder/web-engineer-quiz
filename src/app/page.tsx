@@ -324,7 +324,7 @@ const NEWS: { date: string; text: string; link?: string; images?: string[] }[] =
   },
   {
     date: '2026/11/01',
-    text: '教科書「AWS SAA-C03 合格と実務のためのAWS設計入門」に、実務補足「CodeBuildとは？」を追加しました。buildspec.ymlの読み方、CodePipeline・CodeDeployとの役割分担、GitHub Actionsとの連携、エラーの切り分けを解説しています',
+    text: '教科書「AWS SAA-C03 合格と実務のためのAWS入門」に、実務補足「CodeBuildとは？」を追加しました。buildspec.ymlの読み方、CodePipeline・CodeDeployとの役割分担、GitHub Actionsとの連携、エラーの切り分けを解説しています',
     link: '/books/github-actions/aws-codebuild',
     images: ['/images/surprise_pc_woman_color.png'],
   },

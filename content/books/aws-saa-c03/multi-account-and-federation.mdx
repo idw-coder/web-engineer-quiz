@@ -121,19 +121,6 @@ SCPはメンバーアカウントのIAMユーザー、IAMロール、ルート�
 
 AWS Organizationsは複数アカウント管理の基盤です。**AWS Control Tower** はOrganizations、IAM Identity Center、AWS Service Catalogなどを組み合わせ、ベストプラクティスに沿ったマルチアカウント環境の初期構築と継続的なガバナンスを自動化します。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    CT["AWS Control Tower"] --> LZ["ランディングゾーン"]
-    CT --> CTRL["コントロール"]
-    CT --> AF["Account Factory"]
-    CT --> DASH["ダッシュボード"]
-    LZ --> ORG["AWS Organizations"]
-    CTRL --> GOV["予防・検出・<br/>プロアクティブ"]
-    AF --> NEW["標準化した<br/>新規アカウント"]
-`}
-/>
-
 | 機能 | 役割 | 要件の読み取り方 |
 |---|---|---|
 | ランディングゾーン | OU、アカウント、ID、ログなどを含むマルチアカウント基盤 | ベストプラクティスに沿った基盤を短期間で構築したい |
@@ -200,9 +187,11 @@ flowchart TB
 
 ---
 
-## AWS Directory Serviceを使ったフェデレーション
+## AWS Directory Service
 
-**フェデレーション**は、外部のIDプロバイダーで認証した利用者へ、AWSの一時認証情報を使ったアクセスを提供する仕組みです。社員のIDを既存のMicrosoft Active Directoryで管理している場合、AWS Directory Serviceを介してIAM Identity Centerへ接続できます。
+**AWS Directory Service**は、AWSでMicrosoft Active Directory（AD）を使うためのマネージドサービスです。ADは、社員のユーザー、グループ、PCやサーバーを登録し、ログインとアクセス権をまとめて管理するソフトウェアです。
+
+たとえば、EC2のWindowsサーバーをADのドメインに参加させ、社員が普段のADのユーザー名とパスワードでログインできるようにします。用途に合わせて次の3種類から選びます。
 
 | 選択肢 | 役割 | 適する要件 |
 |---|---|---|
@@ -210,7 +199,13 @@ flowchart TB
 | AD Connector | 既存のセルフマネージドADへ認証要求を中継する | 既存ADをそのままIDソースとして使い、別のディレクトリへ情報を複製したくない |
 | Simple AD | Samba 4ベースのAD互換ディレクトリを提供する | 基本的なAD互換機能が必要。ただしIAM Identity CenterのIDソースには使えない |
 
-IAM Identity Centerは、AWS Managed Microsoft ADまたはAD Connectorが提供する接続を使ってActive DirectoryをIDソースにできます。Simple ADはIAM Identity Centerの接続先ディレクトリとしてサポートされません（[Microsoft ADディレクトリ](https://docs.aws.amazon.com/ja_jp/singlesignon/latest/userguide/manage-your-identity-source-ad.html)）。各Directory Serviceオプションの用途は、AWS公式の[AWS Directory Serviceとは](https://docs.aws.amazon.com/ja_jp/directoryservice/latest/admin-guide/what_is.html)で確認できます。
+3種類の違いは、AWS公式の[AWS Directory Serviceとは](https://docs.aws.amazon.com/ja_jp/directoryservice/latest/admin-guide/what_is.html)で確認できます。
+
+### ADのユーザーでAWSアカウントへログインする
+
+外部のIDプロバイダーで認証した利用者に、AWSの一時認証情報を使ったアクセスを提供する仕組みを**フェデレーション**と呼びます。社員をすでにADで管理している場合は、Directory ServiceでADとIAM Identity Centerをつなぐと、ADのユーザーのままAWSアカウントへログインできます。
+
+IAM Identity Centerは、AWS Managed Microsoft ADまたはAD Connectorが提供する接続を使ってActive DirectoryをIDソースにできます。Simple ADはIAM Identity Centerの接続先ディレクトリとしてサポートされません（[Microsoft ADディレクトリ](https://docs.aws.amazon.com/ja_jp/singlesignon/latest/userguide/manage-your-identity-source-ad.html)）。
 
 <Figure
   src="/images/aws-saa-c03-directory-federation.drawio.svg"

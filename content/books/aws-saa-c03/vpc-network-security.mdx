@@ -251,7 +251,7 @@ AWSはNAT Gatewayを勧めています（[NAT GatewayとNATインスタンスの
 
 | エンドポイント | 接続先 | 仕組み |
 |---|---|---|
-| Gateway Endpoint | Amazon S3、DynamoDB | ルートテーブルへ経路を追加する。PrivateLinkは使わない |
+| Gateway Endpoint | <Marker>Amazon S3、DynamoDB</Marker> | ルートテーブルへ経路を追加する。PrivateLinkは使わない |
 | Interface Endpoint | 対応するAWSサービス、SaaS、自社のエンドポイントサービス | サブネットにプライベートIPを持つENIを作る。[AWS PrivateLink](#aws-privatelink)を使う。ENIに付けたSecurity Groupで、EC2などからの通信を許可する |
 
 S3とDynamoDBには、Interface Endpointでも接続できます。オンプレミスや、別リージョンのピアリング先VPCからはGateway Endpointを使えないため、Interface Endpointを使います（[Amazon S3のゲートウェイエンドポイント](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/vpc-endpoints-s3.html)）。
@@ -322,6 +322,27 @@ PrivateLinkの利用者は、インターネットゲートウェイ、NATデバ
 
 ---
 
+## Amazon VPC Lattice
+
+**Amazon VPC Lattice**は、複数のVPCやアカウントにあるサービスどうしの通信を、まとめて接続、制御、監視するマネージドサービスです。通信させたいサービスと、呼び出す側のVPCを、同じ**サービスネットワーク**に関連付けます。
+
+<Figure
+  src="/images/aws-saa-c03-vpc-lattice.drawio.svg"
+  alt="VPC Aの注文アプリが、サービスネットワークに登録された決済サービスと在庫サービスを呼び出し、決済サービスはVPC BのEC2へ、在庫サービスはLambda関数へリクエストを送る図。VPC AとVPC BのCIDRはどちらも10.0.0.0/16"
+  width={662}
+  height={304}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+- VPCどうしをピアリングでつなぐ必要がなく、CIDRが重複していても通信できる
+- リクエストの送り先には、EC2、ECS、Lambda、ALBなどを指定できる
+- **認証ポリシー**で、どのIAMロールがどのサービスを呼び出せるかを制御できる
+
+<Marker>多数のマイクロサービスを、VPCやアカウントをまたいで接続し、IAMで呼び出し元を制限したい要件では、VPC Latticeが候補です。</Marker>仕組みはAWS公式の[Amazon VPC Latticeとは](https://docs.aws.amazon.com/ja_jp/vpc-lattice/latest/ug/what-is-vpc-lattice.html)、制御の方法は[認証ポリシー](https://docs.aws.amazon.com/ja_jp/vpc-lattice/latest/ug/auth-policies.html)で確認できます。
+
+---
+
 ## VPC間の接続方法を使い分ける
 
 | 要件 | 選択肢 |
@@ -329,6 +350,7 @@ PrivateLinkの利用者は、インターネットゲートウェイ、NATデバ
 | 2つのVPCをネットワークとして相互接続したい | VPCピアリング |
 | 多数のVPCとオンプレミス接続をハブへ集約したい | Transit Gateway |
 | 別VPCやSaaSの特定サービスだけを利用者へ公開したい | AWS PrivateLink |
+| 多数のサービスどうしの通信を、VPCやアカウントをまたいでまとめて管理したい | Amazon VPC Lattice |
 
 ---
 

@@ -21,16 +21,6 @@ order: 25
 
 分類名そのものは組織ごとに異なります。実務では法務、セキュリティ、データ所有者と分類基準を合意します。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    A["データを棚卸し"] --> B["機密度と所有者を分類"]
-    B --> C["アクセスと暗号化を決定"]
-    C --> D["保持・バックアップを決定"]
-    D --> E["監査・復元・削除を検証"]
-`}
-/>
-
 保持期間は「長いほど安全」ではありません。必要な期間より長く保持すれば、漏えい時の影響範囲と保管費用が増えます。一方、監査や契約で必要なデータを早く削除すると要件を満たせません。S3 LifecycleやAWS Backupのライフサイクルを使い、移行と削除を自動化します。
 
 分類とライフサイクルの考え方は、AWS公式の[データを保護するためのセキュリティコントロール](https://docs.aws.amazon.com/ja_jp/prescriptive-guidance/latest/security-controls-by-caf-capability/data-controls.html)と[スケーラブルなデータのライフサイクル管理](https://docs.aws.amazon.com/ja_jp/wellarchitected/latest/framework/sec_data_classification_lifecycle_management.html)で確認できます。

@@ -12,21 +12,15 @@ Amazon CloudWatchは、AWSリソースの**監視・ログ管理・アラーム�
 
 ## CloudWatchの全体像
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    CW["Amazon CloudWatch"] --> M["Metrics"]
-    CW --> L["Logs"]
-    CW --> A["Alarms"]
-    CW --> D["Dashboards"]
-    CW --> LI["Logs Insights"]
-    CW --> EB["EventBridge"]
-    M -->|"CPU, Network, Custom"| A
-    A -->|"SNS, Auto Scaling"| ACT["Action"]
-    L -->|"Query"| LI
-    L -->|"Subscription Filter"| DEST["S3 / OpenSearch / Lambda"]
-    EB -->|"Event Rule"| TGT["Lambda / SQS / Step Functions"]
-`}
+CloudWatchでは、メトリクスとアラームで異常に気づき、ログを検索して原因を調べます。
+
+<Figure
+  src="/images/aws-saa-c03-cloudwatch-flow.drawio.svg"
+  alt="EC2のCPU使用率はCloudWatchメトリクスへ自動で送信され、80%を超えるとアラームがSNSで通知する。EC2のログはエージェントでCloudWatch Logsへ送信し、Logs Insightsで検索して原因を調べる図"
+  width={662}
+  height={312}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 ---
@@ -118,17 +112,18 @@ CloudWatch Logsは、AWSリソースやアプリケーションの**ログを収
 
 ### ログの階層構造
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    LG["Log Group"] --> LS1["Log Stream 1"]
-    LG --> LS2["Log Stream 2"]
-    LG --> LS3["Log Stream 3"]
-    LS1 --> E1["Log Event"]
-    LS1 --> E2["Log Event"]
-    LS1 --> E3["Log Event"]
-`}
+Lambdaのデフォルトの設定では、関数ごとにロググループ、実行環境ごとにログストリームが作られます（[LambdaのログをCloudWatch Logsで表示する](https://docs.aws.amazon.com/ja_jp/lambda/latest/dg/monitoring-cloudwatchlogs-view.html)）。
+
+<Figure
+  src="/images/aws-saa-c03-log-hierarchy.drawio.svg"
+  alt="ロググループ /aws/lambda/my-function の中に、Lambdaの実行環境1と実行環境2のログストリームが1つずつあり、それぞれにSTART、関数の出力、ENDのログイベントが並ぶ図"
+  width={662}
+  height={352}
+  maxWidth="662px"
+  maxHeight="none"
 />
+
+同じ関数のログでも、同時に動いた実行環境が違えば別のログストリームに入ります。ログストリームをまたいで探すときは、後述のLogs Insightsでロググループ全体を検索します。
 
 | 用語 | 説明 |
 |---|---|
