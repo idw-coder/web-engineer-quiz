@@ -25,6 +25,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'IAM', chapter: 'iam-and-least-privilege' },
         { label: 'IAMポリシー', chapter: 'iam-policy-types-and-evaluation' },
         { label: 'STS', chapter: 'iam-and-least-privilege', heading: 'AWS STSで一時認証情報を発行する' },
+        { label: '外部ID', chapter: 'multi-account-and-federation', heading: '外部IDで第三者にロールを許可する' },
         { label: 'IAM Roles Anywhere', chapter: 'iam-and-least-privilege', heading: 'IAM Roles AnywhereでAWSの外のサーバーにロールを渡す' },
         { label: 'ABAC', chapter: 'iam-and-least-privilege', heading: 'ABACでタグの値をもとに許可する' },
         { label: 'IAM Access Analyzer', chapter: 'iam-and-least-privilege', heading: 'IAM Access Analyzerで外部アクセスと未使用の権限を見つける' },
@@ -94,8 +95,8 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'S3 Object Lock', chapter: 'storage-selection', heading: 'S3 Object Lock' },
         { label: 'S3 Transfer Acceleration', chapter: 'storage-selection', heading: 'S3 Transfer Acceleration' },
         { label: 'EBS', chapter: 'ebs-volumes' },
-        { label: 'EFS', chapter: 'efs-and-fsx', heading: 'Amazon EFS — Linux向けのマネージドNFS' },
-        { label: 'FSx', chapter: 'efs-and-fsx', heading: 'Amazon FSx — 特定のファイルシステムをマネージドで使う' },
+        { label: 'EFS', chapter: 'efs-and-fsx', heading: 'Amazon EFS' },
+        { label: 'FSx', chapter: 'efs-and-fsx', heading: 'Amazon FSx' },
         { label: 'Storage Gateway', chapter: 'storage-gateway' },
       ],
     },
@@ -200,6 +201,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
       label: 'バックアップ・災害対策',
       items: [
         { label: 'AWS Backup', chapter: 'data-security', heading: 'AWS Backupで複数サービスを一元管理する' },
+        { label: 'ポイントインタイムリカバリ', chapter: 'disaster-recovery', heading: 'ポイントインタイムリカバリ' },
         { label: '災害対策（RTO・RPO）', chapter: 'disaster-recovery' },
         { label: 'Elastic Disaster Recovery', chapter: 'disaster-recovery', heading: 'AWS Elastic Disaster Recoveryでサーバーを復旧する' },
       ],
@@ -207,11 +209,11 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
     {
       label: '移行と転送',
       items: [
-        { label: 'DataSync', chapter: 'migration-and-transfer', heading: 'AWS DataSync — ファイルをオンラインで転送する' },
-        { label: 'Transfer Family', chapter: 'migration-and-transfer', heading: 'AWS Transfer Family — SFTPなどの受け口をAWSに用意する' },
-        { label: 'MGN', chapter: 'migration-and-transfer', heading: 'AWS Transform MGN — サーバーをそのままAWSへ移す' },
-        { label: 'DMS', chapter: 'migration-and-transfer', heading: 'AWS DMS — データベースを止める時間を抑えて移す' },
-        { label: 'Snow Family', chapter: 'migration-and-transfer', heading: 'Snow Family — 物理デバイスでデータを運ぶ' },
+        { label: 'DataSync', chapter: 'migration-and-transfer', heading: 'AWS DataSync' },
+        { label: 'Transfer Family', chapter: 'migration-and-transfer', heading: 'AWS Transfer Family' },
+        { label: 'MGN', chapter: 'migration-and-transfer', heading: 'AWS Transform MGN' },
+        { label: 'DMS', chapter: 'migration-and-transfer', heading: 'AWS DMS' },
+        { label: 'Snow Family', chapter: 'migration-and-transfer', heading: 'Snow Family' },
       ],
     },
     {

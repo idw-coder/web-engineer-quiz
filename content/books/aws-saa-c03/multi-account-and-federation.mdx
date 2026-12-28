@@ -49,18 +49,13 @@ IAMユーザーとIAMロールの基本は[IAMと最小権限](/books/aws-saa-c0
 
 次の図は、役割とワークロードの性質でOUを分けた例です。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    ROOT["Organization Root"] --> SEC["Security OU"]
-    ROOT --> INFRA["Infrastructure OU"]
-    ROOT --> WORK["Workloads OU"]
-    SEC --> LOG["Log Archive<br/>アカウント"]
-    SEC --> AUDIT["Audit<br/>アカウント"]
-    INFRA --> NET["Network<br/>アカウント"]
-    WORK --> PROD["Production<br/>アカウント"]
-    WORK --> DEV["Development<br/>アカウント"]
-`}
+<Figure
+  src="/images/aws-saa-c03-ou-example.drawio.svg"
+  alt="組織ルートの直下に管理アカウントと3つのOUがあり、Security OUにログ保管と監査のアカウント、Infrastructure OUにネットワークのアカウント、Workloads OUに本番と開発のアカウントを置いた構成例"
+  width={662}
+  height={262}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 これはAWS Organizationsの機能を使った、筆者による構成例です。OUは会社の部署名だけで分けるのではなく、適用したいSCPや運用責任が同じアカウントをまとめると管理しやすくなります。
@@ -95,16 +90,6 @@ SCPは「このアカウントで最大どこまで許すか」を決めるガ�
 ### SCPの継承と評価
 
 SCPを組織ルートやOUへアタッチすると、その配下のOUとメンバーアカウントへ継承されます。許可リスト方式では、プリンシパルが操作を実行するために、組織ルートから対象アカウントまでの各階層でその操作が許可されている必要があります。いずれかの階層に該当する明示的な `Deny` があれば、下位のSCPやIAMポリシーで許可しても実行できません。
-
-<MermaidDiagram
-  chart={`
-flowchart TB
-    ROOT["組織ルートのSCP"] --> OU["OUのSCP"]
-    OU --> ACC["アカウントのSCP"]
-    ACC --> IAM["IAMポリシー"]
-    IAM --> EFFECT["有効なアクセス許可"]
-`}
-/>
 
 AWS公式の[SCP評価](https://docs.aws.amazon.com/ja_jp/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html)は、継承と許可リスト・拒否リストの評価例を説明しています。
 
@@ -167,19 +152,6 @@ AWS公式の[IAM Identity Centerとは](https://docs.aws.amazon.com/ja_jp/single
 ### アクセス許可セット
 
 **アクセス許可セット**は、IAM Identity Centerでユーザーやグループへ割り当てる、1つ以上のIAMポリシーをまとめたテンプレートです。たとえば「開発者」「データベース管理者」「読み取り専用監査」のような職務ごとの権限を定義し、対象のAWSアカウントへ割り当てます。
-
-<MermaidDiagram
-  chart={`
-flowchart TB
-    IDP["IDソース"] --> IDC["IAM Identity Center"]
-    IDC --> USER["ユーザー・グループ"]
-    IDC --> PS["アクセス許可セット"]
-    USER --> ASSIGN["アカウント割り当て"]
-    PS --> ASSIGN
-    ASSIGN --> ROLE["対象アカウントの<br/>IAMロール"]
-    ROLE --> SESSION["一時認証情報"]
-`}
-/>
 
 アクセス許可セットを割り当てると、IAM Identity Centerは対象アカウントに対応するIAMロールを作成・管理し、許可されたユーザーがそのロールを引き受けられるようにします。詳しい仕組みは、AWS公式の[アクセス許可セットを使用してAWSアカウントを管理する](https://docs.aws.amazon.com/ja_jp/singlesignon/latest/userguide/permissionsetsconcept.html)で確認できます。
 
@@ -264,13 +236,39 @@ aws sts assume-role \
 
 **戻り値**：`AccessKeyId`、`SecretAccessKey`、`SessionToken`、`Expiration` を含む一時認証情報と、引き受けたロールの情報
 
-構文と戻り値の詳細は、AWS CLI公式の[`sts assume-role`](https://docs.aws.amazon.com/cli/latest/reference/sts/assume-role.html)で確認できます。自社と無関係な第三者へクロスアカウントロールを提供する場合は、混乱した代理問題への対策として外部IDを使います（[第三者にアクセス権を付与する際の外部ID](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles_common-scenarios_third-party.html)）。
+構文と戻り値の詳細は、AWS CLI公式の[`sts assume-role`](https://docs.aws.amazon.com/cli/latest/reference/sts/assume-role.html)で確認できます。
 
 IAMロールを使えば、アクセス元のIDを維持したまま、アクセス先で許可された権限を一時的に使えます。長期アクセスキーをアカウントごとに発行する必要はありません。
 
+### 外部IDで第三者にロールを許可する
+
+監視サービスの会社のように、複数の顧客のAWSアカウントを操作する第三者へロールを提供するときは、**外部ID**を信頼ポリシーの条件に入れます。
+
+第三者のアカウントを信頼するだけでは、同じ第三者を使う別の顧客が、あなたのロールのARNを自分のロールとして第三者へ伝えた場合に防げません。第三者はその顧客の処理のつもりであなたのロールを引き受け、あなたのリソースを操作します。これを**混乱した代理問題**と呼びます。
+
+第三者は、顧客ごとに違う外部IDを発行し、その顧客の処理で `AssumeRole` を呼ぶときに付けます。あなたは受け取った外部IDを、ロールの信頼ポリシーの条件に入れます。別の顧客の処理では外部IDが一致せず、ロールを引き受けられません。
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "AWS": "arn:aws:iam::333333333333:root" },
+      "Action": "sts:AssumeRole",
+      "Condition": {
+        "StringEquals": { "sts:ExternalId": "a7f3c9e1-52d8" }
+      }
+    }
+  ]
+}
+```
+
+`333333333333` は第三者のアカウントIDです。操作できる範囲は、ロールのアクセス許可ポリシーで別に決めます。外部IDはロールを表示できる人には見えるので、パスワードのような秘密情報としては扱いません。ただし、会社名のように推測できる値は避けます。詳細はAWS公式の[第三者が所有するAWSアカウントへのアクセス](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles_common-scenarios_third-party.html)で確認できます。
+
 ---
 
-## 実務での構成例 — 開発チームへ標準アカウントを渡す
+## 開発チームへ標準アカウントを渡す構成例
 
 複数の開発チームが新しいサービスを立ち上げる企業を考えます。
 

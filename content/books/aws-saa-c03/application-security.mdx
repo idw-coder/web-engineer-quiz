@@ -157,21 +157,14 @@ Amazon Cognitoは、アプリケーションのエンドユーザー認証に使
 | 典型例           | ログインしてIDトークンを受け取る             | ログイン後にS3へ画像をアップロードする               |
 | 試験のキーワード | ユーザー登録、ログイン、MFA、SNSログイン     | 一時的なAWS credentials、S3/DynamoDBへの直接アクセス |
 
-<MermaidDiagram
-  chart={`
-sequenceDiagram
-    participant App as Web / Mobile App
-    participant UP as Cognito User Pool
-    participant IP as Cognito Identity Pool
-    participant AWS as S3 / DynamoDB
-
-    App->>UP: User sign in
-    UP-->>App: ID token / access token
-    App->>IP: Exchange token
-    IP-->>App: Temporary AWS credentials
-    App->>AWS: Access with scoped IAM role
-
-`}/>
+<Figure
+  src="/images/aws-saa-c03-cognito-pools.drawio.svg"
+  alt="アプリがUser PoolにサインインしてトークンのJWTを受け取り、そのトークンをIdentity Poolに渡してIAMロールの一時認証情報を受け取り、S3などを操作する図"
+  width={662}
+  height={358}
+  maxWidth="662px"
+  maxHeight="none"
+/>
 
 ### Cognitoのアダプティブ認証
 

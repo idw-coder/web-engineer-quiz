@@ -82,19 +82,6 @@ CloudWatch Alarmは、選んだメトリクスまたは数式を一定間隔で�
 
 アラームは状態が変化したときにアクションを実行します。メトリクスアラームではSNS、EC2アクション、EC2 Auto Scaling、Systems Managerなどを利用できます。設定要素とアクションはAWS公式の[CloudWatchアラーム](https://docs.aws.amazon.com/ja_jp/AmazonCloudWatch/latest/monitoring/CloudWatch_Alarms.html)で確認できます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    METRIC["Metric<br/>CPU / Queue / Errors"] --> PERIOD["Period and Statistic"]
-    PERIOD --> EVAL["M of N Evaluation"]
-    EVAL --> STATE{"Alarm State"}
-    STATE -->|"OK"| NORMAL["Continue Monitoring"]
-    STATE -->|"ALARM"| SNS["SNS Notification"]
-    STATE -->|"ALARM"| SCALE["Auto Scaling Action"]
-    STATE -->|"INSUFFICIENT_DATA"| REVIEW["Check Missing Data"]
-`}
-/>
-
 複数のメトリクスアラームを条件式で組み合わせる**複合アラーム**は、通知ノイズを減らす用途に使えます。ただし複合アラームからEC2操作やAuto Scalingアクションは実行できないため、通知と自動スケーリングの要件を分けます。
 
 <Callout type="warning">
@@ -555,7 +542,7 @@ cron式では、日と曜日の両方に `*` は書けません。片方に `*` 
 
 </Callout>
 
-### 仕組み — 実行ロールとDLQ
+### 実行ロールとDLQ
 
 <Figure
   src="/images/aws-saa-c03-eventbridge-scheduler.drawio.svg"

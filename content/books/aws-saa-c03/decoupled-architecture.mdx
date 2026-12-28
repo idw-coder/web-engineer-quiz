@@ -223,15 +223,13 @@ SQSでは **DLQ**（Dead Letter Queue）を設定し、何度も失敗したメ�
 
 コンシューマーがSQSメッセージを受信すると、そのメッセージは可視性タイムアウトの間、ほかのコンシューマーから見えなくなります。処理に成功したらメッセージを削除します。削除前に処理が失敗して可視性タイムアウトが切れると、メッセージが再表示され、再試行できます。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    Q["SQS Queue"] --> R["Receive"]
-    R --> P["Process"]
-    P -->|"成功"| D["DeleteMessage"]
-    P -->|"失敗 / timeout"| RETRY["Queueへ再表示"]
-    RETRY -->|"受信回数超過"| DLQ["Dead Letter Queue"]
-`}
+<Figure
+  src="/images/aws-saa-c03-sqs-message-flow.drawio.svg"
+  alt="コンシューマーがSQSキューからメッセージを受信すると、可視性タイムアウトの間はほかから見えなくなる。成功したらキューからメッセージを削除する。失敗して削除しなかったメッセージは、タイムアウト後にもう一度受信する。受信回数が上限を超えたメッセージはデッドレターキューへ移ることを示す図"
+  width={662}
+  height={340}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 DLQへ移ったメッセージは自動的に原因が直るわけではありません。CloudWatch Alarmなどで滞留を検知し、原因を修正してから再処理します。詳細はAWS公式の[SQSのデッドレターキュー](https://docs.aws.amazon.com/ja_jp/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html)で確認できます。
@@ -253,7 +251,7 @@ LambdaがSQSをイベントソースとして使う場合も重複処理が起�
 
 ---
 
-## 実務での構成例 — 注文受付と後続処理を分離する
+## 注文受付と後続処理を分離する構成例
 
 ECサイトで注文APIへのアクセスが急増しても、在庫更新、通知、分析をそれぞれの速度で処理できる構成を考えます。
 

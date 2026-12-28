@@ -47,7 +47,7 @@ AWSへサインインできても、すべてのリソースを操作できる�
 
 ---
 
-## IAMロールの仕組み — 信頼する相手と許可する操作
+## IAMロール
 
 IAMロールには、特定の人に固定されたパスワードやアクセスキーがありません。人、アプリケーション、AWSサービスがロールを引き受けると、AWS STS（AWS Security Token Service）が期限付きの一時認証情報を発行します。
 
@@ -66,13 +66,13 @@ IAMロールには、**信頼ポリシー**と**アクセス許可ポリシー**
 
 なお、別のAWSアカウントのユーザーやロールが引き受ける場合は、信頼ポリシーで許可するだけでなく、呼び出し元にも `sts:AssumeRole` を許可するポリシーが必要です（[別アカウントへのアクセスの章](/books/aws-saa-c03/multi-account-and-federation)で扱います）。
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    P["プリンシパル"] -->|"信頼ポリシーで許可"| R["IAMロール"]
-    R -->|"STSが発行"| C["一時認証情報"]
-    C -->|"アクセス許可ポリシーの範囲"| S["AWSリソース"]
-`}
+<Figure
+  src="/images/aws-saa-c03-iam-role-policies.drawio.svg"
+  alt="Lambda関数がIAMロールを引き受けるときは信頼ポリシーで確認され、STSが発行した一時認証情報でDynamoDBを操作するときはアクセス許可ポリシーで確認されることを示す図"
+  width={662}
+  height={236}
+  maxWidth="662px"
+  maxHeight="none"
 />
 
 ### Lambda関数がDynamoDBへ書き込むロールの例
@@ -307,18 +307,9 @@ EC2とS3の比較は、AWS公式の[責任共有モデル](https://docs.aws.amaz
 
 ---
 
-## 実務での構成例 — EC2から特定のS3プレフィックスを読む
+## EC2から特定のS3プレフィックスを読む構成例
 
 EC2上の集計アプリケーションが、S3バケットの `reports/` 以下だけを読む要件を考えます。
-
-<MermaidDiagram
-  chart={`
-flowchart TB
-    EC2["EC2アプリ"] -->|"インスタンスプロファイル"| ROLE["IAMロール"]
-    ROLE -->|"一時認証情報"| SDK["AWS SDK"]
-    SDK -->|"s3:GetObject"| S3["S3 reports/配下"]
-`}
-/>
 
 設計の要点は次のとおりです。
 

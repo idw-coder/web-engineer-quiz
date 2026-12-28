@@ -20,7 +20,7 @@ AWSには移行と転送のためのサービスが複数あります。どれ�
 
 ---
 
-## AWS DataSync — ファイルをオンラインで転送する
+## AWS DataSync
 
 AWS DataSyncは、オンプレミスのストレージ、他のクラウド、AWSのストレージサービスの間で、ファイルやオブジェクトをネットワーク経由で転送するサービスです。転送先にはS3、EFS、FSxを指定できます。
 
@@ -50,7 +50,7 @@ AWS DataSyncは、オンプレミスのストレージ、他のクラウド、AW
 
 ---
 
-## AWS Transfer Family — SFTPなどの受け口をAWSに用意する
+## AWS Transfer Family
 
 AWS Transfer Familyは、SFTP、FTPS、FTP、AS2のファイル転送サーバーをマネージドで提供するサービスです。受け取ったファイルはS3またはEFSに保存されます。
 
@@ -84,7 +84,7 @@ DataSyncとTransfer Familyはどちらもファイルを送りますが、転送
 
 ---
 
-## AWS Transform MGN — サーバーをそのままAWSへ移す
+## AWS Transform MGN
 
 AWS Transform MGN（MGN）は、オンプレミスの物理サーバー、仮想マシン、他のクラウドのサーバーを、そのままAWSのEC2へ移すサービスです。以前は「AWS Application Migration Service」という名前でした。試験の問題文でもこの名前やMGNで出てきます。
 
@@ -118,7 +118,7 @@ MGNには、VMware vCenterの仮想マシンをエージェントなしで複製
 
 ---
 
-## AWS DMS — データベースを止める時間を抑えて移す
+## AWS DMS
 
 **AWS Database Migration Service**（AWS DMS）は、移行元のデータベースから移行先のデータベースへデータを移すサービスです。移行中も移行元のデータベースを動かしたまま、最初に全データを移し（全ロード）、その後の変更を継続的に反映する（変更データキャプチャ、CDC）ことで、止める時間を短くできます。
 
@@ -158,7 +158,7 @@ AWS DMSの構成はAWS公式の[AWS Database Migration Serviceとは](https://do
 
 ---
 
-## Snow Family — 物理デバイスでデータを運ぶ
+## Snow Family
 
 AWS Snow Familyは、AWSから届く物理デバイス（Snowball Edge）にデータをコピーし、AWSへ送り返してS3に取り込むサービスです。回線が細い、データが大きすぎるなどの理由で、ネットワーク経由では期限内に送れない場合に使います。
 
@@ -182,7 +182,7 @@ SAA-C03の問題文では、今もSnow Familyが「回線では間に合わな�
 
 ---
 
-## 実務での構成例 — 社内システムをまとめてAWSへ移す
+## 社内システムをまとめてAWSへ移す構成例
 
 ファイルサーバー、業務アプリケーションのサーバー、データベースを持つ社内システムを、AWSへ移す例です。移すものごとにサービスを選びます。
 

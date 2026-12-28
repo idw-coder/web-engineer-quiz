@@ -50,7 +50,7 @@ S3・EBS・EFS・FSxの選び方は[S3とストレージの大分類](/books/aws
 
 ---
 
-## Amazon S3 File Gateway — ファイルをS3のオブジェクトとして保存する
+## Amazon S3 File Gateway
 
 S3 File Gatewayは、オンプレミスのサーバーにNFSまたはSMBのファイル共有を提供し、書き込まれたファイルをS3のオブジェクトとして保存します。1つのファイルが1つのオブジェクトになり、ファイルのパスがオブジェクトキーになります。
 
@@ -73,7 +73,7 @@ S3 File Gatewayは、オンプレミスのサーバーにNFSまたはSMBのフ�
 
 ---
 
-## Volume Gateway — iSCSIのディスクとして使う
+## Volume Gateway
 
 Volume Gatewayは、オンプレミスのサーバーにiSCSIのディスク（ボリューム）を提供します。サーバーからは普通のディスクとして見え、データはAWSに保存されます。ボリュームのある時点の状態はEBSスナップショットとして保存でき、そこからEBSボリュームを作ってEC2で使うこともできます。
 
@@ -90,7 +90,7 @@ Volume Gatewayには、データの主な置き場所が異なる2つの方式�
 
 ---
 
-## Tape Gateway — 物理テープを仮想テープに置き換える
+## Tape Gateway
 
 Tape Gatewayは、既存のバックアップソフトウェアに対して仮想テープライブラリ（VTL）として見えます。バックアップソフトウェアの設定をほとんど変えずに、物理テープへの書き込みを仮想テープへの書き込みに置き換えられます。
 
@@ -102,7 +102,7 @@ Tape Gatewayは、既存のバックアップソフトウェアに対して仮�
 
 ---
 
-## DataSyncとの使い分け — 使い続けるか、移すか
+## DataSyncとの使い分け
 
 <SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
 DataSyncもオンプレミスからS3へデータを送るサービスですよね。Storage Gatewayとどう違うんですか？

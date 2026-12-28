@@ -24,26 +24,7 @@ order: 8
 
 ## 要件から実行基盤を選ぶ
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    START["Requirement"] --> OS["Need OS, kernel<br/>or special hardware?"]
-    OS -->|Yes| EC2["Amazon EC2<br/>or ECS / EKS on EC2"]
-    OS -->|No| K8S["Kubernetes required?"]
-    K8S -->|Yes| EKS["Amazon EKS"]
-    K8S -->|No| CONT["Container image?"]
-    CONT -->|Yes| ECS["Amazon ECS<br/>Fargate or EC2"]
-    CONT -->|No| EVT["Event or API call<br/>within 30 min?"]
-    EVT -->|Yes| LAMBDA["AWS Lambda"]
-    EVT -->|No| QUEUE["Many batch jobs<br/>in a queue?"]
-    QUEUE -->|Yes| BATCH["AWS Batch"]
-    QUEUE -->|No| CODE["Upload code only?"]
-    CODE -->|Yes| EB["Elastic Beanstalk"]
-    CODE -->|No| EC2
-`}
-/>
-
-この図は、要件から最初に検討するサービスを絞るための整理です。LambdaやAWS Batchもコンテナイメージを使えるので、実際には複数の候補を比べます。
+次の表で、要件から最初に検討するサービスを絞ります。LambdaやAWS Batchもコンテナイメージを使えるので、実際には複数の候補を比べます。
 
 | 問題文の要件 | 第一候補 | 設計の詳細 |
 |---|---|---|

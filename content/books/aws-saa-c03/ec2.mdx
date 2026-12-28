@@ -103,16 +103,6 @@ AWSの空きキャパシティを安く使う方式です。AWSがキャパシ�
 | Partition | パーティションごとに別のラック群に置く。パーティション同士はラックを共有しない | 1つのAZにつき最大7パーティション | HDFS、HBase、Cassandraなど、複製を持つ大規模な分散処理 |
 | Spread | 1台ずつ別のラックに置く | 1つのAZにつき、1グループで実行中のインスタンスは最大7台 | 少数の重要なインスタンスを同時に止めたくない |
 
-<MermaidDiagram
-  chart={`
-flowchart TB
-    Q1["Lowest latency<br/>between nodes?"] -->|Yes| CLUSTER["Cluster<br/>single AZ"]
-    Q1 -->|No| Q2["Large distributed system<br/>with replicas?"]
-    Q2 -->|Yes| PARTITION["Partition<br/>max 7 partitions per AZ"]
-    Q2 -->|No| SPREAD["Spread<br/>max 7 instances per AZ"]
-`}
-/>
-
 Clusterでは、グループ内のインスタンス間の1フローあたりの帯域幅が最大10 Gbpsになります（グループ外では最大5 Gbps）。容量不足で起動に失敗しにくくするため、AWSは同じインスタンスタイプで揃えること、キャパシティ予約を使うことを勧めています。
 
 PartitionとSpreadは、同じリージョンの複数AZにまたがって作れます。Partitionはどのインスタンスがどのパーティションにいるかを確認できるので、HDFSやCassandraのように配置を見て複製先を決めるアプリケーションと組み合わせます。
