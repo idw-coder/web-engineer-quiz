@@ -10,7 +10,6 @@ import {
   ListChecks,
   Loader2,
   Search,
-  Tags,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -20,7 +19,7 @@ import { createPortal } from 'react-dom';
 import { getBookSearchHref } from '@/lib/bookSearchHref';
 import { clearQuizQueueSession } from '@/lib/quizQueueSession';
 import { cn } from '@/lib/utils';
-import { Box, Button, Chip, IconButton, Stack, Typography } from '@mui/material';
+import { Box, Button, IconButton, Stack, Typography } from '@mui/material';
 
 interface HeaderSearchBook {
   bookSlug: string;
@@ -64,7 +63,6 @@ interface SearchQuizResult {
 
 interface BootstrapResponse {
   categories: Category[];
-  suggestedKeywords: string[];
   books?: HeaderSearchBook[];
 }
 
@@ -77,34 +75,6 @@ interface HeaderSearchProps {
   books: HeaderSearchBook[];
   className?: string;
 }
-
-const FALLBACK_KEYWORDS = [
-  'JavaScript',
-  'React',
-  'CSS',
-  'TypeScript',
-  'Next.js',
-  'SQL',
-  'Git',
-  'AWS',
-  'Docker',
-  'Kubernetes',
-  'CI/CD',
-  'DevOps',
-  'Cloud',
-  'Serverless',
-  'Database',
-  'API',
-  'Microservices',
-  'Monitoring',
-  'Logging',
-  'Security',
-  'Performance',
-  'Testing',
-  'Refactoring',
-  'Design Patterns',
-  'Code Review',
-];
 
 const FALLBACK_CATEGORIES: Category[] = [
   { id: -1, slug: 'javascript-basic', category_name: 'JavaScript' },
@@ -163,9 +133,6 @@ export default function HeaderSearch({ books, className }: HeaderSearchProps) {
   const hasQuery = trimmedQuery.length > 0;
 
   const displayBooks = bootstrap?.books?.length ? bootstrap.books : books;
-  const displayKeywords = bootstrap?.suggestedKeywords?.length
-    ? bootstrap.suggestedKeywords
-    : FALLBACK_KEYWORDS;
   const displayCategories = bootstrap?.categories?.length
     ? bootstrap.categories
     : FALLBACK_CATEGORIES;
@@ -535,30 +502,6 @@ export default function HeaderSearch({ books, className }: HeaderSearchProps) {
                   </>
                 ) : (
                   <div className="space-y-5 p-1">
-                    <Stack spacing={1}>
-                      <Stack
-                        direction={'row'}
-                        spacing={1}
-                        sx={{ alignItems: 'center', color: 'text.secondary' }}
-                      >
-                        <Tags className="size-3.5" />
-                        <Typography variant="caption" sx={{ color: 'inherit', fontWeight: 900 }}>
-                          人気のキーワード
-                        </Typography>
-                      </Stack>
-                      <Stack direction={'row'} spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
-                        {displayKeywords.slice(0, 10).map((keyword) => (
-                          <Chip
-                            key={keyword}
-                            label={keyword}
-                            variant="outlined"
-                            size="small"
-                            onClick={() => setQuery(keyword)}
-                          />
-                        ))}
-                      </Stack>
-                    </Stack>
-
                     <Stack spacing={1}>
                       <Stack
                         direction={'row'}

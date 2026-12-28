@@ -593,11 +593,11 @@ export default function SearchClient({
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 mb-3">
                 <h2 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                   <Tags className="size-4 text-muted-foreground" />
-                  人気のタグから探す
+                  タグから探す
                 </h2>
                 {!showAllTags && suggestedKeywords.length > VISIBLE_TAG_COUNT && (
                   <p className="text-xs text-muted-foreground">
-                    上位{VISIBLE_TAG_COUNT}件を表示中
+                    クイズ数の多い{VISIBLE_TAG_COUNT}件を表示中
                   </p>
                 )}
               </div>
