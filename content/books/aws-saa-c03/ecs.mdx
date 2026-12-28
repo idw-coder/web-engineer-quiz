@@ -64,7 +64,18 @@ AWS上でタスクを動かすインフラは、主に次の3つから選びま�
 
 <Marker>「サーバーを管理せず、タスクが使う分だけ支払いたい」という要件ならFargateを選びます。</Marker>
 
-中断されてもよいタスクは、**Fargate Spot**で割引料金で動かせます。AWSが容量を戻す必要があるときは、2分前に通知されてタスクが中断されます。
+### Fargate Spot
+
+**Fargate Spot**は、AWSの空いている容量を使い、中断されてもよいECSのLinuxタスクを通常のFargateより安い料金で動かす機能です。AWSが容量を戻す必要があるときは、2分前に通知されてタスクが中断されます。
+
+通常のFargateとFargate Spotの割り振りは、タスクをどの容量で動かすかを決める**キャパシティプロバイダー戦略**で指定します。通常のFargateは `FARGATE`、Fargate Spotは `FARGATE_SPOT` という名前で、それぞれに次の値を設定します。
+
+| 値 | 意味 |
+|---|---|
+| `base` | 最低限そこで動かすタスクの数。どちらか一方にだけ指定できる |
+| `weight` | `base` を超えたタスクを割り振る比率 |
+
+例えば `FARGATE` を `base` 2・`weight` 1、`FARGATE_SPOT` を `weight` 3にすると、最初の2タスクは通常のFargateで動き、残りは1対3の比率で分かれます。Spotの容量が足りないとタスクの起動が遅れ、通常のFargateには自動で切り替わりません（[Fargateのキャパシティプロバイダー](https://docs.aws.amazon.com/ja_jp/AmazonECS/latest/developerguide/fargate-capacity-providers.html)）。
 
 ---
 

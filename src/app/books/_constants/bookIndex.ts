@@ -80,6 +80,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'LambdaのVPC接続', chapter: 'lambda', heading: 'LambdaのVPC接続' },
         { label: 'ECS', chapter: 'ecs' },
         { label: 'Fargate', chapter: 'ecs', heading: 'Fargate・EC2・ECSマネージドインスタンス' },
+        { label: 'Fargate Spot', chapter: 'ecs', heading: 'Fargate Spot' },
         { label: 'ECS Anywhere', chapter: 'ecs', heading: 'ECS Anywhere' },
         { label: 'ECR', chapter: 'ecr' },
         { label: 'EKS', chapter: 'eks' },
