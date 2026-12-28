@@ -59,6 +59,29 @@ API Gatewayを入口にすると、クライアントはバックエンドの実
   maxHeight="none"
 />
 
+### API Gatewayのステージ
+
+API Gatewayの**ステージ**は、デプロイしたAPIを `dev` や `prod` などの名前で公開する機能です。**デプロイ**は、その時点のAPIの設定を保存したものです。ステージは、公開するデプロイを参照します。
+
+REST APIの既定のURLには、ステージ名が入ります。
+
+```text
+https://{api-id}.execute-api.{region}.amazonaws.com/prod
+```
+
+REST APIのメソッドやバックエンドへの接続を変更しても、デプロイし直すまで公開中のAPIには反映されません。REST APIでは、キャッシュ、[スロットリング](#api-gatewayのスロットリング)、ログをステージごとに設定できます（[REST APIのデプロイ](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/how-to-deploy-api.html)）。
+
+### API GatewayのCanaryリリース
+
+API Gatewayの**Canaryリリース**は、同じステージへのリクエストの一部だけを、新しいデプロイに送る機能です。REST APIで使えます。
+
+1. 既存のステージにCanaryを作成し、Canaryに送るリクエストの割合を決める（例: 10%）
+2. 変更したAPIを、そのステージにデプロイする。新しいデプロイはCanary側だけに入る
+3. Canary側のログで、エラーや応答時間を確認する
+4. 問題がなければCanaryを昇格させ、すべてのリクエストを新しいデプロイで処理する
+
+どのリクエストをCanaryに送るかは、ランダムに決まります。クライアントが呼び出すURLは変わりません（[Canaryリリースの設定](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/canary-release.html)）。
+
 ### API Gatewayのスロットリング
 
 API Gatewayのスロットリングは、1秒あたりのリクエスト数（レート）と、一時的に受け付ける超過分（バースト）を制限し、バックエンドを過負荷から守ります。制限を超えると、クライアントに `429 Too Many Requests` が返ることがあります。値は目標であり、必ずその数で止まる保証はありません（[スロットリング](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/api-gateway-request-throttling.html)）。

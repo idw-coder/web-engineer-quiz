@@ -138,6 +138,8 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'EventBridge Scheduler', chapter: 'monitoring-and-cloudwatch', heading: 'EventBridge Scheduler' },
         { label: 'Step Functions', chapter: 'decoupled-architecture', heading: 'AWS Step Functions' },
         { label: 'API Gateway', chapter: 'decoupled-architecture', heading: 'Amazon API Gateway' },
+        { label: 'API Gatewayのステージ', chapter: 'decoupled-architecture', heading: 'API Gatewayのステージ' },
+        { label: 'API GatewayのCanaryリリース', chapter: 'decoupled-architecture', heading: 'API GatewayのCanaryリリース' },
         { label: 'Lambdaオーソライザー', chapter: 'decoupled-architecture', heading: 'Lambdaオーソライザー' },
       ],
     },
