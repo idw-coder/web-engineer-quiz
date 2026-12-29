@@ -102,12 +102,23 @@ EBSスナップショットは、ボリュームのある時点のデータをAW
 | 別のAZへボリュームを移す | スナップショットを作り、移動先のAZでボリュームを作成する |
 | 別のリージョンへ移す、DR（災害対策）に備える | スナップショットを別リージョンへコピーする |
 | 別のアカウントへ渡す | スナップショットを共有する。暗号化している場合はKMSキーも共有する |
-| 定期的に取得して古いものを削除する | Amazon Data Lifecycle ManagerまたはAWS Backupでスケジュールと保持期間を決める |
+| 定期的に取得して古いものを削除する | [Amazon Data Lifecycle Manager](#amazon-data-lifecycle-manager)または[AWS Backup](/books/aws-saa-c03/data-security#aws-backup)でスケジュールと保持期間を決める |
 | 復元直後から本来の性能を出したい | 高速スナップショット復元（Fast Snapshot Restore）を有効にする |
 
 スナップショットから作ったボリュームは、データのブロックに初めてアクセスしたときにS3から読み込むため、最初のI/Oだけ遅くなります。高速スナップショット復元は、スナップショットとAZの組み合わせごとに有効にし、作成時点で全ブロックの読み込みが済んだボリュームを作ります。有効にしている間は費用がかかります。
 
 スナップショットの動作はAWS公式の[Amazon EBSスナップショット](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-snapshots.html)と[高速スナップショット復元](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/ebs-fast-snapshot-restore.html)で確認できます。バックアップ全体の設計は[データ保護](/books/aws-saa-c03/data-security)と[災害対策と復旧設計](/books/aws-saa-c03/disaster-recovery)で扱います。
+
+### Amazon Data Lifecycle Manager
+
+**Amazon Data Lifecycle Manager**（DLM）は、EBSスナップショットと、EBSを使うAMIの作成、保持、削除を自動化する機能です。DLM自体に追加料金はなく、スナップショットの保存料金がかかります。別のリージョンへコピーすると、転送料金とコピー先の保存料金もかかります。
+
+ポリシーに、対象にするボリュームやインスタンスのタグ、作成する間隔、保持する数や期間を設定します。別のリージョンへのコピーと、スナップショットの別アカウントへの共有も自動化できます。手動など、DLM以外の方法で作ったスナップショットやAMIは管理できません（[Amazon Data Lifecycle Manager](https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/snapshot-lifecycle.html)）。
+
+| 要件 | 選ぶもの |
+|---|---|
+| EBSスナップショットとAMIの作成・保持・削除を自動化する | Data Lifecycle Manager |
+| EBS、RDS、DynamoDB、EFSなど、複数のサービスのバックアップをまとめて管理する | [AWS Backup](/books/aws-saa-c03/data-security#aws-backup) |
 
 ---
 

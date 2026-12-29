@@ -58,6 +58,7 @@ chapterLabel: '付録'
 | Amazon VPC Lattice | VPCやアカウントをまたぐサービス間の通信を接続・制御・監視 | [Amazon VPC Lattice](/books/aws-saa-c03/vpc-network-security#amazon-vpc-lattice) |
 | VPC Peering | 2つのVPCをプライベートに接続 | [VPCピアリング](/books/aws-saa-c03/vpc-network-security#vpcピアリング) |
 | AWS Transit Gateway | 複数VPCやオンプレミス接続をハブ型で集約 | [AWS Transit Gateway](/books/aws-saa-c03/network-performance#aws-transit-gateway) |
+| Transit Gatewayのマルチキャスト | 1つの送信元から複数のインスタンスへ同じデータを同時に配信 | [Transit Gatewayのマルチキャスト](/books/aws-saa-c03/network-performance#transit-gatewayのマルチキャスト) |
 | AWS Site-to-Site VPN | インターネット上のIPsecトンネルで拠点とAWSを接続 | [AWS Site-to-Site VPN](/books/aws-saa-c03/vpc-network-security#aws-site-to-site-vpn) |
 | カスタマーゲートウェイ | オンプレミス側のVPN機器の情報をAWSに登録 | [カスタマーゲートウェイ](/books/aws-saa-c03/vpc-network-security#カスタマーゲートウェイ) |
 | AWS Client VPN | 社員のPCなどの端末からVPCへ暗号化して接続 | [AWS Client VPN](/books/aws-saa-c03/vpc-network-security#aws-client-vpn) |
@@ -111,6 +112,7 @@ chapterLabel: '付録'
 | S3のマルチパートアップロード | 大きなオブジェクトをパートに分けて並列にアップロード | [S3のマルチパートアップロード](/books/aws-saa-c03/storage-selection#s3のマルチパートアップロード) |
 | SSE-S3 / SSE-KMS / SSE-C | S3に保存するオブジェクトの暗号化方式 | [S3のサーバー側暗号化](/books/aws-saa-c03/data-security#s3のサーバー側暗号化) |
 | S3 Storage Lens | S3の使用量とアクティビティを組織やアカウント全体で分析 | [S3 Storage Lens](/books/aws-saa-c03/storage-selection#s3-storage-lens) |
+| S3ストレージクラス分析 | アクセスの頻度を分析し、Standard-IAへ移す時期を判断 | [S3ストレージクラス分析](/books/aws-saa-c03/storage-selection#s3-storage-class-analysis) |
 | S3 Replication | オブジェクトを別のバケットへ自動で複製 | [S3 Replication](/books/aws-saa-c03/storage-selection#s3-replication) |
 | クロスリージョンレプリケーション（CRR） | オブジェクトを別のリージョンのバケットへ複製 | [クロスリージョンレプリケーション（CRR）](/books/aws-saa-c03/storage-selection#s3-crr) |
 | S3マルチリージョンアクセスポイント | 複数リージョンのバケットを1つのグローバルエンドポイントから利用 | [S3マルチリージョンアクセスポイント](/books/aws-saa-c03/storage-selection#s3マルチリージョンアクセスポイント) |
@@ -119,6 +121,7 @@ chapterLabel: '付録'
 | S3のMFA Delete | バージョンの完全な削除にMFAのコードを必須にする | [S3のMFA Delete](/books/aws-saa-c03/storage-selection#s3のmfa-delete) |
 | S3 Transfer Acceleration | 離れた場所とバケットの間の転送を高速化 | [S3 Transfer Acceleration](/books/aws-saa-c03/storage-selection#s3-transfer-acceleration) |
 | Amazon Elastic Block Store（EBS） | EC2で使う永続ブロックストレージ | [Amazon EBS](/books/aws-saa-c03/ebs-volumes#amazon-ebs) |
+| Amazon Data Lifecycle Manager（DLM） | EBSスナップショットとAMIの作成・保持・削除を自動化 | [Amazon Data Lifecycle Manager](/books/aws-saa-c03/ebs-volumes#amazon-data-lifecycle-manager) |
 | Amazon Elastic File System（EFS） | 複数のLinux環境で共有できるファイルストレージ | [Amazon EFS](/books/aws-saa-c03/efs-and-fsx#amazon-efs) |
 | Amazon FSx | Windows、Lustre、ONTAP、OpenZFS向けファイルストレージ | [Amazon FSx](/books/aws-saa-c03/efs-and-fsx#amazon-fsx) |
 | AWS Storage Gateway | オンプレミスからAWSストレージを利用 | [ゲートウェイの種類](/books/aws-saa-c03/storage-gateway#ゲートウェイの種類) |
@@ -142,6 +145,7 @@ chapterLabel: '付録'
 | Amazon RDS Proxy | DB接続をプールして接続急増を吸収 | [RDS Proxy](/books/aws-saa-c03/scalability-and-ha#rds-proxy) |
 | Amazon DynamoDB | サーバーレスなキーバリュー・ドキュメントDB | [DynamoDB](/books/aws-saa-c03/database-selection#dynamodb) |
 | DynamoDB Streams | 項目の追加・更新・削除を24時間記録し、Lambdaなどで処理 | [DynamoDB Streams](/books/aws-saa-c03/database-selection#dynamodb-streams) |
+| DynamoDBのS3へのエクスポート | テーブルのデータを変換せずにS3へ書き出す | [DynamoDBのS3へのエクスポート](/books/aws-saa-c03/database-selection#dynamodbのs3へのエクスポート) |
 | DynamoDB Accelerator（DAX） | DynamoDB専用のインメモリキャッシュ | [DAX](/books/aws-saa-c03/database-selection#dax) |
 | Amazon ElastiCache | Valkey・Redis OSS・Memcachedのマネージドキャッシュ | [Amazon ElastiCache](/books/aws-saa-c03/database-selection#amazon-elasticache) |
 | 遅延読み込み | 読み取り時にキャッシュになければDBから取得して保存 | [遅延読み込み](/books/aws-saa-c03/database-selection#遅延読み込み) |
@@ -150,6 +154,7 @@ chapterLabel: '付録'
 | Amazon Neptune | グラフデータベース | [Amazon Neptune](/books/aws-saa-c03/database-selection#amazon-neptune) |
 | Amazon Redshift | データウェアハウス | [Amazon Redshift](/books/aws-saa-c03/database-selection#amazon-redshift) |
 | RedshiftのゼロETL統合 | AuroraやDynamoDBなどのデータをRedshiftへ自動で複製 | [ゼロETL統合](/books/aws-saa-c03/database-selection#ゼロetl統合) |
+| Redshiftの拡張VPCルーティング | COPYとUNLOADの通信を必ずVPCに通す | [Redshiftの拡張VPCルーティング](/books/aws-saa-c03/database-selection#redshiftの拡張vpcルーティング) |
 | AWS Database Migration Service（DMS） | データベースの全ロードと継続レプリケーション | [AWS DMS](/books/aws-saa-c03/migration-and-transfer#aws-dms) |
 
 ---
@@ -165,6 +170,7 @@ chapterLabel: '付録'
 | Amazon Simple Queue Service（SQS） | メッセージをキューにためて非同期処理 | [Amazon SQS](/books/aws-saa-c03/decoupled-architecture#amazon-sqs) |
 | SQSのロングポーリング | メッセージが届くまで待って受信し、空の応答を減らす | [SQSのロングポーリング](/books/aws-saa-c03/decoupled-architecture#sqsのロングポーリング) |
 | Amazon Simple Notification Service（SNS） | 1つのメッセージを複数の購読先へ配信 | [Amazon SNS](/books/aws-saa-c03/decoupled-architecture#amazon-sns) |
+| Amazon MQ | ActiveMQとRabbitMQのマネージドサービス | [Amazon MQ](/books/aws-saa-c03/decoupled-architecture#amazon-mq) |
 | Amazon EventBridge | イベント内容に応じて送信先を振り分け | [Amazon EventBridge](/books/aws-saa-c03/monitoring-and-cloudwatch#amazon-eventbridge) |
 | EventBridge Scheduler | 1回限り・定期・cronのスケジュールでターゲットを実行 | [EventBridge Scheduler](/books/aws-saa-c03/monitoring-and-cloudwatch#eventbridge-scheduler) |
 | AWS Step Functions | 処理の順序、分岐、再試行、状態遷移を管理 | [AWS Step Functions](/books/aws-saa-c03/decoupled-architecture#aws-step-functions) |
@@ -182,6 +188,7 @@ chapterLabel: '付録'
 | Amazon Managed Streaming for Apache Kafka（MSK） | Apache Kafkaをマネージドで運用 | [Amazon MSK](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-msk) |
 | Amazon Managed Service for Apache Flink | ストリームデータを継続して集計・分析 | [Amazon Managed Service for Apache Flink](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-managed-service-for-apache-flink) |
 | AWS Glue | データカタログ、クローラー、ETLを提供 | [AWS Glue](/books/aws-saa-c03/data-ingestion-and-analytics#aws-glue) |
+| AWS Data Pipeline | データの移動と変換を自動化。新規の利用者は使えず、Glueなどへ移行 | [AWS Glue](/books/aws-saa-c03/data-ingestion-and-analytics#aws-glue) |
 | AWS Lake Formation | S3データレイクの構築と権限管理を支援 | [AWS Lake Formation](/books/aws-saa-c03/data-ingestion-and-analytics#aws-lake-formation) |
 | Amazon Athena | S3上のデータをSQLで直接分析 | [Amazon Athena](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-athena) |
 | Amazon EMR | Spark・Hadoopなどの分散処理基盤を提供 | [Amazon EMR](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-emr) |

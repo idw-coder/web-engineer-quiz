@@ -112,6 +112,8 @@ S3はファイルシステムではなくオブジェクトストレージです
 
 ---
 
+<a id="s3-storage-classes"></a>
+
 ## S3ストレージクラス
 
 S3のストレージクラスは、アクセスの頻度と、取り出しにかけられる時間で選びます。耐久性は、次のどのクラスも99.999999999%（イレブンナイン）です。
@@ -263,10 +265,25 @@ S3 Storage Lensと混同しやすい機能が2つあります。
 | 知りたいこと | 使う機能 |
 |---|---|
 | 組織やアカウント全体の使用量と傾向 | S3 Storage Lens |
-| S3 StandardのデータをStandard-IAへ移す時期 | [Storage Class Analysis](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/analytics-storage-class.html) |
+| S3 StandardのデータをStandard-IAへ移す時期 | [S3ストレージクラス分析](#s3-storage-class-analysis) |
 | オブジェクトの一覧と、暗号化やレプリケーションの状態 | [S3 Inventory](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/storage-inventory.html) |
 
 メトリクスの種類はAWS公式の[S3 Storage Lensの基本](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/storage_lens_basics_metrics_recommendations.html)で確認できます。
+
+---
+
+<a id="s3-storage-class-analysis"></a>
+
+## S3ストレージクラス分析
+
+**S3ストレージクラス分析**（Storage Class Analysis）は、オブジェクトへのアクセスの頻度を分析し、S3 StandardからStandard-IAへ移す時期を判断するための機能です。バケット全体のほか、プレフィックスやオブジェクトタグで絞った範囲も分析できます。
+
+アクセスパターンを30日以上観察してから結果を出します。分析するだけで、オブジェクトは移しません。結果をもとに、[S3 Lifecycle](#s3-lifecycle)で移行する日数を設定します。推奨を出すのは、S3 StandardからStandard-IAへの移行だけです（[ストレージクラス分析](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/analytics-storage-class.html)）。
+
+| 要件 | 選ぶ機能 |
+|---|---|
+| Standard-IAへ移す日数を、実際のアクセスから決めたい | S3ストレージクラス分析とS3 Lifecycle |
+| アクセスの頻度が読めないので、移行を自動に任せたい | [S3 Intelligent-Tiering](#s3-storage-classes) |
 
 ---
 

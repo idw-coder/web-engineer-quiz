@@ -197,6 +197,21 @@ API GatewayのAPIタイプと統合先はAWS公式の[Amazon API Gatewayとは](
 
 ---
 
+## Amazon MQ
+
+**Amazon MQ**は、メッセージブローカーのApache ActiveMQとRabbitMQを、AWS上で動かすマネージドサービスです。**メッセージブローカー**は、アプリケーションの間でメッセージを受け取り、宛先へ渡すソフトウェアです。セットアップと保守はAmazon MQが管理します。
+
+JMSなどの標準APIや、AMQPなどの標準プロトコルを使えます。ActiveMQでは、MQTTやSTOMPも使えます。そのため、既存のActiveMQやRabbitMQを使うアプリケーションを、メッセージ処理のコードを書き直さずに移行できます。
+
+| 要件 | 選ぶもの |
+|---|---|
+| 既存のアプリケーションがJMSやAMQPなどを使っていて、メッセージ処理のコードを書き直さずに移行したい | Amazon MQ |
+| 新しくアプリケーションを作り、メッセージの量に合わせて自動で拡張したい | SQS、SNS |
+
+違いはAWS公式の[SQS、Amazon MQ、SNSの違い](https://docs.aws.amazon.com/ja_jp/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html)、対応するブローカーは[Amazon MQとは](https://docs.aws.amazon.com/ja_jp/amazon-mq/latest/developer-guide/welcome.html)で確認できます。
+
+---
+
 ## AWS Step Functions
 
 **AWS Step Functions**は、複数の処理をつなげて、決めた手順どおりに実行するサービスです。手順は**ステートマシン**として定義し、順次実行、並列実行、条件分岐、待機、再試行、エラー処理を制御します。
@@ -325,6 +340,7 @@ ECサイトで注文APIへのアクセスが急増しても、在庫更新、通
 | 急増する独立タスクをためて並列処理したい | SQS標準キュー | 順序を問わない大量の処理をバッファできる |
 | 同じ注文の更新を送信順に処理したい | SQS FIFOキュー | メッセージグループ内の順序を維持できる |
 | 同じ通知を複数の処理へ配り、各処理で滞留を吸収したい | SNS + 複数のSQS | fan-out先ごとに独立したキューを持てる |
+| JMSやAMQPを使う既存のアプリケーションを、メッセージ処理のコードを書き直さずに移行したい | Amazon MQ | 標準のAPIとプロトコルに対応している |
 | AWSサービスやSaaSのイベントを内容で振り分けたい | EventBridge | イベントパターンでルーティングできる |
 | 分岐、待機、再試行を含む業務手順を管理したい | Step Functions | 状態遷移をワークフローとして管理できる |
 | 世界中の利用者への配信を高速化し、オリジン負荷を減らしたい | CloudFront | エッジでコンテンツをキャッシュできる |

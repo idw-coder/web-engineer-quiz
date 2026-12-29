@@ -153,8 +153,11 @@ Athenaは分析用のサービスです。アプリケーションのトラン�
 | ETLジョブ | データを変換する。たとえば、CSVをParquetに変換してS3に保存する |
 | Data Catalog | データの保存場所と、テーブル名、列名、データ型、パーティションを記録する |
 | クローラー | データを読み取って列名やデータ型を推測し、Data Catalogに登録する |
+| トリガー | 決まった時刻や、別のジョブやクローラーの終了などをきっかけに、ジョブやクローラーを実行する |
 
 Athenaは、Data Catalogに登録された情報を使って、S3のファイルを表として読みます。たとえばS3にCSVのログがあるときは、クローラーでData Catalogに登録し、ETLジョブでParquetに変換してから、AthenaのSQLで分析します。
+
+同じようにデータの移動と変換を自動化する**AWS Data Pipeline**は、新規の利用者は使えません。既存のパイプラインは、AWS Glue、AWS Step Functions、Amazon MWAA（Apache Airflowのマネージドサービス）などへ移行します。DynamoDBのテーブルをS3へ書き出すテンプレートで作ったパイプラインの移行先には、Glueが勧められています（[AWS Data Pipelineからの移行](https://docs.aws.amazon.com/ja_jp/datapipeline/latest/DeveloperGuide/migration.html)）。
 
 詳細はAWS公式の[AWS Glueとは](https://docs.aws.amazon.com/ja_jp/glue/latest/dg/what-is-glue.html)で確認できます。
 

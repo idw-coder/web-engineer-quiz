@@ -110,6 +110,18 @@ DNSの応答で接続先を選ぶ場合は、[Route 53](/books/aws-saa-c03/route
 
 仕様はAWS公式の[Transit Gatewayとは](https://docs.aws.amazon.com/ja_jp/vpc/latest/tgw/what-is-transit-gateway.html)で確認できます。
 
+### Transit Gatewayのマルチキャスト
+
+**Transit Gatewayのマルチキャスト**は、1つのインスタンスが送ったデータを、接続したVPCのサブネットにある複数のインスタンスへ同時に届ける機能です。同じデータを多数の受信側へ送るときに使います。
+
+- 送信側と受信側を、グループIPアドレスで識別する**マルチキャストグループ**にまとめる
+- マルチキャストは、Transit Gatewayを作るときに有効にする。作成済みのTransit Gatewayでは後から有効にできない
+- Direct Connect、Site-to-Site VPN、Transit Gateway同士のピアリングを通した先には届けられない
+
+詳細はAWS公式の[Transit Gatewayのマルチキャスト](https://docs.aws.amazon.com/ja_jp/vpc/latest/tgw/tgw-multicast-overview.html)で確認できます。
+
+<Marker>接続したVPCの複数のインスタンスへ、マルチキャストで同じデータを届ける要件なら、Transit Gatewayを選びます。</Marker>
+
 ### VPCピアリングとTransit Gatewayを使い分ける
 
 | 判断軸 | VPCピアリング | Transit Gateway |

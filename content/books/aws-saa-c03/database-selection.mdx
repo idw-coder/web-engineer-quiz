@@ -179,6 +179,18 @@ TTLによる削除は書き込み容量を消費しません。ただし、Globa
 
 DynamoDB Streamsで変更前の項目を記録しておくと、TTLで削除された項目をLambdaでS3などへ保管できます。
 
+### DynamoDBのS3へのエクスポート
+
+**DynamoDBのS3へのエクスポート**は、指定した時点のテーブルのデータを、変換用のプログラムを作らずにS3へ書き出す機能です。使うには、先に[ポイントインタイムリカバリ](/books/aws-saa-c03/disaster-recovery#ポイントインタイムリカバリ)（PITR）を有効にします。変換が必要なら、[AWS Glue](/books/aws-saa-c03/data-ingestion-and-analytics#aws-glue)のETLジョブを使います。
+
+| | S3へのエクスポート | GlueのETLジョブ |
+|---|---|---|
+| 向く要件 | そのままの内容で書き出す | 変換してから書き出す |
+| テーブルの読み取りキャパシティ | 使わない | テーブルを直接読み取る場合は使う |
+| 出力形式 | DynamoDB JSON、Amazon Ion | Parquetなども選べる |
+
+書き出したデータは、AthenaやGlueで分析できます（[S3へのエクスポート](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/S3DataExport.HowItWorks.html)）。
+
 ### DynamoDB Global Tables
 
 DynamoDB Global Tablesは、選択したリージョンにテーブルのレプリカを作成するマルチリージョン機能です。複数リージョンのアプリケーションが近いレプリカを利用する構成や、リージョン障害時に別リージョンで処理を継続する構成に使えます。
@@ -249,6 +261,19 @@ DynamoDB Global Tablesは、選択したリージョンにテーブルのレプ�
 Auroraに書き込まれたデータは、ほぼリアルタイムでRedshiftから分析できます。分析のクエリをRedshiftで実行するので、注文処理などに使うデータベースに負荷をかけずに済みます。
 
 対応する取り込み元はAWS公式の[ゼロETL統合](https://docs.aws.amazon.com/ja_jp/redshift/latest/mgmt/zero-etl-using.html)で確認できます。
+
+### Redshiftの拡張VPCルーティング
+
+**拡張VPCルーティング**は、S3などからデータを取り込む `COPY` と、書き出す `UNLOAD` の通信を、必ずVPCに通す機能です。有効にしないと、これらの通信はVPCを通らず、インターネットを経由します。
+
+VPCを通すと、次のことができます。
+
+- セキュリティグループ、NACL、VPCエンドポイントのポリシーで通信を制御する
+- **VPC Flow Logs**で `COPY` と `UNLOAD` の通信を記録して監視する
+
+有効にするときは、VPCから、`COPY` の取り込み元と `UNLOAD` の書き出し先までの経路を用意します。経路がないと `COPY` や `UNLOAD` が失敗します。同じリージョンのS3なら、[VPC Endpoint](/books/aws-saa-c03/vpc-network-security#vpc-endpoint)を使います（[拡張VPCルーティング](https://docs.aws.amazon.com/ja_jp/redshift/latest/mgmt/enhanced-vpc-routing.html)）。
+
+<Marker>RedshiftのCOPYとUNLOADの通信を監視・制御する要件なら、拡張VPCルーティングを有効にします。</Marker>
 
 ---
 
