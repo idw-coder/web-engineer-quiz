@@ -102,6 +102,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
       items: [
         { label: 'S3', chapter: 'storage-selection' },
         { label: 'S3の署名付きURL', chapter: 'storage-selection', heading: 'S3の署名付きURL' },
+        { label: 'S3のマルチパートアップロード', chapter: 'storage-selection', heading: 'S3のマルチパートアップロード' },
         { label: 'S3ストレージクラス', chapter: 'storage-selection', heading: 'S3ストレージクラス' },
         { label: 'Glacierの取り出し', chapter: 'storage-selection', heading: 'Glacierの取り出しオプション' },
         { label: 'S3 Storage Lens', chapter: 'storage-selection', heading: 'S3 Storage Lens' },

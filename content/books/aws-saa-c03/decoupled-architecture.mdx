@@ -131,7 +131,7 @@ API GatewayのAPIタイプと統合先はAWS公式の[Amazon API Gatewayとは](
 | スケールの考え方 | 大量の独立タスクを並列処理する | メッセージグループを分けて順序と並列性を両立する |
 | 向く要件 | 順序を問わない画像変換やログ処理 | 注文更新や台帳更新など順序が重要な処理 |
 
-標準キューは重複や順序の入れ替わりを許容でき、同じメッセージを2回処理しても結果が変わらない（[冪等](#冪等性)な）作りにできる場合の第一候補です。FIFOキューは順序や重複排除が要件の場合に選びますが、FIFOキューでも処理完了前の障害や再試行を考え、コンシューマーを冪等にします。
+標準キューは重複や順序の入れ替わりを許容でき、同じメッセージを2回処理しても結果が変わらない（[冪等](#idempotency)な）作りにできる場合の第一候補です。FIFOキューは順序や重複排除が要件の場合に選びますが、FIFOキューでも処理完了前の障害や再試行を考え、コンシューマーを冪等にします。
 
 標準キューの配信特性はAWS公式の[Amazon SQS標準キュー](https://docs.aws.amazon.com/ja_jp/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html)、FIFOキューの順序と重複排除は[Amazon SQS FIFOキュー](https://docs.aws.amazon.com/ja_jp/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html)で確認できます。
 
@@ -139,12 +139,14 @@ API GatewayのAPIタイプと統合先はAWS公式の[Amazon API Gatewayとは](
 
 | 設定 | 既定値 | 設定できる範囲 | 変更する場面 |
 |---|---|---|---|
-| [可視性タイムアウト](#sqsの可視性タイムアウト) | 30秒 | 0秒〜12時間 | 処理と削除が、今の値の時間内に終わらない |
+| [可視性タイムアウト](#sqs-visibility-timeout) | 30秒 | 0秒〜12時間 | 処理と削除が、今の値の時間内に終わらない |
 | メッセージの保持期間 | 4日 | 1分〜14日 | コンシューマーが長く止まってもメッセージを失いたくない |
 | 配信の遅延（遅延キュー） | 0秒 | 0秒〜15分 | 送信したメッセージを、一定時間たってからコンシューマーへ渡したい |
-| 受信時の待ち時間（1秒以上で[ロングポーリング](#sqsのロングポーリング)） | 0秒 | 0秒〜20秒 | メッセージがないときの空の応答を減らし、リクエストの費用を下げたい |
+| 受信時の待ち時間（1秒以上で[ロングポーリング](#sqs-long-polling)） | 0秒 | 0秒〜20秒 | メッセージがないときの空の応答を減らし、リクエストの費用を下げたい |
 
 設定値の範囲はAWS公式の[SetQueueAttributes](https://docs.aws.amazon.com/ja_jp/AWSSimpleQueueService/latest/APIReference/API_SetQueueAttributes.html)にあります。
+
+<a id="sqs-long-polling"></a>
 
 ### SQSのロングポーリング
 
@@ -275,6 +277,8 @@ SQSでは **DLQ**（Dead Letter Queue）を設定し、何度も失敗したメ�
 
 DLQへ移ったメッセージは自動的に原因が直るわけではありません。CloudWatch Alarmなどで滞留を検知し、原因を修正してから再処理します。詳細はAWS公式の[SQSのデッドレターキュー](https://docs.aws.amazon.com/ja_jp/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html)で確認できます。
 
+<a id="sqs-visibility-timeout"></a>
+
 ### SQSの可視性タイムアウト
 
 <Marker>可視性タイムアウトは、メッセージを処理して削除するまでにかかる最長の時間に合わせます。</Marker>短いと、処理中のメッセージを別のコンシューマーも受信する可能性があります。長すぎると、障害時の再試行開始が遅れます。
@@ -283,6 +287,8 @@ DLQへ移ったメッセージは自動的に原因が直るわけではあり�
 - **処理が長引いた場合**: `ChangeMessageVisibility` でメッセージごとに延長する。延長しても、最初に受信してから12時間が上限
 
 詳細はAWS公式の[SQSの可視性タイムアウト](https://docs.aws.amazon.com/ja_jp/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)と[LambdaでSQSを使うときの設定](https://docs.aws.amazon.com/ja_jp/lambda/latest/dg/services-sqs-configure.html)で確認できます。
+
+<a id="idempotency"></a>
 
 ### 冪等性
 

@@ -80,6 +80,17 @@ CloudFrontから配信するファイルを特定の利用者に限定する場�
 
 仕様はAWS公式の[S3の署名付きURL](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/using-presigned-url.html)と[CloudFrontの署名付きURLと署名付きCookieの選択](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/private-content-choosing-signed-urls-cookies.html)で確認できます。
 
+### S3のマルチパートアップロード
+
+**マルチパートアップロード**は、1つのオブジェクトを複数のパートに分けて送り、S3側で1つのオブジェクトにまとめる機能です。1回のPUTで送れるのは5 GBまでなので、それより大きいオブジェクトでは必須です。100 MB以上でも推奨されています。
+
+- パートを並列に送れるので、帯域幅を活かして速くアップロードできる
+- 通信が途切れても、失敗したパートだけを送り直せる
+
+途中で止まったアップロードのパートは、完了か中止をするまで残り、保存料金がかかります。[S3 Lifecycle](#s3-lifecycle)で、開始から指定した日数が過ぎても完了していないアップロードを中止し、パートを削除できます（[マルチパートアップロード](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/mpuoverview.html)、[不完全なアップロードの削除](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/mpu-abort-incomplete-mpu-lifecycle-config.html)）。
+
+<Marker>大きなファイルを速く、通信の失敗に強い方法でS3へ送る要件なら、マルチパートアップロードを選びます。</Marker>
+
 ### 参考リンク
 
 - [Amazon S3（公式）](https://aws.amazon.com/jp/s3/)
@@ -123,10 +134,12 @@ Intelligent-Tieringは、30日間アクセスのないオブジェクトを低�
 | ストレージクラス | 向いているデータ | 取り出し時間 | 可用性 | 最小保存期間 | 取り出し料金 |
 |---|---|---|---|---|---|
 | S3 Glacier Instant Retrieval | 四半期に1回程度のアクセスで、すぐに必要になるアーカイブ | ミリ秒 | 99.9% | 90日 | あり |
-| S3 Glacier Flexible Retrieval | 年に1回程度のアクセスで、待てるアーカイブ | 1分〜12時間（[取り出しオプション](#glacierの取り出しオプション)で変わる） | 99.99%（復元後） | 90日 | あり（大容量は無料） |
+| S3 Glacier Flexible Retrieval | 年に1回程度のアクセスで、待てるアーカイブ | 1分〜12時間（[取り出しオプション](#glacier-retrieval-options)で変わる） | 99.99%（復元後） | 90日 | あり（大容量は無料） |
 | S3 Glacier Deep Archive | 年に1回未満のアクセスで、長期間保管するアーカイブ | 12時間以内（大容量は48時間以内） | 99.99%（復元後） | 180日 | あり |
 
 最小保存期間より早く削除しても、その期間分の料金がかかります。条件はAWS公式の[S3ストレージクラス](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/storage-class-intro.html)と[S3 Intelligent-Tieringの仕組み](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/intelligent-tiering-overview.html)で確認できます。
+
+<a id="glacier-retrieval-options"></a>
 
 ### Glacierの取り出しオプション
 
