@@ -28,7 +28,7 @@ const bookFilter = args.find((a) => !a.startsWith('--'));
 
 /** コードブロックを除いた本文。規約はレンダリングされる本文にだけ適用する */
 function stripCode(src) {
-  return src.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
+  return src.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '``');
 }
 
 const isPunct = (ch) => /[\p{P}\p{S}]/u.test(ch);
