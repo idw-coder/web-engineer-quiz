@@ -1,6 +1,6 @@
 ---
 title: 'Infrastructure as Codeと運用自動化 — CloudFormation・CDK・StackSets'
-description: 'AWS CloudFormation、テンプレート、スタック、Change Set、Drift Detection、StackSets、AWS CDK、Systems Manager AutomationをSAA-C03と実務設計の観点で整理します。'
+description: 'AWS CloudFormation、テンプレート、スタック、Change Set、Drift Detection、StackSets、AWS CDK、Systems ManagerのAutomation・Run Command・Patch ManagerをSAA-C03と実務設計の観点で整理します。'
 order: 27
 ---
 
@@ -236,9 +236,35 @@ export class AppStack extends cdk.Stack {
 
 Automationに引き受けさせるIAMロールを指定すると、そのロールの権限で動きます。手動で始めるときにロールを指定しなければ、開始したユーザーの権限で動きます。AWS Configの自動修復では、ロールの指定が必須です。
 
-同じサービスの**Run Command**は、Systems Managerの管理対象にしたEC2などのサーバーの中で、コマンドを実行する機能です。複数のサーバーで同じシェルスクリプトを動かすならRun Command、AWSリソースの操作を手順としてつなげるならAutomationを使います。
-
 <Marker>AWS Configで非準拠になったリソースを自動で直す要件なら、修復アクションにSystems Manager Automationのランブックを指定します。</Marker>
+
+---
+
+## Systems Manager Run Command
+
+**AWS Systems Manager Run Command**は、Systems Managerの管理対象にしたサーバーにログインせず、コマンドやスクリプトを実行する機能です。1台から多数のサーバーまで、まとめてソフトウェアのインストールや設定の変更ができます。
+
+管理対象にできるのは、EC2インスタンスやオンプレミスのサーバーなどです。サーバーではSSM Agentを動かし、EC2にはSystems Managerを使う権限も付けます。準備は[Session Manager](/books/aws-saa-c03/ec2#session-manager)と共通です。
+
+| 要件 | 選ぶ機能 |
+|---|---|
+| サーバーにログインせず、決まったコマンドを実行する | Run Command |
+| サーバーに接続して、対話しながら操作する | Session Manager |
+| AWSリソースの操作を、手順としてつなげて実行する | [Automation](#systems-manager-automation) |
+
+---
+
+## Systems Manager Patch Manager
+
+**AWS Systems Manager Patch Manager**は、Systems Managerの管理対象にしたサーバーへのパッチ適用を自動化する機能です。OSとアプリケーションのパッチを扱えます。Windows Serverのアプリケーションは、Microsoft製のものに限ります。
+
+- **パッチベースライン**：どのパッチを適用するかを決めるルール。公開から何日後に自動で承認するかや、承認・拒否するパッチを指定する
+- **スキャンとインストール**：不足しているパッチを調べるだけか、適用まで行うかを選ぶ
+- **スケジュール**：作業の時間帯を決める**Maintenance Windows**で定期的に実行する
+
+Windows Server 2016から2019のような、OSのメジャーバージョンの更新はできません（[Patch Manager](https://docs.aws.amazon.com/ja_jp/systems-manager/latest/userguide/patch-manager.html)）。
+
+<Marker>多数のEC2インスタンスに、決まった時間帯にOSのパッチを自動で適用する要件なら、Patch ManagerとMaintenance Windowsを選びます。</Marker>
 
 ---
 

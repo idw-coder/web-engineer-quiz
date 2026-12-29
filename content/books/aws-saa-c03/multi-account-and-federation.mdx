@@ -144,7 +144,7 @@ AWS Control Towerのコントロールには次の3種類があります。
 | 要件 | 選択肢 |
 |---|---|
 | 社員に複数AWSアカウントへのログインを提供したい | IAM Identity Center |
-| 既存IdPの認証をAWSに連携したい | フェデレーション |
+| 既存IdPをIAMロールへ直接つなぎたい | [IDフェデレーション](#identity-federation) |
 | 一時的に別アカウントの権限を使いたい | STS AssumeRole |
 
 AWS公式の[IAM Identity Centerとは](https://docs.aws.amazon.com/ja_jp/singlesignon/latest/userguide/what-is.html)は、既存のIDプロバイダーとの接続、Identity Center内でのユーザー管理、AWSアカウントとアプリケーションへのアクセス管理を主要機能として説明しています。
@@ -156,6 +156,32 @@ AWS公式の[IAM Identity Centerとは](https://docs.aws.amazon.com/ja_jp/single
 アクセス許可セットを割り当てると、IAM Identity Centerは対象アカウントに対応するIAMロールを作成・管理し、許可されたユーザーがそのロールを引き受けられるようにします。詳しい仕組みは、AWS公式の[アクセス許可セットを使用してAWSアカウントを管理する](https://docs.aws.amazon.com/ja_jp/singlesignon/latest/userguide/permissionsetsconcept.html)で確認できます。
 
 <Marker>人が複数のAWSアカウントへ同じIDでアクセスし、職務別の権限を一元管理する要件ではIAM Identity Centerが候補です。</Marker>
+
+---
+
+<a id="identity-federation"></a>
+
+## IDフェデレーション
+
+**IDフェデレーション**は、社内のディレクトリやGoogleなど、AWSの外で認証した利用者に、IAMユーザーを作らずにAWSへのアクセスを許可する仕組みです。認証する側を**IDプロバイダー**（IdP）と呼び、利用者は一時認証情報を使います。**SAML 2.0**と**OIDC**（OpenID Connect）は、IdPが認証の結果を別のサービスへ渡すための標準規格です。
+
+| 利用者と認証の方法 | 選択肢 |
+|---|---|
+| 社員が複数のAWSアカウントへログインする | [IAM Identity Center](#iam-identity-center) |
+| SAML 2.0対応の社内IdPを、IAMロールへ直接つなぐ（コンソールへのログインもできる） | SAML 2.0フェデレーション |
+| モバイル・Webアプリの利用者がAWSのリソースを使う | [Amazon Cognito](/books/aws-saa-c03/application-security#amazon-cognito) |
+| OIDC対応のIdPを、IAMロールへ直接つなぐ（例: GitHub Actions） | OIDCフェデレーション |
+| 社内の認証システムがSAML 2.0に対応していない | カスタムIDブローカー |
+
+選択肢の詳細は、AWS公式の[外部で認証されたユーザーへのアクセス](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles_common-scenarios_federated-users.html)で確認できます。
+
+### カスタムIDブローカー
+
+**カスタムIDブローカー**は、社内の認証システムとAWS STSの間に置く、自社で開発するアプリケーションです。
+
+1. 利用者が社内の認証システムで認証済みであることを確認する
+2. [AWS STS](/books/aws-saa-c03/iam-and-least-privilege#aws-sts)の `AssumeRole` または `GetFederationToken` を呼び、一時認証情報を取得する（[APIの比較](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_credentials_sts-comparison.html)）
+3. 一時認証情報を社内アプリケーションに渡す。アプリケーションはそれを使ってAWSを呼び出す
 
 ---
 
@@ -175,7 +201,7 @@ AWS公式の[IAM Identity Centerとは](https://docs.aws.amazon.com/ja_jp/single
 
 ### ADのユーザーでAWSアカウントへログインする
 
-外部のIDプロバイダーで認証した利用者に、AWSの一時認証情報を使ったアクセスを提供する仕組みを**フェデレーション**と呼びます。社員をすでにADで管理している場合は、Directory ServiceでADとIAM Identity Centerをつなぐと、ADのユーザーのままAWSアカウントへログインできます。
+社員をすでにADで管理している場合は、Directory ServiceでADとIAM Identity Centerをつなぐと、ADのユーザーのままAWSアカウントへログインできます。
 
 IAM Identity Centerは、AWS Managed Microsoft ADまたはAD Connectorが提供する接続を使ってActive DirectoryをIDソースにできます。Simple ADはIAM Identity Centerの接続先ディレクトリとしてサポートされません（[Microsoft ADディレクトリ](https://docs.aws.amazon.com/ja_jp/singlesignon/latest/userguide/manage-your-identity-source-ad.html)）。
 

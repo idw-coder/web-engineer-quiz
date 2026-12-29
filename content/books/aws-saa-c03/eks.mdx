@@ -1,6 +1,6 @@
 ---
 title: 'EKSとは？ECSとの選び分け・ノードの種類・Fargateで動かすときの制約'
-description: 'Amazon EKSが管理するKubernetesコントロールプレーンの範囲、マネージド型ノードグループ・セルフマネージド型ノード・Fargate・EKS Auto Modeの違い、ECSとの選び分け、EKSでFargateを使うときの制約、EKS Pod IdentityによるPodへの権限付与を、SAA-C03の判断に沿って整理します。'
+description: 'Amazon EKSが管理するKubernetesコントロールプレーンの範囲、マネージド型ノードグループ・セルフマネージド型ノード・Fargate・EKS Auto Modeの違い、Amazon VPC CNIによるPodへのIPアドレスの割り当て、ECSとの選び分け、EKSでFargateを使うときの制約、EKS Pod IdentityによるPodへの権限付与を、SAA-C03の判断に沿って整理します。'
 order: 14
 ---
 
@@ -72,6 +72,19 @@ Podを動かすノードは、次の中から選び、1つのクラスターで�
 ハイブリッドノードを除き、ノードはクラスターを作るときに選んだサブネットと同じVPCに置きます。
 
 Podやノードのメトリクスとログは、[CloudWatch Container Insights](/books/aws-saa-c03/monitoring-and-cloudwatch#container-insights)で集められます。
+
+---
+
+## Amazon VPC CNI plugin for Kubernetes
+
+**Amazon VPC CNI plugin for Kubernetes**は、EKSのPodに、VPCのプライベートIPアドレスを割り当てるアドオンです。EKSクラスターに標準で入ります。EKS Auto ModeではPodのネットワーク機能が組み込まれているため、このアドオンを入れる必要はありません。EC2のノードでは、ノードに[ENI](/books/aws-saa-c03/ec2#enienaefa)を追加し、そのIPアドレスをPodに渡します。
+
+| IPアドレスの不足 | EC2ノードでの対処 |
+|---|---|
+| ノードのCPUやメモリが空いていても、割り当てるIPアドレスがなくPodを増やせない | IPアドレスを1つずつではなく、まとまった範囲（プレフィックス）でノードに割り当てる |
+| サブネットのIPアドレスが足りない | ノードとは別のサブネットからPodに割り当てる（カスタムネットワーキング）。VPCに空きがなければ、CIDRブロックも追加する |
+
+Podごとに通信を制限したいときは、EC2のLinuxノードなどで[PodにSecurity Groupを割り当てる機能](https://docs.aws.amazon.com/ja_jp/eks/latest/userguide/security-groups-for-pods.html)も使えます。詳細はAWS公式の[Amazon VPC CNI](https://docs.aws.amazon.com/ja_jp/eks/latest/userguide/managing-vpc-cni.html)で確認できます。
 
 ---
 

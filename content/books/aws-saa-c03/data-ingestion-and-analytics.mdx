@@ -54,6 +54,17 @@ order: 23
 
 用語と仕組みはAWS公式の[Kinesis Data Streamsの用語と概念](https://docs.aws.amazon.com/ja_jp/streams/latest/dev/key-concepts.html)で確認できます。
 
+### Kinesis Client Library（KCL）
+
+**Kinesis Client Library**（KCL）は、Kinesis Data Streamsのデータを読み取るアプリケーションを作るためのライブラリです。EC2やECSなどで動かすアプリケーションに組み込み、次の処理を任せます。
+
+- 読み取るシャードを、複数のワーカー（KCLを組み込んで動かすアプリケーションの実行単位）に割り振る。シャードの数が変わったときや、ワーカーが止まったときは割り振り直す
+- どこまで処理したかをDynamoDBに記録し、再開するときは続きから読む
+
+同じアプリケーションの中では、1つのシャードを同時に処理するワーカーは1つだけです。ワーカーをシャードの数より増やしても、処理は速くなりません。
+
+最後に記録した位置より後のレコードは、もう一度処理することがあるため、処理は[冪等](/books/aws-saa-c03/decoupled-architecture#冪等性)にします。DynamoDBのテーブルには別に料金がかかり、テーブルの容量が足りないと処理が遅れます（[KCLのDynamoDBテーブルと負荷分散](https://docs.aws.amazon.com/ja_jp/streams/latest/dev/kcl-dynamoDB.html)）。
+
 ---
 
 ## Amazon Data Firehose
