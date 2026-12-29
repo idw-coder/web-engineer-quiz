@@ -1,6 +1,6 @@
 ---
 title: 'データ取り込みと分析 — Kinesis・Glue・Athena・OpenSearch・DataSync'
-description: 'Kinesis Data Streams、Kinesis Data Firehose、Glue、Athena、Amazon EMR、Amazon OpenSearch Service、Redshift、DataSync、Transfer Familyでデータ取り込みと変換・検索を設計します。'
+description: 'Kinesis Data Streams、Kinesis Data Firehose、Managed Service for Apache Flink、Glue、Athena、Amazon EMR、Amazon OpenSearch Service、Redshift、DataSync、Transfer Familyでデータ取り込みと変換・検索を設計します。'
 order: 23
 ---
 
@@ -106,6 +106,14 @@ FirehoseからS3へ配信する場合は、Firehoseが引き受けるIAMロー�
 
 ---
 
+## Amazon Managed Service for Apache Flink
+
+**Amazon Managed Service for Apache Flink**（旧 Kinesis Data Analytics for Apache Flink）は、流れ続けるデータを、届いたそばから集計・分析するサービスです。Apache Flinkは、ストリームデータを処理するオープンソースのソフトウェアで、処理はJava、Python、SQLなどで書きます。サーバーの用意、スケーリング、集計の途中結果などのバックアップはAWSが行います。
+
+Kinesis Data StreamsやAmazon MSKからデータを読み取り、「直近5分間のエラー件数」のような時間ごとの集計や、異常の検出に使います（[Managed Service for Apache Flinkとは](https://docs.aws.amazon.com/ja_jp/managed-flink/latest/java/what-is.html)）。
+
+---
+
 ## ストリーミングのサービスを使い分ける
 
 | 要件 | 選択肢 |
@@ -113,6 +121,7 @@ FirehoseからS3へ配信する場合は、Firehoseが引き受けるIAMロー�
 | レコードを自分のアプリケーションで処理したい、後から読み直したい | Kinesis Data Streams |
 | S3、Redshift、OpenSearchなどへ、少ない運用で配信したい | Data Firehose |
 | KafkaのAPIやツールを使いたい | Amazon MSK |
+| ストリームデータを、時間ごとの集計などでリアルタイムに分析したい | Managed Service for Apache Flink |
 
 ---
 
@@ -322,6 +331,7 @@ ECサイトのクリックと注文イベントを継続収集し、リアルタ
 | 複数コンシューマーでストリームを独自処理・再処理したい | Kinesis Data Streams | コンシューマーがレコードを読み取って処理できる |
 | ストリームをS3やOpenSearchへ管理負荷を抑えて配信したい | Amazon Data Firehose | バッファリング、変換、配信を管理できる |
 | KafkaクライアントとKafka APIを維持したい | Amazon MSK | マネージドKafkaクラスターを利用できる |
+| ストリームを時間ごとに集計し、リアルタイムに分析したい | Managed Service for Apache Flink | Kinesis Data StreamsやAmazon MSKのデータを継続して集計できる |
 | S3データのスキーマを検出し、ETLジョブで変換したい | AWS Glue | Data Catalog、クローラー、ETLを使える |
 | S3データレイクのテーブル・列権限を一元管理したい | Lake Formation | Glue Data CatalogとS3データへの許可を管理できる |
 | S3上のデータを単発のSQLで分析したい | Athena | サーバーを管理せずS3へSQLを実行できる |

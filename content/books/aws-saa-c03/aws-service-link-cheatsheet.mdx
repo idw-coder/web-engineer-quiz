@@ -79,7 +79,9 @@ chapterLabel: '付録'
 | AWSサービス・機能 | 主な役割 | 解説見出し |
 |---|---|---|
 | Amazon EC2 | 仮想サーバーを起動し、OSから制御 | [Amazon EC2](/books/aws-saa-c03/ec2#amazon-ec2) |
-| ENI / ENA / EFA | 仮想ネットワークインターフェイス / 拡張ネットワーキング / HPC・機械学習向けの高速通信 | [ENI・ENA・EFA](/books/aws-saa-c03/ec2#enienaefa) |
+| ENI | VPC内の仮想ネットワークインターフェイス | [ENI](/books/aws-saa-c03/ec2#eni) |
+| 拡張ネットワーキング（ENA） | EC2の帯域幅とパケット数を上げ、レイテンシーを下げる | [拡張ネットワーキング](/books/aws-saa-c03/ec2#拡張ネットワーキング) |
+| EFA | HPC・機械学習向けのインスタンス間の高速通信 | [EFA](/books/aws-saa-c03/ec2#efa) |
 | AWS Systems Manager Session Manager | ポート開放や踏み台なしでEC2に接続 | [Session Managerで接続する](/books/aws-saa-c03/ec2#session-manager) |
 | EC2 Instance Connectエンドポイント | 踏み台やパブリックIPなしでEC2にSSH・RDP接続 | [EC2 Instance Connectエンドポイント](/books/aws-saa-c03/ec2#ec2-instance-connectエンドポイント) |
 | EC2 Auto Scaling | 需要やスケジュールに合わせてEC2台数を調整 | [Auto Scaling](/books/aws-saa-c03/scalability-and-ha#auto-scaling) |
@@ -109,6 +111,7 @@ chapterLabel: '付録'
 | SSE-S3 / SSE-KMS / SSE-C | S3に保存するオブジェクトの暗号化方式 | [S3のサーバー側暗号化](/books/aws-saa-c03/data-security#s3のサーバー側暗号化) |
 | S3 Storage Lens | S3の使用量とアクティビティを組織やアカウント全体で分析 | [S3 Storage Lens](/books/aws-saa-c03/storage-selection#s3-storage-lens) |
 | S3 Replication | オブジェクトを別のバケットへ自動で複製 | [S3 Replication](/books/aws-saa-c03/storage-selection#s3-replication) |
+| クロスリージョンレプリケーション（CRR） | オブジェクトを別のリージョンのバケットへ複製 | [クロスリージョンレプリケーション（CRR）](/books/aws-saa-c03/storage-selection#s3-crr) |
 | S3マルチリージョンアクセスポイント | 複数リージョンのバケットを1つのグローバルエンドポイントから利用 | [S3マルチリージョンアクセスポイント](/books/aws-saa-c03/storage-selection#s3マルチリージョンアクセスポイント) |
 | Glacierの取り出しオプション | 迅速・標準・大容量から、復元の時間と料金を選ぶ | [Glacierの取り出しオプション](/books/aws-saa-c03/storage-selection#glacierの取り出しオプション) |
 | S3 Object Lock | オブジェクトの削除・上書きを一定期間防止 | [S3 Object Lock](/books/aws-saa-c03/storage-selection#s3-object-lock) |
@@ -140,6 +143,8 @@ chapterLabel: '付録'
 | DynamoDB Streams | 項目の追加・更新・削除を24時間記録し、Lambdaなどで処理 | [DynamoDB Streams](/books/aws-saa-c03/database-selection#dynamodb-streams) |
 | DynamoDB Accelerator（DAX） | DynamoDB専用のインメモリキャッシュ | [DAX](/books/aws-saa-c03/database-selection#dax) |
 | Amazon ElastiCache | Valkey・Redis OSS・Memcachedのマネージドキャッシュ | [Amazon ElastiCache](/books/aws-saa-c03/database-selection#amazon-elasticache) |
+| 遅延読み込み | 読み取り時にキャッシュになければDBから取得して保存 | [遅延読み込み](/books/aws-saa-c03/database-selection#遅延読み込み) |
+| 書き込みスルー | DBへの書き込みのたびにキャッシュも更新 | [書き込みスルー](/books/aws-saa-c03/database-selection#書き込みスルー) |
 | Amazon DocumentDB | MongoDB互換APIを持つドキュメントDB | [Amazon DocumentDB](/books/aws-saa-c03/database-selection#amazon-documentdb) |
 | Amazon Neptune | グラフデータベース | [Amazon Neptune](/books/aws-saa-c03/database-selection#amazon-neptune) |
 | Amazon Redshift | データウェアハウス | [Amazon Redshift](/books/aws-saa-c03/database-selection#amazon-redshift) |
@@ -174,6 +179,7 @@ chapterLabel: '付録'
 | Kinesis Client Library（KCL） | Kinesis Data Streamsを読み取るアプリケーション用のライブラリ | [Kinesis Client Library（KCL）](/books/aws-saa-c03/data-ingestion-and-analytics#kinesis-client-librarykcl) |
 | Amazon Data Firehose | ストリームデータをS3やOpenSearchなどへ配信 | [Amazon Data Firehose](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-data-firehose) |
 | Amazon Managed Streaming for Apache Kafka（MSK） | Apache Kafkaをマネージドで運用 | [Amazon MSK](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-msk) |
+| Amazon Managed Service for Apache Flink | ストリームデータを継続して集計・分析 | [Amazon Managed Service for Apache Flink](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-managed-service-for-apache-flink) |
 | AWS Glue | データカタログ、クローラー、ETLを提供 | [AWS Glue](/books/aws-saa-c03/data-ingestion-and-analytics#aws-glue) |
 | AWS Lake Formation | S3データレイクの構築と権限管理を支援 | [AWS Lake Formation](/books/aws-saa-c03/data-ingestion-and-analytics#aws-lake-formation) |
 | Amazon Athena | S3上のデータをSQLで直接分析 | [Amazon Athena](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-athena) |
