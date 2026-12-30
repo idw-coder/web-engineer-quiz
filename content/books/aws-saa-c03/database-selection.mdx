@@ -77,7 +77,7 @@ RDS Proxyは接続管理とフェイルオーバー時の影響軽減に使い�
 
 ### Aurora Global Database
 
-Aurora Global Databaseは、プライマリリージョンのAuroraクラスターからセカンダリリージョンへデータを複製します。通常の書き込み先はプライマリで、セカンダリは読み取りと災害復旧に利用できます。
+Aurora Global Databaseは、プライマリリージョンのAuroraクラスターからセカンダリリージョンへデータを複製します。通常の書き込み先はプライマリで、<Marker>セカンダリは読み取りと災害復旧に利用できます。</Marker>
 
 <Figure
   src="/images/aws-saa-c03-aurora-global.drawio.svg"
@@ -163,7 +163,7 @@ DynamoDBの変更は、Kinesis Data Streamsにも送れます。
 | | DynamoDB Streams | Kinesis Data Streams |
 |---|---|---|
 | 保持期間 | 24時間 | 最長1年 |
-| 1シャードを同時に読めるコンシューマー数 | 2まで | 5まで（拡張ファンアウトなら20まで） |
+| 1シャードを同時に読めるコンシューマー数 | 2まで | 5まで（[拡張ファンアウト](/books/aws-saa-c03/data-ingestion-and-analytics#kinesisの拡張ファンアウト)なら1ストリームに20まで登録でき、オンデマンドAdvantageモードでは50まで） |
 | ストリーム内のレコードの重複 | なし | まれにある |
 | 向く要件 | 24時間以内の変更をLambdaで処理する | 24時間より長く保持する、同時に読む処理が多い、Data Firehoseへ渡す |
 

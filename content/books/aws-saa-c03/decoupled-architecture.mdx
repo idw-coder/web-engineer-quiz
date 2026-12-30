@@ -135,6 +135,14 @@ API GatewayのAPIタイプと統合先はAWS公式の[Amazon API Gatewayとは](
 
 標準キューの配信特性はAWS公式の[Amazon SQS標準キュー](https://docs.aws.amazon.com/ja_jp/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html)、FIFOキューの順序と重複排除は[Amazon SQS FIFOキュー](https://docs.aws.amazon.com/ja_jp/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html)で確認できます。
 
+<a id="sqs-deduplication"></a>
+
+### SQSの重複排除
+
+SQSの**重複排除**は、同じ**重複排除ID**（`MessageDeduplicationId`）のメッセージが5分以内に再び送信されたとき、キューに追加しない機能です。FIFOキューだけで使えます。
+
+重複排除IDは、送信側がメッセージごとに指定します。コンテンツベースの重複排除を有効にすると、指定がないときは、SQSがメッセージ本文からIDを作ります（[1回のみの処理](https://docs.aws.amazon.com/ja_jp/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html)）。
+
 ### SQSの設定値
 
 | 設定 | 既定値 | 設定できる範囲 | 変更する場面 |
@@ -159,6 +167,24 @@ API GatewayのAPIタイプと統合先はAWS公式の[Amazon API Gatewayとは](
 | メッセージがないとき | すぐに空の応答を返す | 待ち時間が過ぎてから空の応答を返す |
 
 ショートポーリングは一部のサーバーだけを調べるため、キューにメッセージがあっても返らないことがあります（[ショートポーリングとロングポーリング](https://docs.aws.amazon.com/ja_jp/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-short-and-long-polling.html)）。
+
+<a id="sqs-cloudwatch-metrics"></a>
+
+### SQSのCloudWatchメトリクス
+
+SQSは、キューの状態を表す数値（メトリクス）を、監視サービスの[CloudWatch](/books/aws-saa-c03/monitoring-and-cloudwatch)に自動で送信します。名前が `Approximate` で始まる値は概算です。
+
+| メトリクス | 分かること |
+|---|---|
+| `ApproximateNumberOfMessagesVisible` | 受信できる状態でたまっているメッセージの数 |
+| `ApproximateAgeOfOldestMessage` | 未処理のメッセージのうち、最も古いものの経過時間 |
+| `NumberOfMessagesReceived` | 受信で返されたメッセージの数。同じメッセージを再び受信した分も含む |
+| `NumberOfDeduplicatedSentMessages` | [重複排除](#sqs-deduplication)され、キューに追加されなかった送信の数（FIFOキューのみ） |
+| `ApproximateNumberOfGroupsWithInflightMessages` | 処理中（受信済みで、削除も可視性タイムアウト切れもしていない）のメッセージがあるメッセージグループの数（FIFOキューのみ） |
+
+<Marker>FIFOキューで、送信側が同じメッセージを繰り返し送信していないかは、`NumberOfDeduplicatedSentMessages` で確認します。</Marker>
+
+この値が0でも、重複した送信がなかったとは限りません。同じ内容を別の重複排除IDで送った場合や、5分を過ぎてから送り直した場合は、別のメッセージとしてキューに入ります。送信が1回でも、[可視性タイムアウト](#sqs-visibility-timeout)内に削除できなければ、同じメッセージが再び処理されることがあります（[SQSのメトリクス](https://docs.aws.amazon.com/ja_jp/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html)）。
 
 ---
 

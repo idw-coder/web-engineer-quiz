@@ -16,11 +16,13 @@ order: 7
 
 ### CloudFrontのオリジンアクセスコントロール（OAC）
 
-**オリジンアクセスコントロール**（OAC）は、S3バケットへのアクセスを、指定したCloudFrontディストリビューションからだけに限定する機能です。CloudFrontが署名付きのリクエストをS3へ送り、バケットポリシーでそのディストリビューションを許可します。バケットを公開する必要はなく、利用者がS3のURLへ直接アクセスしても拒否されます。
+**オリジンアクセスコントロール**（OAC）は、S3バケットへのアクセスを、指定したCloudFrontのディストリビューション（配信設定の単位）からだけに限定する機能です。CloudFrontが署名付きのリクエストをS3へ送り、バケットポリシーでそのディストリビューションを許可します。バケットを公開する必要はなく、利用者がS3のURLへ直接アクセスしても拒否されます。
 
 以前からあるオリジンアクセスアイデンティティ（OAI）も同じ目的の機能ですが、AWSはOACを推奨しています。OACは、SSE-KMSで暗号化したオブジェクトや、S3へのPUTとDELETEにも対応します。
 
 S3の静的ウェブサイトエンドポイントをオリジンにすると、OACは使えません（[S3オリジンへのアクセスの制限](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)）。
+
+<a id="cloudfront-geo-restriction"></a>
 
 ### CloudFrontの地理的制限
 
@@ -35,6 +37,20 @@ S3の静的ウェブサイトエンドポイントをオリジンにすると、
 | 国や大陸ごとに接続先を変える | [Route 53の位置情報ルーティング](/books/aws-saa-c03/route-53#ルーティングポリシー) |
 
 CloudFrontとAWS WAFの条件は、AWS公式の[コンテンツの地理的配分を制限する](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/georestrictions.html)と[地理的一致ルールステートメント](https://docs.aws.amazon.com/ja_jp/waf/latest/developerguide/waf-rule-statement-type-geo-match.html)で確認できます。
+
+### CloudFrontの料金クラス
+
+**料金クラス**（Price Class）は、配信に使うエッジロケーションの地域を限定し、CloudFrontの料金を抑える機能です。ディストリビューションごとに選びます。
+
+| 料金クラス | 使うエッジロケーションの地域 |
+|---|---|
+| Price Class All（既定） | すべての地域 |
+| Price Class 200 | 南米、オーストラリア、ニュージーランドを除く地域 |
+| Price Class 100 | 北米（米国、メキシコ、カナダ）、ヨーロッパ、イスラエル、トルコ |
+
+<Marker>料金クラスは、アクセスを制限する機能ではありません。</Marker>対象外の地域の利用者にも配信しますが、遅延が大きくなることがあります。国ごとにアクセスを拒否するには、[地理的制限](#cloudfront-geo-restriction)を使います。
+
+日本のエッジロケーションは、Price Class 100に含まれません。対象の地域は、AWS公式の[CloudFrontの料金](https://aws.amazon.com/jp/cloudfront/pricing/pay-as-you-go/)で確認できます。
 
 ---
 
@@ -173,6 +189,7 @@ Gateway VPC Endpointはルートテーブルの経路で、Interface VPC Endpoin
 |---|---|---|
 | 静的・動的なHTTPコンテンツをエッジで配信し、オリジン負荷を減らしたい | CloudFront | CDNキャッシュとエッジ配信を使える |
 | 特定の国からのアクセスを拒否したい | CloudFrontの地理的制限 | 国の許可リスト・拒否リストをディストリビューションに設定できる |
+| 一部の地域で遅延が増えてもよいので、CloudFrontの配信料金を下げたい | CloudFrontの料金クラス | 配信に使うエッジロケーションの地域を限定できる |
 | TCP・UDPアプリケーションへ固定グローバルIPで接続したい | Global Accelerator | Anycast IPからAWSグローバルネットワークへ入れる |
 | DNSで利用者を低遅延なAWSリージョンへ誘導したい | [Route 53のレイテンシールーティング](/books/aws-saa-c03/route-53#ルーティングポリシー) | DNS応答で低遅延なリージョンを選べる |
 | HTTPのパスやホスト名でターゲットを振り分けたい | ALB | レイヤー7のルーティングを使える |

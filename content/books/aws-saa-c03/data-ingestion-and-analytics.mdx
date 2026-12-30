@@ -54,6 +54,21 @@ order: 23
 
 用語と仕組みはAWS公式の[Kinesis Data Streamsの用語と概念](https://docs.aws.amazon.com/ja_jp/streams/latest/dev/key-concepts.html)で確認できます。
 
+### Kinesisの拡張ファンアウト
+
+**拡張ファンアウト**は、Kinesis Data Streamsのコンシューマーごとに、シャードあたり1秒に最大2 MBの専用の読み取り容量を割り当てる機能です。使わない場合は、同じシャードを読むコンシューマーが、1秒あたり2 MBの上限を分け合います。
+
+| | 共有スループット（既定） | 拡張ファンアウト |
+|---|---|---|
+| 1シャードの読み取り | 全コンシューマーの合計で1秒あたり2 MB | コンシューマーごとに1秒あたり最大2 MB |
+| 受け取り方 | コンシューマーが取りに行く（`GetRecords`） | Kinesisが送る（`SubscribeToShard`） |
+| 届くまでの平均時間 | コンシューマーが1つなら約200ミリ秒、5つなら約1,000ミリ秒 | 1つでも5つでも約70ミリ秒 |
+| 追加料金 | なし | あり（オンデマンドAdvantageモードではなし） |
+
+<Marker>複数のコンシューマーが同じストリームを読み、読み取りの遅れや上限到達が問題なら、拡張ファンアウトを選びます。</Marker>書き込みの上限は変わらないため、書き込みが足りないときはシャードを増やします。
+
+拡張ファンアウトを使うコンシューマーは、ストリームに登録します。登録できる数は、1つのストリームにつき20までです。オンデマンドの料金モードの1つであるAdvantageモードでは、50までです（[拡張ファンアウトのコンシューマー](https://docs.aws.amazon.com/ja_jp/streams/latest/dev/enhanced-consumers.html)、[料金](https://aws.amazon.com/jp/kinesis/data-streams/pricing/)）。
+
 ### Kinesis Client Library（KCL）
 
 **Kinesis Client Library**（KCL）は、Kinesis Data Streamsのデータを読み取るアプリケーションを作るためのライブラリです。EC2やECSなどで動かすアプリケーションに組み込み、次の処理を任せます。
@@ -334,6 +349,7 @@ ECサイトのクリックと注文イベントを継続収集し、リアルタ
 | 複数コンシューマーでストリームを独自処理・再処理したい | Kinesis Data Streams | コンシューマーがレコードを読み取って処理できる |
 | ストリームをS3やOpenSearchへ管理負荷を抑えて配信したい | Amazon Data Firehose | バッファリング、変換、配信を管理できる |
 | KafkaクライアントとKafka APIを維持したい | Amazon MSK | マネージドKafkaクラスターを利用できる |
+| 複数コンシューマーが読み取り容量を取り合い、処理が遅れている | Kinesisの拡張ファンアウト | コンシューマーごとに専用の読み取り容量を割り当てられる |
 | ストリームを時間ごとに集計し、リアルタイムに分析したい | Managed Service for Apache Flink | Kinesis Data StreamsやAmazon MSKのデータを継続して集計できる |
 | S3データのスキーマを検出し、ETLジョブで変換したい | AWS Glue | Data Catalog、クローラー、ETLを使える |
 | S3データレイクのテーブル・列権限を一元管理したい | Lake Formation | Glue Data CatalogとS3データへの許可を管理できる |
