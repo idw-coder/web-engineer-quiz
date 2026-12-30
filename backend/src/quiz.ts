@@ -350,5 +350,6 @@ export async function listAgentQuizzes(categoryId: number, afterId: number, limi
       created_at: quiz!.createdAt, updated_at: quiz!.updatedAt,
     };
   });
-  return { quizzes, hasMore: rest.length > limit };
+  // 読んでいる間に削除された問題があっても打ち切らないよう、返した問題ではなく一覧の位置から続ける
+  return { quizzes, nextAfterId: rest.length > limit ? rest[limit - 1]!.id : null };
 }

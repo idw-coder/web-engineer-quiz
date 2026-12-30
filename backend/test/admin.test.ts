@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { before, test } from 'node:test';
-import { PutCommand } from '@aws-sdk/lib-dynamodb';
+import { DeleteCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import Stripe from 'stripe';
 
 process.env.TABLE_PREFIX = `test-admin-${Date.now()}`;
@@ -95,6 +95,11 @@ test('ユーザー: 一覧、メールの変更と重複、削除', async () => 
   await user.deleteUser(a.id, 3);
   assert.equal(await user.findSessionUser(token), null);
   assert.deepEqual(await user.getAnswers(a.id), []);
+  // ユーザーだけ消えて回答が残った状態からも、もう一度削除すれば消える
+  await user.addAnswer(a.id, { quizId: 1, categoryId: 1, isCorrect: true, answeredAt: '2026-12-01T00:00:00Z' });
+  await user.deleteUser(a.id, 3);
+  assert.deepEqual(await user.getAnswers(a.id), []);
+  await assert.rejects(user.deleteUser(a.id, 3), isStatus(404));
   assert.notEqual((await user.findOrCreateGoogleUser({ sub: 'list-a', email: 'moved@example.com' })).id, a.id);
 });
 
@@ -182,6 +187,17 @@ test('HTTP: エージェント用の一覧は、続きを重複も漏れもな�
     cursor = page.next_cursor;
   } while (cursor);
   assert.deepEqual(ids, (await quiz.getCategoryQuizzes(categoryId)).map((q) => q.id));
+});
+
+test('エージェント用の一覧は、読んでいる間に問題が消えても打ち切らない', async () => {
+  const { QUIZ_TABLE } = await import('../src/db.ts');
+  const gapCategory = await (await import('../src/catalog.ts')).createCategory(3, { slug: 'gap', category_name: 'Gap' });
+  const ids: number[] = [];
+  for (const slug of ['gap-1', 'gap-2']) ids.push((await quiz.createQuiz(1, { category_id: gapCategory, slug, question: slug, choices })).id);
+  await db.send(new DeleteCommand({ TableName: QUIZ_TABLE, Key: quiz.keys.quiz(ids[0]!) }));
+  assert.deepEqual(await quiz.listAgentQuizzes(gapCategory, 0, 1), { quizzes: [], nextAfterId: ids[0] });
+  assert.deepEqual((await quiz.listAgentQuizzes(gapCategory, ids[0]!, 1)).quizzes.map((q) => q.id), [ids[1]]);
+  assert.equal((await request('/agent/quizzes?category=gap')).headers.get('www-authenticate'), 'Bearer');
 });
 
 test('HTTP: Googleログインの開始と、stateが合わないコールバック', async () => {

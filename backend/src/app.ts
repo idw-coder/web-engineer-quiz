@@ -201,7 +201,7 @@ const machine = new Hono()
   .get('/agent/quizzes', async (c) => {
     c.header('Cache-Control', 'no-store');
     const authorized = verifyAgentAuthorization(c.req.header('authorization'), (await getConfig()).QUIZ_AGENT_TOKEN_SHA256);
-    if (!authorized.ok) return c.json({ error: authorized.status === 404 ? 'Not found' : 'Unauthorized' }, authorized.status);
+    if (!authorized.ok) return authorized.status === 404 ? c.json({ error: 'Not found' }, 404) : c.json({ error: 'Unauthorized' }, 401, { 'WWW-Authenticate': 'Bearer' });
     if (!(await consumeRate('agent-list', 60))) return c.json({ error: 'Too many requests' }, 429, { 'Retry-After': '60' });
     const query = parseAgentQuizListQuery(new URL(c.req.url).searchParams);
     if (!query.ok) return c.json({ error: query.error }, 400);
@@ -209,17 +209,16 @@ const machine = new Hono()
     const category = (await getCategories()).find((candidate) => candidate.slug.toLowerCase() === categorySlug.toLowerCase());
     if (!category) return c.json({ error: 'Category not found' }, 404);
     if (cursor && cursor.categoryId !== category.id) return c.json({ error: 'Invalid cursor' }, 400);
-    const { quizzes, hasMore } = await listAgentQuizzes(category.id, cursor?.afterId ?? 0, limit);
-    const last = quizzes.at(-1);
+    const { quizzes, nextAfterId } = await listAgentQuizzes(category.id, cursor?.afterId ?? 0, limit);
     return c.json({
       category: { id: category.id, slug: category.slug, name: category.category_name }, quizzes,
-      next_cursor: hasMore && last ? encodeAgentQuizCursor({ categoryId: category.id, afterId: last.id }) : null,
+      next_cursor: nextAfterId === null ? null : encodeAgentQuizCursor({ categoryId: category.id, afterId: nextAfterId }),
     });
   })
   .post('/agent/quizzes', async (c) => {
     c.header('Cache-Control', 'no-store');
     const authorized = verifyAgentAuthorization(c.req.header('authorization'), (await getConfig()).QUIZ_AGENT_TOKEN_SHA256);
-    if (!authorized.ok) return c.json({ error: authorized.status === 404 ? 'Not found' : 'Unauthorized' }, authorized.status);
+    if (!authorized.ok) return authorized.status === 404 ? c.json({ error: 'Not found' }, 404) : c.json({ error: 'Unauthorized' }, 401, { 'WWW-Authenticate': 'Bearer' });
     if (!(await consumeRate('agent-create', 10))) return c.json({ error: 'Too many requests' }, 429, { 'Retry-After': '60' });
     const body = await readJsonBodyWithLimit(c.req.raw, AGENT_QUIZ_CREATE_MAX_BODY_BYTES);
     if (!body.ok) return c.json({ error: body.error }, body.status);

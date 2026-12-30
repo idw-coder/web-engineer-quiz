@@ -181,11 +181,28 @@ export async function updateUser(id: number, input: { name?: string; email?: str
   throw new UserError('Busy', 503);
 }
 
-/** 物理削除。決済履歴があるユーザーは消せない（今の外部キーと同じ）。回答履歴はユーザーを消したあとに消す */
+async function deleteAnswers(userId: number): Promise<number> {
+  const answers = await queryAll<{ pk: string; sk: string }>({
+    TableName: USER_TABLE, ConsistentRead: true,
+    KeyConditionExpression: 'pk = :pk', ExpressionAttributeValues: { ':pk': `USER#${userId}` },
+    ProjectionExpression: 'pk, sk',
+  });
+  await batchWrite(USER_TABLE, answers.map(({ pk, sk }) => ({ DeleteRequest: { Key: { pk, sk } } })));
+  return answers.length;
+}
+
+/**
+ * 物理削除。決済履歴があるユーザーは消せない（今の外部キーと同じ）。回答履歴はユーザーを消したあとに消す。
+ * 途中で失敗して回答だけが残ったときは、もう一度削除すると残りを消す
+ */
 export async function deleteUser(id: number, currentUserId: number): Promise<void> {
   if (id === currentUserId) throw new UserError('自分自身は削除できません', 400);
   for (let attempt = 0; ; attempt++) {
-    const user = await getUser(id);
+    const user = await getItem<User>(keys.user(id));
+    if (!user) {
+      if (await deleteAnswers(id) > 0) return;
+      throw new UserError('User not found', 404);
+    }
     if (user.hasPayments) throw new UserError('決済履歴があるため削除できません', 409);
     const reservations = [
       keys.email(user.email),
@@ -208,11 +225,7 @@ export async function deleteUser(id: number, currentUserId: number): Promise<voi
       await backoff(attempt);
     }
   }
-  const answers = await queryAll<{ pk: string; sk: string }>({
-    TableName: USER_TABLE, KeyConditionExpression: 'pk = :pk', ExpressionAttributeValues: { ':pk': `USER#${id}` },
-    ProjectionExpression: 'pk, sk',
-  });
-  await batchWrite(USER_TABLE, answers.map(({ pk, sk }) => ({ DeleteRequest: { Key: { pk, sk } } })));
+  await deleteAnswers(id);
 }
 
 /** 未ログイン中の回答をまとめて保存し、新しく保存した件数を返す */

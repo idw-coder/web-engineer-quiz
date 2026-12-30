@@ -40,6 +40,7 @@ terraform -chdir=infra destroy -var alert_email=<通知先>                   # 
 
 - 出力された `site_url` を使い、SSM パラメータストアに `/quiz-verify/FRONTEND_URL` などを SecureString で登録する（名前の一覧は `src/config.ts`）。Terraform では管理しないので、`destroy` のあとに手で消す
 - Google ログインも試すときは、Google の OAuth 設定に `<site_url>/api/auth/google/callback` を追加する
+- `apply` のあと、AWS Budgets から届く確認メールのリンクを開く。確認が済むまで、費用の通知は届かない
 - 状態ファイル `infra/terraform.tfstate` は手元にだけ置き、Git に入れない。なくすと `destroy` で消せなくなる
 
 ## 今のAPIと違う点
