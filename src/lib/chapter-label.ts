@@ -8,5 +8,5 @@ export function getChapterLabel(chapter: ChapterLabelSource) {
 }
 
 export function getChapterListLabel(chapter: ChapterLabelSource) {
-  return chapter.chapterLabel ?? String(chapter.order).padStart(2, '0');
+  return chapter.chapterLabel ?? String(chapter.order);
 }

@@ -362,7 +362,7 @@ export default function SubscriptionClient() {
       {isLoggedIn && (
         <section className="max-w-md mx-auto text-center">
           <Card className="bg-muted/30">
-            <CardContent className="pt-6 space-y-3">
+            <CardContent className="space-y-3">
               <Shield className="size-8 text-muted-foreground mx-auto" />
               <p className="text-sm font-semibold text-foreground">サブスクリプションの管理</p>
               <p className="text-xs text-muted-foreground">

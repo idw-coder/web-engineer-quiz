@@ -379,7 +379,7 @@ export default async function CategoryQuizPage({
       {seoContent && (
         <section className={`${contentShell} mb-10`}>
           <Card className="border-primary/10 bg-gradient-to-br from-primary/[0.03] to-transparent">
-            <CardContent className="pt-6">
+            <CardContent>
               <div className="flex items-start gap-3">
                 <Lightbulb className="size-5 text-primary mt-0.5 shrink-0" />
                 <div>

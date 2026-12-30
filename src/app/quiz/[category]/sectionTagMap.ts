@@ -19,8 +19,8 @@ const sectionTagMap: Record<string, SectionTagConfig[]> = {
       bookLinks: [
         {
           bookSlug: 'aws-saa-c03',
-          chapterSlug: 'compute-selection',
-          title: 'コンピューティング選択 — EC2・Lambda・ECS・Fargate・EKS',
+          chapterSlug: 'ec2',
+          title: 'EC2とは？インスタンスタイプ・購入方式・プレイスメントグループ・テナンシーの選び方',
         },
         {
           bookSlug: 'aws-saa-c03',
@@ -73,8 +73,8 @@ const sectionTagMap: Record<string, SectionTagConfig[]> = {
       bookLinks: [
         {
           bookSlug: 'aws-saa-c03',
-          chapterSlug: 'compute-selection',
-          title: 'コンピューティング選択 — EC2・Lambda・ECS・Fargate・EKS',
+          chapterSlug: 'lambda',
+          title: 'Lambdaとは？呼び出し方・タイムアウト・メモリ・同時実行数・VPC接続の設計',
         },
         {
           bookSlug: 'aws-saa-c03',
@@ -111,8 +111,8 @@ const sectionTagMap: Record<string, SectionTagConfig[]> = {
       bookLinks: [
         {
           bookSlug: 'aws-saa-c03',
-          chapterSlug: 'compute-selection',
-          title: 'コンピューティング選択 — EC2・Lambda・ECS・Fargate・EKS',
+          chapterSlug: 'ecs',
+          title: 'ECSとFargateとは？タスク定義・サービス・タスクロールとタスク実行ロールの違い',
         },
       ],
     },
@@ -122,8 +122,8 @@ const sectionTagMap: Record<string, SectionTagConfig[]> = {
       bookLinks: [
         {
           bookSlug: 'aws-saa-c03',
-          chapterSlug: 'compute-selection',
-          title: 'コンピューティング選択 — EC2・Lambda・ECS・Fargate・EKS',
+          chapterSlug: 'eks',
+          title: 'EKSとは？ECSとの選び分け・ノードの種類・Fargateで動かすときの制約',
         },
       ],
     },
