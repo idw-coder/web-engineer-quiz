@@ -251,6 +251,21 @@ AWS Backupの設定要素は、AWS公式の[バックアッププラン](https:/
 
 </Callout>
 
+### AWS Backup Audit Manager
+
+**AWS Backup Audit Manager**は、リソースがバックアップされているか、バックアップが決めた要件を満たしているかを評価し、レポートを作る機能です。
+
+確認する項目を**コントロール**と呼び、必要なコントロールをまとめた**フレームワーク**を作ります。コントロールでは、次のような項目を評価できます。
+
+- リソースがバックアッププランに含まれているか
+- バックアップの頻度と保持期間が、決めた値以上か
+- 復旧ポイント（取得したバックアップ）が暗号化されているか
+- 別リージョンや別アカウントへのコピーが設定されているか
+
+レポートプランを作ると、レポートが毎日作られ、指定したS3バケットに保存されます。監査に提出する証拠として使えます。コントロールで評価するには、先に[AWS Config](/books/aws-saa-c03/monitoring-and-cloudwatch#aws-config)で、AWS Backupのリソースの記録を有効にします（[AWS Backup Audit Manager](https://docs.aws.amazon.com/ja_jp/aws-backup/latest/devguide/aws-backup-audit-manager.html)、[コントロールの一覧](https://docs.aws.amazon.com/ja_jp/aws-backup/latest/devguide/choosing-controls.html)）。
+
+<Marker>AWS Backup Audit Managerは、要件を満たさないリソースやバックアップを見つける機能で、削除は防ぎません。</Marker>削除を防ぐには、[AWS Backup Vault Lock](#object-lock-modes)を使います。名前の似た**AWS Audit Manager**は、バックアップに限らず、AWSの利用全体について監査の証拠を集めるサービスで、新規の利用者には提供されていません。
+
 ### レプリケーションとバックアップの違い
 
 S3 Replicationは、オブジェクトを同一リージョンまたは別リージョンのバケットへ自動的に複製します。別リージョンへの配置、所有権の異なるアカウントへの複製、集約バケットへのコピーなどに使えます。
@@ -316,6 +331,7 @@ S3 Replicationは、オブジェクトを同一リージョンまたは別リー
 | 問題文の要件 | 第一候補 | 判断理由 |
 |---|---|---|
 | 複数サービスのバックアップを同じポリシーで管理したい | AWS Backup | スケジュール、保持、コピーを一元管理できる |
+| バックアップの頻度や保持期間が社内規定を満たすか評価し、監査用のレポートを残したい | AWS Backup Audit Manager | コントロールで評価し、レポートプランでレポートをS3へ毎日保存できる |
 | S3オブジェクトを保持期間中は削除不能にしたい | S3 Object Lockの[コンプライアンスモード](#object-lock-modes) | ルートユーザーも削除できない |
 | 特権利用者によるバックアップ削除も防ぎたい | AWS Backup Vault Lockの[コンプライアンスモード](#object-lock-modes) | 猶予期間の後は、誰もロックを解除できない |
 | S3のデータを別リージョンへ継続的に複製したい | S3 Cross-Region Replication | 別リージョンのバケットへオブジェクトを複製できる |

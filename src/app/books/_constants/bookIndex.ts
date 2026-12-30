@@ -245,6 +245,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
       label: 'バックアップ・災害対策',
       items: [
         { label: 'AWS Backup', chapter: 'data-security', heading: 'AWS Backup' },
+        { label: 'AWS Backup Audit Manager', chapter: 'data-security', heading: 'AWS Backup Audit Manager' },
         { label: 'コンプライアンスモード', chapter: 'data-security', heading: 'コンプライアンスモードとガバナンスモード' },
         { label: 'ポイントインタイムリカバリ', chapter: 'disaster-recovery', heading: 'ポイントインタイムリカバリ' },
         { label: '災害対策（RTO・RPO）', chapter: 'disaster-recovery' },
