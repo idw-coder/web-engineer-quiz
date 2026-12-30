@@ -84,6 +84,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'ALBのリスナールール', chapter: 'scalability-and-ha', heading: 'ALBのリスナールール' },
         { label: 'Gateway Load Balancer', chapter: 'scalability-and-ha', heading: 'Gateway Load Balancer' },
         { label: 'Auto Scaling', chapter: 'scalability-and-ha', heading: 'Auto Scaling' },
+        { label: 'Auto Scalingの希望キャパシティ', chapter: 'scalability-and-ha', heading: '希望キャパシティ' },
         { label: 'Lambda', chapter: 'lambda' },
         { label: 'Lambda SnapStart', chapter: 'lambda', heading: 'Lambda SnapStart' },
         { label: 'LambdaのVPC接続', chapter: 'lambda', heading: 'LambdaのVPC接続' },
