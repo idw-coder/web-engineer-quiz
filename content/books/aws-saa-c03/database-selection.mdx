@@ -146,8 +146,6 @@ DynamoDBでは、テーブルの各項目を一意に識別するプライマリ
 
 GSIにもテーブルとは別に保存量と読み書きの料金がかかるため、必要な検索に限って作り、含める属性も絞ります。
 
-誤って更新・削除したデータに備えるときは、**ポイントインタイムリカバリ**（PITR）を有効にします。復元すると新しいテーブルが作られるため、アプリケーションの接続先を切り替えます。戻せる範囲は[ポイントインタイムリカバリ](/books/aws-saa-c03/disaster-recovery#ポイントインタイムリカバリ)で扱います。
-
 ### DAX
 
 **DAX**（DynamoDB Accelerator）は、DynamoDB専用の<u>インメモリキャッシュ</u>です。結果整合性のある読み取り（書き込みの直後は古い値が返ることがある読み取り）の応答時間を、ミリ秒単位からマイクロ秒単位へ短縮します。強力な整合性のある読み取りが必要なアプリケーションには向きません（[DAX](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/DAX.html)）。
@@ -179,9 +177,27 @@ TTLによる削除は書き込み容量を消費しません。ただし、Globa
 
 DynamoDB Streamsで変更前の項目を記録しておくと、TTLで削除された項目をLambdaでS3などへ保管できます。
 
+<a id="dynamodb-pitr"></a>
+
+### DynamoDBのポイントインタイムリカバリ
+
+**DynamoDBのポイントインタイムリカバリ**（PITR）は、テーブルを継続的にバックアップし、過去の指定した時点の状態に復元する機能です。誤って更新・削除したデータを取り戻せます。既定では無効なので、テーブルごとに有効にします。
+
+DynamoDBには、作成した時点のテーブル全体を保存する**オンデマンドバックアップ**もあります。
+
+| | PITR | オンデマンドバックアップ |
+|---|---|---|
+| 戻せる時点 | 設定した期間内を秒単位で指定。最新は通常5分前 | バックアップを作成した時点 |
+| 保持期間 | 1〜35日で設定（既定は35日） | 削除するまで。35日を超えて残せる |
+| 向く要件 | 誤操作の直前に戻したい | 規制などで長期間保管したい |
+
+<Marker>PITRで復元すると、元のテーブルは変わらず、新しいテーブルが作られます。</Marker>アプリケーションの接続先は、新しいテーブルに切り替えます。Auto Scaling、TTL、DynamoDB Streams、PITRなどの設定は引き継がれないので、新しいテーブルで設定し直します。別のリージョンにも復元できます（[DynamoDBのバックアップと復元](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/Backup-and-Restore.html)、[特定時点への復元](https://docs.aws.amazon.com/ja_jp/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html)）。
+
+RDSやAuroraのPITRとの違いは、[ポイントインタイムリカバリ](/books/aws-saa-c03/disaster-recovery#ポイントインタイムリカバリ)で比較しています。
+
 ### DynamoDBのS3へのエクスポート
 
-**DynamoDBのS3へのエクスポート**は、指定した時点のテーブルのデータを、変換用のプログラムを作らずにS3へ書き出す機能です。使うには、先に[ポイントインタイムリカバリ](/books/aws-saa-c03/disaster-recovery#ポイントインタイムリカバリ)（PITR）を有効にします。変換が必要なら、[AWS Glue](/books/aws-saa-c03/data-ingestion-and-analytics#aws-glue)のETLジョブを使います。
+**DynamoDBのS3へのエクスポート**は、指定した時点のテーブルのデータを、変換用のプログラムを作らずにS3へ書き出す機能です。使うには、先に[ポイントインタイムリカバリ](#dynamodb-pitr)（PITR）を有効にします。変換が必要なら、[AWS Glue](/books/aws-saa-c03/data-ingestion-and-analytics#aws-glue)のETLジョブを使います。
 
 | | S3へのエクスポート | GlueのETLジョブ |
 |---|---|---|
@@ -340,6 +356,7 @@ Redshiftは継続的に取り込んだ大規模データを繰り返し分析す
 | Lambda急増時のRDS接続数を抑えたい | RDS Proxy | 接続をプールして共有できる |
 | 主キー中心のアクセスで急増するNoSQLワークロード | DynamoDB | キーバリュー・ドキュメントをサーバーレスで扱える |
 | DynamoDBの読み取りをマイクロ秒単位へ高速化したい | DAX | DynamoDB互換のインメモリキャッシュを使える |
+| DynamoDBのテーブルを、誤操作の直前の状態に復元したい | DynamoDBのポイントインタイムリカバリ | 設定した期間内（最長35日）の時点を秒単位で指定できる |
 | RDSの頻繁な読み取りやセッションをキャッシュしたい | ElastiCache | 汎用インメモリデータストアを使える |
 | 接続関係を多段にたどる不正検知や推薦 | Neptune | グラフの頂点と辺を効率よく探索できる |
 | MongoDB互換のドキュメントワークロード | DocumentDB | JSONドキュメントをMongoDB互換APIで扱える |

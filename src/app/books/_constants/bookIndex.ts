@@ -133,6 +133,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'RDS Proxy', chapter: 'database-selection', heading: 'RDS Proxy' },
         { label: 'DynamoDB', chapter: 'database-selection', heading: 'DynamoDB' },
         { label: 'DynamoDB Streams', chapter: 'database-selection', heading: 'DynamoDB Streams' },
+        { label: 'DynamoDBのポイントインタイムリカバリ', chapter: 'database-selection', heading: 'DynamoDBのポイントインタイムリカバリ' },
         { label: 'DynamoDBのS3へのエクスポート', chapter: 'database-selection', heading: 'DynamoDBのS3へのエクスポート' },
         { label: 'DAX', chapter: 'database-selection', heading: 'DAX' },
         { label: 'ElastiCache', chapter: 'database-selection', heading: 'Amazon ElastiCache' },
