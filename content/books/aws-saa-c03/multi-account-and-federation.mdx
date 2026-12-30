@@ -129,9 +129,18 @@ AWS Control Towerのコントロールには次の3種類があります。
 
 ### Account Factory
 
-**Account Factory**は、決めた設定どおりのAWSアカウントを作成する、Control Towerの機能です。新しいプロジェクトへAWSアカウントを渡すたびに、管理者がOU、アクセス権、ネットワーク設定を手作業でそろえると差異が生まれます。Account Factoryでは、承認済みのアカウント設定をテンプレート化し、ランディングゾーンへ新しいメンバーアカウントをプロビジョニングします（[Account Factoryでのアカウント管理](https://docs.aws.amazon.com/ja_jp/controltower/latest/userguide/account-factory.html)）。
+**Account Factory**は、決めた設定どおりのAWSアカウントを作成する、Control Towerの機能です。管理者は、作成先に選べるOUや、アカウントと一緒に作るVPCの設定（IPアドレスの範囲、サブネット、リージョンなど）を決めておけます。作成したアカウントは、Control Towerのコントロールで統制されます（[Account Factoryでのアカウント管理](https://docs.aws.amazon.com/ja_jp/controltower/latest/userguide/account-factory.html)、[VPCの設定](https://docs.aws.amazon.com/ja_jp/controltower/latest/userguide/configuring-account-factory-with-VPC-settings.html)）。
 
 <Marker>標準化された新規アカウントを継続的に払い出す要件では、Control TowerのAccount Factoryが候補です。</Marker>
+
+Control Towerの標準設定に加えて、組織で決めたリソースも最初から用意したいときは、次の機能を使います。
+
+| 機能 | 向く要件 |
+|---|---|
+| Account Factory Customization（AFC） | Control Towerのコンソールから、[CloudFormationやTerraform](/books/aws-saa-c03/infrastructure-as-code-and-operations)のテンプレートでアカウントをカスタマイズする |
+| Account Factory for Terraform（AFT） | TerraformのファイルをGitリポジトリにpushして、アカウントの作成とカスタマイズを自動で実行する |
+
+AFCは、自動実行の仕組み（パイプライン）の用意が不要です。AFTは、AFT専用の管理アカウントにパイプラインを作って動かします（[AFC](https://docs.aws.amazon.com/ja_jp/controltower/latest/userguide/af-customization-page.html)、[AFT](https://docs.aws.amazon.com/ja_jp/controltower/latest/userguide/aft-overview.html)）。
 
 ---
 
@@ -301,7 +310,8 @@ IAMロールを使えば、アクセス元のIDを維持したまま、アクセ
 | 複数のAWSアカウントをOUにまとめ、ポリシーを一元適用したい | AWS Organizations | アカウント階層と組織ポリシーを管理する基盤 |
 | メンバーアカウントで特定サービスやリージョンの利用上限を定めたい | SCP | IAM権限を付与せず、組織階層で最大権限を制限する |
 | ベストプラクティスに沿ったマルチアカウント基盤を自動構築したい | AWS Control Tower | ランディングゾーンとコントロールをまとめて用意する |
-| 承認済み構成の新規アカウントを繰り返し払い出したい | Account Factory | アカウントのプロビジョニングを標準化する |
+| 承認済み構成の新規アカウントを繰り返し払い出したい | Account Factory | 決めた設定で、アカウントの作成を標準化する |
+| Terraformとリポジトリで、アカウントの作成を自動化したい | Account Factory for Terraform（AFT） | ファイルのpushをきっかけに作成とカスタマイズを実行する |
 | 社員へ複数アカウントのSSOと職務別権限を提供したい | IAM Identity Centerとアクセス許可セット | 人のアクセスを一元管理する |
 | 既存のActive Directoryをそのまま使いたい | AD ConnectorとIAM Identity Center | 既存ADへ認証要求を中継する |
 | AWS上でマネージドなMicrosoft ADが必要 | AWS Managed Microsoft AD | 実際のMicrosoft ADをAWS上で運用する |

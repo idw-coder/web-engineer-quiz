@@ -459,7 +459,7 @@ PrivateLinkの利用者は、インターネットゲートウェイ、NATデバ
 |---|---|
 | プライベート仮想インターフェイス | VPC内のリソース。プライベートIPアドレスを使い、仮想プライベートゲートウェイなどを経由する |
 | パブリック仮想インターフェイス | S3やDynamoDBなど、AWSのパブリックサービス。パブリックIPアドレスを使う |
-| トランジット仮想インターフェイス | Direct Connect Gatewayに関連付けたTransit Gateway |
+| トランジット仮想インターフェイス | [Direct Connectゲートウェイ](#direct-connect-gateway)に関連付けたTransit Gateway |
 
 種類ごとの条件は、AWS公式の[Direct Connectの仮想インターフェイス](https://docs.aws.amazon.com/ja_jp/directconnect/latest/UserGuide/WorkingWithVirtualInterfaces.html)で確認できます。
 
@@ -471,6 +471,31 @@ PrivateLinkの利用者は、インターネットゲートウェイ、NATデバ
 専用接続であることと、転送中データが暗号化されることは別です。暗号化が必要なら、対応する専用接続でMACsecを使うか、Site-to-Site VPNをDirect Connectと組み合わせます。AWS公式の[Direct Connectでの暗号化](https://docs.aws.amazon.com/ja_jp/directconnect/latest/UserGuide/encryption-in-transit.html)で利用条件を確認します。
 
 </Callout>
+
+<a id="direct-connect-gateway"></a>
+
+### Direct Connectゲートウェイ
+
+**Direct Connectゲートウェイ**（Direct Connect Gateway）は、1本のDirect Connect接続から、複数のリージョンや別のAWSアカウントのVPCへ接続するための機能です。特定のリージョンに属さない、グローバルなリソースです。
+
+<Figure
+  src="/images/aws-saa-c03-direct-connect-gateway.drawio.svg"
+  alt="オンプレミスから1本のDirect ConnectでDirect Connectゲートウェイにつなぎ、東京リージョンのVPC Aと大阪リージョンのVPC Bへ、それぞれの仮想プライベートゲートウェイを通して接続する図。VPC AとVPC Bは、この経路では互いに通信できない"
+  caption="オンプレミスからはどちらのVPCにも届くが、VPC同士の通信は中継しない"
+  width={662}
+  height={378}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+Direct Connectゲートウェイには、仮想プライベートゲートウェイかTransit Gatewayのどちらかを関連付けます。1つのDirect Connectゲートウェイに、両方を関連付けることはできません。
+
+| 関連付け先 | 使う仮想インターフェイス | 関連付けの上限 | 向く要件 |
+|---|---|---|---|
+| 仮想プライベートゲートウェイ | プライベート | 20 | VPCごとに仮想プライベートゲートウェイを用意してつなぐ。VPC同士の通信は不要 |
+| Transit Gateway | トランジット | 6 | 同じリージョンの多数のVPCをまとめてつなぐ。VPC同士の通信もTransit Gatewayで中継できる |
+
+<Marker>仮想プライベートゲートウェイを関連付けたVPC同士は、原則としてDirect Connectゲートウェイを通して通信できません。</Marker>VPC同士も通信させるなら、VPCピアリングを加えるか、関連付け先をTransit Gatewayにします。関連付けるVPCのCIDRは、重複できません（[Direct Connectゲートウェイ](https://docs.aws.amazon.com/ja_jp/directconnect/latest/UserGuide/direct-connect-gateways-intro.html)、[仮想プライベートゲートウェイの関連付け](https://docs.aws.amazon.com/ja_jp/directconnect/latest/UserGuide/virtualgateways.html)、[クォータ](https://docs.aws.amazon.com/ja_jp/directconnect/latest/UserGuide/limits.html)）。
 
 ---
 
@@ -513,6 +538,7 @@ Direct Connectを主経路、Site-to-Site VPNをバックアップにする場�
 | オンプレミスとVPCをIPsecで暗号化したい | Site-to-Site VPN | インターネット経由の暗号化トンネル |
 | 自宅や外出先のPCからVPCへ接続したい | Client VPN | 拠点どうしの接続はSite-to-Site VPN |
 | オンプレミスからインターネットを経由しない専用経路が必要 | Direct Connect | デフォルトでは暗号化されない |
+| 1本のDirect Connectから、複数リージョンのVPCへ接続したい | Direct Connectゲートウェイ | 仮想プライベートゲートウェイを関連付けた場合、VPC同士の通信は中継しない |
 
 ---
 
