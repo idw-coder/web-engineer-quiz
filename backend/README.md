@@ -9,7 +9,7 @@
   <img src="docs/architecture.drawio.svg" alt="利用者のアクセスをCloudFrontが受け、Next.jsのSSGで作った画面はS3から返し、/api/ で始まるURLはAPI GatewayからLambdaに渡す。LambdaはDynamoDBのデータとSSMの秘密情報を使い、CloudWatch Logsにログを残す" width="800">
 </p>
 
-図は [draw.io](https://app.diagrams.net/) で `docs/architecture.drawio.svg` を開くと編集できる。AWS にはまだ作っておらず、画面の静的化（Next.js SSG）もこれから行う。
+AWS にはまだ作っておらず、画面の静的化（Next.js SSG）もこれから行う。
 
 ## 手元で動かす
 
