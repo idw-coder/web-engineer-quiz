@@ -134,9 +134,27 @@ S3バケットをデータリポジトリとして関連付けると、S3のオ�
 
 ### FSx for NetApp ONTAP
 
-NetAppのストレージOSであるONTAPをマネージドで提供します。同じデータにNFSとSMBの両方でアクセスでき、iSCSIでブロックストレージとしても使えます。スナップショット、クローン、SnapMirrorによる複製、重複除去と圧縮などのONTAPの機能を使えます。
+FSx for NetApp ONTAPは、NetApp社のストレージ用OS「ONTAP」のファイルシステムを、AWSがマネージドで提供するサービスです。<Marker>同じデータに、NFSとSMBの両方でアクセスできます。</Marker>
 
-オンプレミスでNetAppを使っていて、運用手順や複製の仕組みをそのまま移したい場合や、LinuxからはNFS、WindowsからはSMBで同じデータにアクセスしたい場合に選びます。
+<Figure
+  src="/images/aws-saa-c03-fsx-ontap.drawio.svg"
+  alt="LinuxはNFS、WindowsはSMBで同じFSx for NetApp ONTAPに接続する図。データの保存先はSSDと容量プールの2つで、あまり使わないデータはSSDから容量プールへ自動で移動する"
+  width={662}
+  height={252}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+| 機能 | 内容 |
+|---|---|
+| ブロックストレージ | iSCSIなどで接続し、ディスクとしても使える |
+| データの階層化 | 階層化ポリシーの設定に従い、あまり使わないデータをSSDから低コストの容量プールへ自動で移す |
+| スナップショットとクローン | ある時点の状態を保存したり、ボリュームの複製を作ったりできる |
+| SnapMirror | 別のFSx for NetApp ONTAPや、オンプレミスのNetAppとの間でデータを複製する |
+| 重複除去と圧縮 | データが使う容量を減らす |
+| デプロイの種類 | シングルAZとマルチAZ。マルチAZでは、別のAZのスタンバイへデータを同期して複製する |
+
+オンプレミスのNetAppを、運用手順や複製の仕組みを変えずにAWSへ移したい場合にも選びます。機能の詳細はAWS公式の[FSx for NetApp ONTAPの仕組み](https://docs.aws.amazon.com/ja_jp/fsx/latest/ONTAPGuide/how-it-works-fsx-ontap.html)で確認できます。
 
 ### FSx for OpenZFS
 
