@@ -239,6 +239,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'CloudFormation', chapter: 'infrastructure-as-code-and-operations' },
         { label: 'Service Catalog', chapter: 'infrastructure-as-code-and-operations', heading: 'AWS Service Catalog' },
         { label: 'CDK', chapter: 'infrastructure-as-code-and-operations', heading: 'AWS CDK' },
+        { label: 'SAM', chapter: 'infrastructure-as-code-and-operations', heading: 'AWS SAM' },
         { label: 'Systems Manager Automation', chapter: 'infrastructure-as-code-and-operations', heading: 'Systems Manager Automation' },
         { label: 'Run Command', chapter: 'infrastructure-as-code-and-operations', heading: 'Systems Manager Run Command' },
         { label: 'Patch Manager', chapter: 'infrastructure-as-code-and-operations', heading: 'Systems Manager Patch Manager' },

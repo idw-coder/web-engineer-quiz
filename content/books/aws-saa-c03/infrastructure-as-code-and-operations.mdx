@@ -184,6 +184,7 @@ CloudFormationテンプレートを直接書く場合と、CDKを使う場合の
 |---|---|
 | CloudFormation | AWSネイティブなIaCをYAML/JSONで明示的に管理したい |
 | AWS CDK | プログラミング言語の抽象化、再利用、条件分岐、型チェックを使いたい |
+| [AWS SAM](#aws-sam) | LambdaやAPI Gatewayなどのサーバーレス構成を、短いテンプレートで書きたい |
 | Terraform | AWS以外のクラウドやSaaSも含めて同じIaCツールで管理したい |
 
 CDKはCloudFormationの代替というより、CloudFormationテンプレートをより開発者向けに生成・管理するための層です。
@@ -209,6 +210,39 @@ export class AppStack extends cdk.Stack {
 
 ---
 
+## AWS SAM
+
+**AWS SAM**（Serverless Application Model）は、Lambda、API Gateway、DynamoDBなどのサーバーレス構成を、短いテンプレートで定義してデプロイするためのツールです。SAMのテンプレートはCloudFormationに渡し、リソースはCloudFormationが作ります。
+
+```yaml
+Transform: AWS::Serverless-2016-10-31
+
+Resources:
+  MyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: index.handler
+      Runtime: nodejs24.x
+      CodeUri: ./src
+```
+
+`Handler` は呼び出す関数、`Runtime` は言語とバージョン、`CodeUri` はコードの場所です。
+
+`Transform` の行は、このテンプレートがSAMの書き方であることをCloudFormationに伝えます。CloudFormationは、省略された設定を補ってからリソースを作ります。上の例には実行ロールを書いていませんが、Lambda関数と一緒に作られます。
+
+<Marker>`Transform` はテンプレートの最上位に、`AWS::Serverless-2016-10-31` という固定の文字列で書きます。</Marker>`Resources` などの中には書けず、値にパラメータや組み込み関数（`!Ref` など）も使えません（[AWS::Serverless変換](https://docs.aws.amazon.com/ja_jp/AWSCloudFormation/latest/TemplateReference/transform-aws-serverless.html)）。
+
+CloudFormationは、手元のPCにある `./src` を読めません。先に、SAMのコマンド（SAM CLI）でコードをS3へアップロードします。
+
+| コマンド | 動作 |
+|---|---|
+| `sam package` | コードをzipにしてS3へアップロードし、`CodeUri` などをS3の場所に書き換えたテンプレートを出力する |
+| `sam deploy` | `sam package` と同じ処理をしてから、CloudFormationのスタックとしてデプロイする |
+
+コマンドの動作は、AWS公式の[sam package](https://docs.aws.amazon.com/ja_jp/serverless-application-model/latest/developerguide/sam-cli-command-reference-sam-package.html)で確認できます。
+
+---
+
 ## CloudFormationを選ぶ問題文
 
 | 問題文の表現 | 選ぶ候補 |
@@ -218,6 +252,7 @@ export class AppStack extends cdk.Stack {
 | 手動変更で設定がズレていないか確認したい | Drift Detection |
 | 複数アカウント・複数リージョンへ同じ構成を展開したい | StackSets |
 | TypeScriptやPythonでインフラを定義したい | AWS CDK |
+| サーバーレス構成を短いテンプレートで定義し、CloudFormationでデプロイしたい | AWS SAM |
 | インフラ変更をGitでレビューしたい | Infrastructure as Code |
 
 関連する判断として、監査ログやイベント検知は [監視と運用](/books/aws-saa-c03/monitoring-and-cloudwatch)、マルチアカウント管理は [マルチアカウントとフェデレーション](/books/aws-saa-c03/multi-account-and-federation)、バックアップや復旧は [災害対策と復旧設計](/books/aws-saa-c03/disaster-recovery) と組み合わせて考えます。
