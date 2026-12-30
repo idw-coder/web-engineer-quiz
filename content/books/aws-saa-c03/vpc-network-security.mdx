@@ -185,6 +185,8 @@ Network ACLは、サブネットに出入りする通信を制御するファイ
 
 Private SubnetのEC2やECS Taskが外部APIやパッケージレジストリへアクセスするには、NAT Gatewayを経由させます。NAT Gatewayは、送信元のプライベートIPアドレスを変換し、VPCの外へ通信を送ります。
 
+インターネットへ出るための**ゾーンNAT Gateway**は、Public Subnetに置きます。Private Subnetに置くと、NAT GatewayからInternet Gatewayへの直接のルートがないため、インターネットに接続できません。
+
 <Figure
   src="/images/aws-saa-c03-nat-gateway.drawio.svg"
   alt="Private SubnetのEC2からの通信が、Public SubnetのNAT GatewayとInternet Gatewayを通ってインターネットへ出る図。インターネット側から開始する接続は通らない"
