@@ -321,6 +321,12 @@ S3 Storage Lensと混同しやすい機能が2つあります。
 
 <Marker>「別のリージョンに15分以内に複製する」という要件なら、CRRとS3 RTCを組み合わせます。</Marker>
 
+### 所有者オーバーライド
+
+**所有者オーバーライド**は、別のAWSアカウントのバケットへ複製するときに、レプリカ（複製されたオブジェクト）の所有者を、複製先バケットの所有者に変えるレプリケーションルールの設定です。複製先でACLが有効な場合、この設定がないと、複製元オブジェクトの所有者がレプリカも所有します。
+
+ルールで有効にしたうえで、S3が複製に使うIAMロールと複製先のバケットポリシーの両方で、`s3:ObjectOwnerOverrideToBucketOwner` を許可します。複製先がBucket owner enforced（ACLが無効）なら、設定も許可も不要で、複製先バケットの所有者がレプリカを所有します（[レプリカ所有者の変更](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/replication-change-owner.html)）。
+
 ---
 
 ## S3マルチリージョンアクセスポイント

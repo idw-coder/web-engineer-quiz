@@ -114,6 +114,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'S3ストレージクラス分析', chapter: 'storage-selection', heading: 'S3ストレージクラス分析' },
         { label: 'S3 Replication', chapter: 'storage-selection', heading: 'S3 Replication' },
         { label: 'クロスリージョンレプリケーション（CRR）', chapter: 'storage-selection', heading: 'クロスリージョンレプリケーション（CRR）' },
+        { label: 'S3の所有者オーバーライド', chapter: 'storage-selection', heading: '所有者オーバーライド' },
         { label: 'S3マルチリージョンアクセスポイント', chapter: 'storage-selection', heading: 'S3マルチリージョンアクセスポイント' },
         { label: 'S3 Object Lock', chapter: 'storage-selection', heading: 'S3 Object Lock' },
         { label: 'S3のMFA Delete', chapter: 'storage-selection', heading: 'S3のMFA Delete' },
