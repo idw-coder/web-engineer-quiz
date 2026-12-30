@@ -6,7 +6,7 @@ import { NewsList } from '@/components/news-list';
 import { Button } from '@/components/ui/button';
 import { getAllBooks, getChaptersByBook, getFeaturedBooks, isNewBook } from '@/lib/books';
 import { getTodayInTokyo } from '@/lib/content-date';
-import { getCachedTechBlogArticles } from '@/lib/server/techBlogArticles';
+import { getCachedTechBlogs } from '@/lib/server/techBlogArticles';
 import { getQuizCategories } from '@/lib/server/quizCategories';
 import { getQuizCategoryQuizzes } from '@/lib/server/quizCategoryQuizzes';
 import { serializeJsonLd } from '@/lib/jsonLd';
@@ -314,7 +314,7 @@ const CATEGORIES: CategoryDef[] = [
 const NEWS: { date: string; text: string; link?: string; images?: string[] }[] = [
   {
     date: '2026/12/30',
-    text: 'トップページに「企業テックブログの新着」を追加しました。企業のテックブログに公開された記事を自動で集めて紹介します。「もっと見る」から、直近1週間の記事を日付ごとに読めます',
+    text: 'トップページに「企業テックブログの新着」を追加しました。DMM・Sansan・PLAY・クラスメソッド・さくらインターネットの技術ブログから、新しい記事を自動で集めて紹介します。「もっと見る」から、ブログごとの新着を見られます',
     link: '/tech-blogs',
     images: ['/images/search_woman_color.png'],
   },
@@ -536,7 +536,7 @@ const SITE_JSON_LD = [
 
 export default async function Home() {
   // 外部RSSの応答でトップページを待たせないよう、手元にある記事だけを使う
-  const techBlogArticles = getCachedTechBlogArticles();
+  const techBlogs = getCachedTechBlogs();
   const counts = await getQuizCountsBySlugs([...CATEGORY_SLUGS]);
   const now = new Date().getTime();
   const totalCount = Object.values(counts).reduce((sum, c) => sum + c, 0);
@@ -953,7 +953,7 @@ export default async function Home() {
           </section>
 
           {/* 企業テックブログの新着 */}
-          <TechBlogSection articles={techBlogArticles} now={now} />
+          <TechBlogSection blogs={techBlogs} now={now} />
 
           {/* お知らせ */}
           <section id="news" className="mb-8">

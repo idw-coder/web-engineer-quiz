@@ -1,20 +1,18 @@
 import { SectionHeading } from '@/components/SectionHeading';
 import { TechBlogCard } from '@/components/TechBlogCard';
 import { Button } from '@/components/ui/button';
-import { groupRecentArticles, type TechBlogArticle } from '@/lib/techBlogFeed';
+import { pickLatestPerBlog, type TechBlog } from '@/lib/techBlogFeed';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
 interface TechBlogSectionProps {
-  articles: TechBlogArticle[];
+  blogs: TechBlog[];
   now: number;
 }
 
-/** トップページ用。直近の記事がなければ欄ごと出さない。 */
-export function TechBlogSection({ articles: allArticles, now }: TechBlogSectionProps) {
-  const articles = groupRecentArticles(allArticles, now)
-    .flatMap((group) => group.articles)
-    .slice(0, 4);
+/** トップページ用。記事がなければ欄ごと出さない。 */
+export function TechBlogSection({ blogs, now }: TechBlogSectionProps) {
+  const articles = pickLatestPerBlog(blogs, 4);
   if (articles.length === 0) return null;
 
   return (

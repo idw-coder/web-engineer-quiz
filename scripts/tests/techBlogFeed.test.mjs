@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   formatElapsed,
-  groupRecentArticles,
+  findOgImage,
   parseTechBlogFeed,
+  pickLatestPerBlog,
 } from '../../src/lib/techBlogFeed.ts';
 
 const item = ({
@@ -20,11 +21,13 @@ test('記事の項目を読み、文字参照を戻す', () => {
   const [article] = parseTechBlogFeed(
     feed(
       item({
+        title: 'A & B',
         link: 'https://example.com/a?x=1&amp;y=2',
         extra:
-          '<enclosure length="0" url="https://example.com/i.png?a=1&amp;b=2"/><_custom><originalTitle>A &amp; B</originalTitle><blogTitle>ブログ</blogTitle></_custom>',
+          '<enclosure length="0" url="https://example.com/i.png?a=1&amp;b=2"/>',
       }),
     ),
+    'ブログ',
   );
   assert.deepEqual(article, {
     title: 'A & B',
@@ -36,38 +39,22 @@ test('記事の項目を読み、文字参照を戻す', () => {
 });
 
 test('CDATAの中のタグを要素として扱わない', () => {
-  const articles = parseTechBlogFeed(feed(item({ title: '</item><item> & <link>の使い方' })));
+  const articles = parseTechBlogFeed(feed(item({ title: '</item><item> & <link>の使い方' })), 'ブログ');
   assert.equal(articles.length, 1);
   assert.equal(articles[0].title, '</item><item> & <link>の使い方');
-  assert.equal(articles[0].blogTitle, '配信元');
 });
 
-test('http・https以外のリンクと、日時が読めない記事を除く', () => {
+test('https以外のリンクと、日時が読めない記事を除く', () => {
   assert.deepEqual(
-    parseTechBlogFeed(feed(item({ link: 'javascript:alert(1)' }), item({ date: 'unknown' }))),
+    parseTechBlogFeed(
+      feed(
+        item({ link: 'javascript:alert(1)' }),
+        item({ link: 'http://example.com/' }),
+        item({ date: 'unknown' }),
+      ),
+      'ブログ',
+    ),
     [],
-  );
-});
-
-test('日本時間の日付で直近7日分をまとめ、未来の記事を除く', () => {
-  const now = Date.parse('2026-12-30T10:00:00Z');
-  const dates = [
-    'Wed, 30 Dec 2026 11:00:00 GMT',
-    'Tue, 29 Dec 2026 15:00:00 GMT',
-    'Tue, 29 Dec 2026 14:59:59 GMT',
-    'Wed, 23 Dec 2026 15:00:00 GMT',
-    'Wed, 23 Dec 2026 14:59:59 GMT',
-  ];
-  const articles = parseTechBlogFeed(
-    feed(...dates.map((date, i) => item({ date, link: `https://example.com/${i}` }))),
-  );
-  assert.deepEqual(
-    groupRecentArticles(articles, now).map((g) => [g.date, g.articles.length]),
-    [
-      ['2026-12-30', 1],
-      ['2026-12-29', 1],
-      ['2026-12-24', 1],
-    ],
   );
 });
 
@@ -79,18 +66,18 @@ test('経過時間を分・時間・日で表す', () => {
   assert.equal(formatElapsed('2026-12-28T09:00:00Z', now), '2日前');
 });
 
-test('同じURLの記事は先に出たほうを残し、ブログ名の「のフィード」を外す', () => {
-  const blog = (name) => `<_custom><blogTitle>${name}</blogTitle></_custom>`;
+test('同じURLの記事は1件にし、新しい順に並べる', () => {
   const articles = parseTechBlogFeed(
     feed(
-      item({ extra: blog('A社さんのフィード') }),
-      item({ extra: blog('A社 Blogのフィード') }),
-      item({ link: 'https://example.com/b', extra: blog('B社 Blogのフィード') }),
+      item({ title: '古い', date: 'Mon, 28 Dec 2026 00:00:00 GMT' }),
+      item({ title: '重複', date: 'Mon, 28 Dec 2026 00:00:00 GMT' }),
+      item({ title: '新しい', link: 'https://example.com/b' }),
     ),
+    'ブログ',
   );
   assert.deepEqual(
-    articles.map((a) => a.blogTitle),
-    ['A社', 'B社 Blog'],
+    articles.map((a) => a.title),
+    ['新しい', '古い'],
   );
 });
 
@@ -103,9 +90,39 @@ test('画像がない、または画像がhttpの記事は、画像なしで残�
         extra: '<enclosure url="http://example.com/i.png"/>',
       }),
     ),
+    'ブログ',
   );
   assert.deepEqual(
     articles.map((a) => a.imageUrl),
     [null, null],
+  );
+});
+
+test('og:image を属性の順番に関係なく読み、https以外は使わない', () => {
+  const page = 'https://example.com/entry/1';
+  assert.equal(
+    findOgImage('<meta property="og:image" content="https://cdn.example.net/i.png?a=1&amp;b=2"/>', page),
+    'https://cdn.example.net/i.png?a=1&b=2',
+  );
+  assert.equal(
+    findOgImage("<meta content='/i.png' property='og:image'>", page),
+    'https://example.com/i.png',
+  );
+  assert.equal(findOgImage('<meta property="og:image" content="http://example.com/i.png">', page), null);
+  assert.equal(findOgImage('<meta property="og:image:width" content="1200">', page), null);
+});
+
+test('トップ用には各ブログの最新1件だけを、新しい順に選ぶ', () => {
+  const blog = (title, ...dates) => ({
+    title,
+    articles: dates.map((publishedAt) => ({ title: `${title} ${publishedAt}`, publishedAt })),
+  });
+  const picked = pickLatestPerBlog(
+    [blog('A', '2026-12-01'), blog('B', '2026-12-30', '2026-12-29'), blog('C'), blog('D', '2026-12-25')],
+    2,
+  );
+  assert.deepEqual(
+    picked.map((a) => a.title),
+    ['B 2026-12-30', 'D 2026-12-25'],
   );
 });
