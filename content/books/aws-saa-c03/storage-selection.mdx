@@ -136,7 +136,7 @@ Intelligent-Tieringは、30日間アクセスのないオブジェクトを低�
 | ストレージクラス | 向いているデータ | 取り出し時間 | 可用性 | 最小保存期間 | 取り出し料金 |
 |---|---|---|---|---|---|
 | S3 Glacier Instant Retrieval | 四半期に1回程度のアクセスで、すぐに必要になるアーカイブ | ミリ秒 | 99.9% | 90日 | あり |
-| S3 Glacier Flexible Retrieval | 年に1回程度のアクセスで、待てるアーカイブ | 1分〜12時間（[取り出しオプション](#glacier-retrieval-options)で変わる） | 99.99%（復元後） | 90日 | あり（大容量は無料） |
+| S3 Glacier Flexible Retrieval | 年に1回程度のアクセスで、待てるアーカイブ | <u>1分〜12時間</u>（[取り出しオプション](#glacier-retrieval-options)で変わる） | 99.99%（復元後） | 90日 | あり（大容量は無料） |
 | S3 Glacier Deep Archive | 年に1回未満のアクセスで、長期間保管するアーカイブ | 12時間以内（大容量は48時間以内） | 99.99%（復元後） | 180日 | あり |
 
 最小保存期間より早く削除しても、その期間分の料金がかかります。条件はAWS公式の[S3ストレージクラス](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/storage-class-intro.html)と[S3 Intelligent-Tieringの仕組み](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/intelligent-tiering-overview.html)で確認できます。
