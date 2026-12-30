@@ -233,7 +233,17 @@ DynamoDB Global Tablesは、選択したリージョンにテーブルのレプ�
 
 キャッシュは元データではありません。TTL、更新時の無効化、キャッシュミス時のDB負荷、障害時に古い値を許容できるかを設計します。
 
-エンジンの違いはAWS公式の[エンジンの比較](https://docs.aws.amazon.com/ja_jp/AmazonElastiCache/latest/dg/SelectEngine.html)で確認できます。
+ValkeyとRedis OSSでは、**クラスターモード**を有効にすると、データを複数のシャードに分けて持てます。無効の場合、シャードは1つです。
+
+| 項目 | Memcached | Valkey、Redis OSS（クラスターモード無効） | Valkey、Redis OSS（クラスターモード有効） |
+|---|---|---|---|
+| データ型 | 単純なキーと値 | リスト、ソート済みセットなど | リスト、ソート済みセットなど |
+| データの分割 | できる | できない | できる |
+| レプリカ | なし | あり | あり |
+| 自動フェイルオーバー | なし | 任意で有効にする | 必須 |
+| マルチスレッド | 対応 | 非対応 | 非対応 |
+
+この表は、ノードを自分で選ぶ構成での違いです（[エンジンの比較](https://docs.aws.amazon.com/ja_jp/AmazonElastiCache/latest/dg/SelectEngine.html)）。
 
 ### 遅延読み込み
 
