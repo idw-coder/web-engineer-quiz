@@ -1,0 +1,23 @@
+import { execFileSync } from 'node:child_process';
+
+/** ローカルの mysql コンテナから JSON で読む（SELECT だけ）。パスワードはコンテナ内の環境変数を使い、ここには出さない */
+export function select<T>(sql: string): T[] {
+  const out = execFileSync('docker', ['exec', '-i', 'mysql', 'sh', '-c',
+    'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u"$MYSQL_USER" --default-character-set=utf8mb4 -N --raw myapp',
+  ], { input: `SET time_zone='+00:00'; SET TRANSACTION READ ONLY; ${sql}`, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return out.trim().split('\n').filter(Boolean).map((line) => JSON.parse(line) as T);
+}
+
+const iso = (column: string) => `DATE_FORMAT(${column}, '%Y-%m-%dT%H:%i:%s.%fZ')`;
+export const toIso = (value: string) => new Date(value.replace(/(\.\d{3})\d*Z$/, '$1Z')).toISOString();
+
+export interface QuizRow { id: number; slug: string; category_id: number; author_id: number; question: string; explanation: string | null; created_at: string; updated_at: string; deleted_at: string | null }
+export interface ChoiceRow { id: number; quiz_id: number; choice_text: string; is_correct: number; display_order: number | null }
+
+export const readAll = () => ({
+  quizzes: select<QuizRow>(`SELECT JSON_OBJECT('id',id,'slug',slug,'category_id',category_id,'author_id',author_id,'question',question,'explanation',explanation,'created_at',${iso('created_at')},'updated_at',${iso('updated_at')},'deleted_at',${iso('deleted_at')}) FROM quiz ORDER BY id;`),
+  choices: select<ChoiceRow>(`SELECT JSON_OBJECT('id',id,'quiz_id',quiz_id,'choice_text',choice_text,'is_correct',is_correct,'display_order',display_order) FROM quiz_choice ORDER BY quiz_id, COALESCE(display_order,0), id;`),
+  tags: select<{ id: number; slug: string; name: string }>(`SELECT JSON_OBJECT('id',id,'slug',slug,'name',name) FROM quiz_tag ORDER BY id;`),
+  taggings: select<{ quiz_id: number; quiz_tag_id: number }>(`SELECT JSON_OBJECT('quiz_id',quiz_id,'quiz_tag_id',quiz_tag_id) FROM quiz_tagging ORDER BY id;`),
+  categories: select<{ id: number; slug: string; category_name: string; description: string | null; display_order: number | null; deleted_at: string | null }>(`SELECT JSON_OBJECT('id',id,'slug',slug,'category_name',category_name,'description',description,'display_order',display_order,'deleted_at',${iso('deleted_at')}) FROM quiz_category ORDER BY id;`),
+});

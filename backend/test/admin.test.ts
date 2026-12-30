@@ -1,0 +1,215 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { before, test } from 'node:test';
+import { PutCommand } from '@aws-sdk/lib-dynamodb';
+import Stripe from 'stripe';
+
+process.env.TABLE_PREFIX = `test-admin-${Date.now()}`;
+const agentToken = 'qz_test';
+Object.assign(process.env, {
+  FRONTEND_URL: 'https://site.example', GOOGLE_CLIENT_ID: 'client', GOOGLE_CLIENT_SECRET: 'secret',
+  STRIPE_SECRET_KEY: 'sk_test_dummy', STRIPE_WEBHOOK_SECRET: 'whsec_dummy',
+  QUIZ_AGENT_TOKEN_SHA256: createHash('sha256').update(agentToken).digest('hex'),
+});
+const { USER_TABLE, createTables, db } = await import('../src/db.ts');
+const catalog = await import('../src/catalog.ts');
+const payment = await import('../src/payment.ts');
+const quiz = await import('../src/quiz.ts');
+const user = await import('../src/user.ts');
+const { app } = await import('../src/app.ts');
+
+const choices = [{ choice_text: 'A', is_correct: true }, { choice_text: 'B', is_correct: false }];
+const login = (name: string) => user.findOrCreateGoogleUser({ sub: name, email: `${name}@example.com` });
+const isStatus = (status: number) => (error: unknown) => error instanceof user.UserError && error.status === status;
+const isKind = (kind: string) => (error: unknown) => error instanceof quiz.QuizError && error.kind === kind;
+const count = <T,>(values: T[], predicate: (value: T) => boolean) => values.filter(predicate).length;
+const event = (type: string, object: object) => ({ type, data: { object } }) as unknown as Stripe.Event;
+let categoryId: number;
+let adminToken: string;
+
+before(async () => {
+  await createTables();
+  const at = new Date().toISOString();
+  await db.send(new PutCommand({ TableName: USER_TABLE, Item: { ...user.keys.user(3), id: 3, name: 'Admin', email: 'admin@example.com', role: 'admin', createdAt: at, updatedAt: at } }));
+  await db.send(new PutCommand({ TableName: USER_TABLE, Item: { ...user.keys.email('admin@example.com'), userId: 3 } }));
+  await db.send(new PutCommand({ TableName: USER_TABLE, Item: { pk: 'COUNTER', sk: 'USER', value: 3 } }));
+  adminToken = await user.createSession(3);
+  categoryId = await catalog.createCategory(3, { slug: 'aws-basic', category_name: 'AWS' });
+});
+
+test('カテゴリー: slugの重複、変更、削除', async () => {
+  await assert.rejects(catalog.createCategory(3, { slug: 'AWS-basic', category_name: 'X' }), isKind('slug_conflict'));
+  const id = await catalog.createCategory(3, { slug: 'temp', category_name: 'Temp', description: 'D' });
+  await Promise.all([catalog.updateCategory(id, { category_name: 'New' }), catalog.updateCategory(id, { display_order: 5 })]);
+  await catalog.updateCategory(id, { slug: 'temp2' });
+  const found = (await catalog.getCategoriesWithCount()).find((category) => category.id === id);
+  assert.deepEqual(found, { id, slug: 'temp2', category_name: 'New', description: 'D', display_order: 5, quiz_count: 0 });
+  await assert.rejects(catalog.updateCategory(id, { slug: 'aws-basic' }), isKind('slug_conflict'));
+  await catalog.deleteCategory(id);
+  await assert.rejects(catalog.deleteCategory(id), isKind('category_not_found'));
+  await assert.rejects(catalog.updateCategory(id, { category_name: 'X' }), isKind('category_not_found'));
+});
+
+test('タグ: 100問を超えて付いていても削除でき、クイズの表示から消える', async () => {
+  const tag = await catalog.createTag({ slug: 'many', name: 'Many' });
+  await assert.rejects(catalog.createTag({ slug: 'MANY', name: 'X' }), isKind('slug_conflict'));
+  const result = await catalog.importQuizzes(1, Array.from({ length: 105 }, (_, i) => ({ category: 'aws-basic', slug: `many-${i}`, question: `Q${i}`, choices, tags: ['many'] })));
+  assert.deepEqual([result.created.length, result.errors], [105, []]);
+  assert.equal((await catalog.getTagsWithCount()).find((candidate) => candidate.id === tag.id)?.quiz_count, 105);
+  await catalog.updateTag(tag.id, { name: 'Renamed' });
+  const [first] = await quiz.getCategoryQuizzes(categoryId);
+  assert.equal(first?.tags[0]?.name, 'Renamed');
+  assert.deepEqual(await catalog.deleteTag(tag.id), { detachedCount: 105 });
+  assert.deepEqual((await quiz.getQuiz(first!.id)).tags, []);
+  await assert.rejects(catalog.deleteTag(tag.id), isKind('tag_not_found'));
+});
+
+test('取り込み: 作成、更新、タグの追加、失敗した問題だけのエラー', async () => {
+  const base = { category: 'aws-basic', question: 'Q', choices, explanation: 'E' };
+  const first = await catalog.importQuizzes(3, [{ ...base, slug: 'csv-1', tags: ['new-tag'] }, { ...base, slug: 'csv-2', category: 'nope' }, { ...base, slug: 'csv-3', choices: [] }]);
+  assert.deepEqual([first.created, first.created_tags, first.errors.length], [['csv-1'], ['new-tag'], 2]);
+  const second = await catalog.importQuizzes(3, [{ ...base, slug: 'csv-1', question: 'Q2', explanation: '', tags: [] }]);
+  assert.deepEqual(second.updated, ['csv-1']);
+  const row = (await quiz.getCategoryQuizzes(categoryId)).find((candidate) => candidate.slug === 'csv-1');
+  const saved = await quiz.getQuiz(row!.id);
+  assert.deepEqual([saved.question, saved.explanation, saved.tags], ['Q2', '', []]);
+});
+
+test('運営者が同時に登録しても、全部が登録され1日の上限に数えられる', async () => {
+  const results = await Promise.allSettled(Array.from({ length: 8 }, (_, i) => quiz.createQuiz(3, { category_id: categoryId, slug: `admin-${i}`, question: `A${i}`, choices })));
+  assert.equal(count(results, (r) => r.status === 'fulfilled'), 8);
+  const state = await quiz.getItem<{ recent: unknown[] }>(quiz.keys.agentState);
+  assert.equal(state?.recent.length, 9); // 上の取り込みの1問を含む
+});
+
+test('ユーザー: 一覧、メールの変更と重複、削除', async () => {
+  const [a, b] = await Promise.all([login('list-a'), login('list-b')]);
+  assert.ok((await user.getUsers()).length >= 3);
+  await assert.rejects(user.updateUser(a.id, { email: 'LIST-B@example.com' }), isStatus(409));
+  const updated = await user.updateUser(a.id, { email: 'moved@example.com', role: 'editor' });
+  assert.deepEqual([updated.email, updated.role, updated.name], ['moved@example.com', 'editor', a.name]);
+  await user.updateUser(b.id, { email: 'list-a@example.com' });
+  const token = await user.createSession(a.id);
+  await Promise.all(Array.from({ length: 30 }, (_, i) => user.addAnswer(a.id, { quizId: i, categoryId: 1, isCorrect: true, answeredAt: '2026-12-01T00:00:00Z' })));
+  await assert.rejects(user.deleteUser(a.id, a.id), isStatus(400));
+  await user.deleteUser(a.id, 3);
+  assert.equal(await user.findSessionUser(token), null);
+  assert.deepEqual(await user.getAnswers(a.id), []);
+  assert.notEqual((await user.findOrCreateGoogleUser({ sub: 'list-a', email: 'moved@example.com' })).id, a.id);
+});
+
+test('決済: 完了、更新の課金、二重の通知、ページ分割、削除の禁止', async () => {
+  const payer = await login('payer');
+  assert.deepEqual(new Set(await Promise.all([payment.saveStripeCustomer(payer.id, 'cus_1'), payment.saveStripeCustomer(payer.id, 'cus_2')])).size, 1);
+  const customer = (await user.getUser(payer.id)).stripeCustomerId!;
+  assert.equal(await payment.addPayment({ userId: payer.id, stripeSessionId: 'cs_1', status: 'pending', amount: 0, currency: 'jpy' }), true);
+  await assert.rejects(user.deleteUser(payer.id, 3), isStatus(409));
+  await payment.processStripeEvent(event('checkout.session.completed', { id: 'cs_1', amount_total: 500, currency: 'jpy', payment_intent: 'pi_1' }));
+  const paid = await payment.getPayment(payer.id, 'cs_1');
+  assert.deepEqual([paid.status, paid.amount], ['completed', 500]);
+  await assert.rejects(payment.getPayment(3, 'cs_1'), isStatus(404));
+  const invoice = event('invoice.payment_succeeded', { id: 'in_1', billing_reason: 'subscription_cycle', customer, amount_paid: 500, currency: 'jpy' });
+  await Promise.all([payment.processStripeEvent(invoice), payment.processStripeEvent(invoice)]);
+  await payment.processStripeEvent(event('payment_intent.payment_failed', { id: 'pi_1' }));
+  await payment.processStripeEvent(event('checkout.session.completed', { id: 'cs_unknown' }));
+  const page = await payment.getPayments(payer.id, 1, 1);
+  assert.deepEqual([page.payments.map((p) => p.stripeSessionId), page.pagination.total, page.pagination.totalPages], [['inv_in_1'], 2, 2]);
+  assert.equal((await payment.getPayments(payer.id, 2, 1)).payments[0]?.status, 'failed');
+});
+
+test('決済の追加とユーザーの削除が同時でも、決済だけが残ることはない', async () => {
+  for (let i = 0; i < 5; i++) {
+    const target = await login(`race-${i}`);
+    const [paid, deleted] = await Promise.allSettled([
+      payment.addPayment({ userId: target.id, stripeSessionId: `race-${i}`, status: 'pending', amount: 0, currency: 'jpy' }),
+      user.deleteUser(target.id, 3),
+    ]);
+    assert.notEqual(paid.status, deleted.status);
+  }
+});
+
+const request = (path: string, init: RequestInit & { token?: string } = {}) => app.request(`/api${path}`, {
+  ...init, headers: { 'content-type': 'application/json', ...(init.token ? { cookie: `session=${init.token}` } : {}), ...init.headers },
+});
+
+test('HTTP: 権限と入力の確認', async () => {
+  const normal = await user.createSession((await login('normal')).id);
+  const body = JSON.stringify({ slug: 'x', name: 'X' });
+  for (const [path, method] of [['/quiz/tags', 'POST'], ['/quiz/categories', 'POST'], ['/quiz/1', 'PUT'], ['/quiz/1', 'DELETE'], ['/quiz/tags/1', 'DELETE'], ['/users', 'GET'], ['/users/3', 'DELETE']]) {
+    assert.equal((await request(path!, { method, ...(method === 'GET' ? {} : { body }) })).status, 401, `${method} ${path}`);
+    assert.equal((await request(path!, { method, token: normal, ...(method === 'GET' ? {} : { body }) })).status, 403, `${method} ${path}`);
+  }
+  assert.equal((await request('/quiz/categories', { method: 'POST', token: adminToken, body: JSON.stringify({ slug: { a: 1 } }) })).status, 400);
+  assert.equal((await request('/users/3', { method: 'PATCH', token: adminToken, body: JSON.stringify({ role: 'root' }) })).status, 400);
+  const me = await (await request('/auth/me', { token: adminToken })).json() as { role: string };
+  assert.equal(me.role, 'admin');
+});
+
+test('運営者の登録記録が増えたら、24時間より古い分を消す', async () => {
+  const old = Array.from({ length: 1000 }, (_, id) => ({ id, at: '2026-01-01T00:00:00.000Z' }));
+  const { QUIZ_TABLE } = await import('../src/db.ts');
+  await db.send(new PutCommand({ TableName: QUIZ_TABLE, Item: { ...quiz.keys.agentState, version: 50, recent: old } }));
+  await quiz.createQuiz(3, { category_id: categoryId, slug: 'compact', question: 'C', choices });
+  assert.equal((await quiz.getItem<{ recent: unknown[] }>(quiz.keys.agentState))?.recent.length, 1);
+});
+
+test('HTTP: 今のAPIと同じ形で返す。履歴の同期、プロフィール、カテゴリー、大きすぎるクイズ', async () => {
+  const me = await login('compat');
+  const token = await user.createSession(me.id);
+  const answers = [1, 2, 2].map((quizId) => ({ quizId, categoryId: 1, isCorrect: true, answeredAt: '2026-12-01T00:00:00Z' }));
+  assert.deepEqual(await (await request('/quiz/history/sync', { method: 'POST', token, body: JSON.stringify({ answers: [...answers, { bad: 1 }] }) })).json(), { synced: 2 });
+  assert.equal((await (await request('/quiz/history', { token })).json() as unknown[]).length, 2);
+  const patched = await (await request('/auth/me', { method: 'PATCH', token, body: JSON.stringify({ name: 'New', role: 'admin' }) })).json() as { user: { name: string }; role: string };
+  assert.deepEqual([patched.user.name, patched.role], ['New', 'user']);
+  assert.equal((await request('/auth/me', { method: 'PATCH', token, body: JSON.stringify({ email: 'admin@example.com' }) })).status, 409);
+  const category = await request('/quiz/categories', { method: 'POST', token: adminToken, body: JSON.stringify({ slug: 'compat', category_name: 'Compat' }) });
+  assert.equal(category.status, 201);
+  assert.equal((await category.json() as { quiz_count: number }).quiz_count, 0);
+  for (const path of ['/quiz/categories', '/quiz/tags', `/quiz/category/${categoryId}/quizzes`]) assert.ok(Array.isArray(await (await request(path)).json()), path);
+  const huge = { category_id: categoryId, slug: 'huge', question: 'x'.repeat(300_001), choices };
+  assert.equal((await request('/quiz', { method: 'POST', token: adminToken, body: JSON.stringify(huge) })).status, 400);
+});
+
+test('HTTP: エージェント用の一覧は、続きを重複も漏れもなく返す', async () => {
+  const ids: number[] = [];
+  let cursor: string | null = null;
+  do {
+    const response = await request(`/agent/quizzes?category=aws-basic&limit=50${cursor ? `&cursor=${cursor}` : ''}`, { headers: { authorization: `Bearer ${agentToken}` } });
+    assert.equal(response.status, 200);
+    const page = await response.json() as { quizzes: { id: number; correct_choice_ids: number[] }[]; next_cursor: string | null };
+    ids.push(...page.quizzes.map((q) => q.id));
+    assert.ok(page.quizzes.every((q) => q.correct_choice_ids.length === 1));
+    cursor = page.next_cursor;
+  } while (cursor);
+  assert.deepEqual(ids, (await quiz.getCategoryQuizzes(categoryId)).map((q) => q.id));
+});
+
+test('HTTP: Googleログインの開始と、stateが合わないコールバック', async () => {
+  const start = await request('/auth/google');
+  const location = new URL(start.headers.get('location')!);
+  assert.equal(location.searchParams.get('redirect_uri'), 'https://site.example/api/auth/google/callback');
+  const cookie = start.headers.get('set-cookie')!;
+  assert.match(cookie, /HttpOnly/); assert.match(cookie, /Secure/); assert.match(cookie, /SameSite=Lax/);
+  const callback = await request('/auth/google/callback?code=x&state=wrong', { headers: { cookie: 'google_oauth_state=right' } });
+  assert.equal(callback.headers.get('location'), 'https://site.example/login?error=google');
+  assert.doesNotMatch(callback.headers.get('set-cookie') ?? '', /session=/);
+});
+
+test('HTTP: Stripeの署名が正しいときだけ処理する', async () => {
+  const payload = JSON.stringify(event('checkout.session.expired', { id: 'cs_none' }));
+  const signature = new Stripe('sk_test_dummy').webhooks.generateTestHeaderString({ payload, secret: 'whsec_dummy' });
+  assert.equal((await request('/webhook/stripe', { method: 'POST', body: payload, headers: { 'stripe-signature': signature } })).status, 200);
+  assert.equal((await request('/webhook/stripe', { method: 'POST', body: `${payload} `, headers: { 'stripe-signature': signature } })).status, 400);
+});
+
+test('HTTP: エージェント登録の認証と、1分10回の制限', async () => {
+  const body = JSON.stringify({ category: 'aws-basic', quizzes: [{ slug: 'http-agent', question: 'Agent?', explanation: 'E', tags: [], choices: [{ text: 'A', is_correct: true }, { text: 'B', is_correct: false }] }] });
+  const send = (token: string) => request('/agent/quizzes', { method: 'POST', body, headers: { authorization: `Bearer ${token}` } });
+  assert.equal((await send('wrong')).status, 401);
+  // 1分の境目をまたぐと数え直しになるので、2分に収まる21回を送り、制限が一度は出ることを確かめる
+  const statuses = [];
+  for (let i = 0; i < 21; i++) statuses.push((await send(agentToken)).status);
+  assert.equal(statuses[0], 201);
+  assert.ok(statuses.slice(1).every((status) => status === 200 || status === 429));
+  assert.ok(statuses.includes(429));
+});
