@@ -36,6 +36,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'Account Factory', chapter: 'multi-account-and-federation', heading: 'Account Factory' },
         { label: 'IAM Identity Center', chapter: 'multi-account-and-federation', heading: 'IAM Identity Center' },
         { label: 'IDフェデレーション', chapter: 'multi-account-and-federation', heading: 'IDフェデレーション' },
+        { label: 'SAML 2.0フェデレーション', chapter: 'multi-account-and-federation', heading: 'SAML 2.0フェデレーション' },
         { label: 'カスタムIDブローカー', chapter: 'multi-account-and-federation', heading: 'カスタムIDブローカー' },
         { label: 'Directory Service', chapter: 'multi-account-and-federation', heading: 'AWS Directory Service' },
       ],

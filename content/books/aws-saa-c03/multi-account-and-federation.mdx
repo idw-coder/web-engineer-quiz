@@ -177,12 +177,26 @@ AWS公式の[IAM Identity Centerとは](https://docs.aws.amazon.com/ja_jp/single
 | 利用者と認証の方法 | 選択肢 |
 |---|---|
 | 社員が複数のAWSアカウントへログインする | [IAM Identity Center](#iam-identity-center) |
-| SAML 2.0対応の社内IdPを、IAMロールへ直接つなぐ（コンソールへのログインもできる） | SAML 2.0フェデレーション |
+| SAML 2.0対応の社内IdPを、IAMロールへ直接つなぐ（コンソールへのログインもできる） | [SAML 2.0フェデレーション](#saml-20フェデレーション) |
 | モバイル・Webアプリの利用者がAWSのリソースを使う | [Amazon Cognito](/books/aws-saa-c03/application-security#amazon-cognito) |
 | OIDC対応のIdPを、IAMロールへ直接つなぐ（例: GitHub Actions） | OIDCフェデレーション |
 | 社内の認証システムがSAML 2.0に対応していない | カスタムIDブローカー |
 
 選択肢の詳細は、AWS公式の[外部で認証されたユーザーへのアクセス](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles_common-scenarios_federated-users.html)で確認できます。
+
+### SAML 2.0フェデレーション
+
+**SAML 2.0フェデレーション**は、SAML 2.0に対応したIdPで認証した利用者に、IAMロールを引き受けさせる仕組みです。IdPには、Active Directory フェデレーションサービス（AD FS）やShibbolethなどがあります。
+
+AWS側には、外部のIdPの情報を登録する**IAM SAML IDプロバイダー**を作ります。設定は次の順に進めます。
+
+1. 社内のIdPに、AWSをサービスプロバイダー（認証結果を受け取る側）として登録する
+2. IdPからメタデータ文書（発行者の名前と、認証結果の検証に使う証明書が入ったXMLファイル）を取得する
+3. IAMでSAML IDプロバイダーを作り、メタデータ文書をアップロードする
+4. IAMロールを作り、信頼ポリシーの `Principal` に、3で作ったIDプロバイダーを指定する。利用者ができる操作は、アクセス許可ポリシーで決める。ロールとIDプロバイダーは同じアカウントに置く
+5. IdP側で、社内のユーザーやグループと、引き受けさせるIAMロールを対応させる
+
+利用者がIdPで認証されると、IdPは認証結果（SAMLアサーション）を発行します。AWS STSの `AssumeRoleWithSAML` に、IDプロバイダーのARN、ロールのARN、SAMLアサーションを渡すと、一時認証情報が返ります。コンソールへのログインでは、ブラウザがSAMLアサーションをAWSのサインイン用URLへ送り、AWS側が一時認証情報を取得します（[SAML 2.0フェデレーション](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles_providers_saml.html)、[SAML IDプロバイダーの作成](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles_providers_create_saml.html)、[コンソールへのアクセス](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles_providers_enable-console-saml.html)）。
 
 ### カスタムIDブローカー
 
@@ -313,6 +327,7 @@ IAMロールを使えば、アクセス元のIDを維持したまま、アクセ
 | 承認済み構成の新規アカウントを繰り返し払い出したい | Account Factory | 決めた設定で、アカウントの作成を標準化する |
 | Terraformとリポジトリで、アカウントの作成を自動化したい | Account Factory for Terraform（AFT） | ファイルのpushをきっかけに作成とカスタマイズを実行する |
 | 社員へ複数アカウントのSSOと職務別権限を提供したい | IAM Identity Centerとアクセス許可セット | 人のアクセスを一元管理する |
+| SAML 2.0対応の社内IdPを、IAM Identity Centerを使わずにIAMロールへ直接つなぎたい | IAM SAML IDプロバイダーとIAMロール | ロールの信頼ポリシーでIDプロバイダーを指定する |
 | 既存のActive Directoryをそのまま使いたい | AD ConnectorとIAM Identity Center | 既存ADへ認証要求を中継する |
 | AWS上でマネージドなMicrosoft ADが必要 | AWS Managed Microsoft AD | 実際のMicrosoft ADをAWS上で運用する |
 | 別アカウントのリソースを一時的に操作したい | クロスアカウントIAMロールとSTS | ロールの一時認証情報を使う |
