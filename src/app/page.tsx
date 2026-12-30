@@ -4,7 +4,7 @@ import { SectionHeading } from '@/components/SectionHeading';
 import { TechBlogSection } from '@/components/TechBlogSection';
 import { NewsList } from '@/components/news-list';
 import { Button } from '@/components/ui/button';
-import { getAllBooks, getChaptersByBook, isNewBook } from '@/lib/books';
+import { getAllBooks, getChaptersByBook, getFeaturedBooks, isNewBook } from '@/lib/books';
 import { getTodayInTokyo } from '@/lib/content-date';
 import { getCachedTechBlogArticles } from '@/lib/server/techBlogArticles';
 import { getQuizCategories } from '@/lib/server/quizCategories';
@@ -540,7 +540,7 @@ export default async function Home() {
   const counts = await getQuizCountsBySlugs([...CATEGORY_SLUGS]);
   const now = new Date().getTime();
   const totalCount = Object.values(counts).reduce((sum, c) => sum + c, 0);
-  const bookList = getAllBooks();
+  const bookCount = getAllBooks().length;
   const today = getTodayInTokyo();
   return (
     <div className="bg-cream text-ink">
@@ -716,7 +716,7 @@ export default async function Home() {
               クイズカテゴリ
             </SectionHeading>
 
-            <div className="grid gap-2 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-2">
+            <div className="grid grid-cols-2 gap-2 sm:gap-x-4 sm:gap-y-2">
               {CATEGORIES.map((cat, i) => {
                 const count = counts[cat.slug] ?? 0;
                 const num = String(i + 1).padStart(2, '0');
@@ -725,7 +725,7 @@ export default async function Home() {
                   <Link
                     key={cat.slug}
                     href={`/quiz/${cat.slug}`}
-                    className={`group relative flex items-start gap-3 overflow-hidden rounded-xl border border-white/75 ${cat.bgColor} px-3 py-3 shadow-[0_10px_28px_rgba(47,48,47,0.04)] transition-colors hover:border-ink/25 sm:gap-4 sm:px-4 sm:py-3.5`}
+                    className={`group relative flex min-h-12 items-center gap-3 overflow-hidden rounded-xl border border-white/75 ${cat.bgColor} px-2.5 py-2 shadow-[0_10px_28px_rgba(47,48,47,0.04)] transition-colors hover:border-ink/25 sm:items-start sm:gap-4 sm:px-4 sm:py-3.5`}
                   >
                     {/* 背景アイコン */}
                     <CatIcon
@@ -735,30 +735,32 @@ export default async function Home() {
                     />
 
                     <span
-                      className={`shrink-0 text-2xl font-black leading-none sm:text-3xl ${cat.color} opacity-20`}
+                      className={`shrink-0 text-3xl font-black leading-none max-sm:hidden ${cat.color} opacity-20`}
                     >
                       {num}
                     </span>
 
                     <div className="min-w-0 flex-1">
-                      <div className="mb-0.5 flex items-baseline gap-2">
+                      <div className="flex items-baseline justify-between gap-1 sm:mb-0.5 sm:justify-start sm:gap-2">
                         <h3 className={`text-sm font-bold sm:text-base ${cat.color}`}>
                           {cat.name}
                         </h3>
                         {/* opacity を掛けると背景に溶けてコントラスト比が3:1を切るため、色そのままで出す */}
                         {count > 0 && (
-                          <span className={`text-[11px] tabular-nums sm:text-xs ${cat.badgeText}`}>
+                          <span
+                            className={`shrink-0 text-[11px] tabular-nums sm:text-xs ${cat.badgeText}`}
+                          >
                             {count}問
                           </span>
                         )}
                       </div>
-                      <p className="line-clamp-1 text-[11px] leading-relaxed text-ink-muted sm:text-xs">
+                      <p className="line-clamp-1 text-xs leading-relaxed text-ink-muted max-sm:hidden">
                         {cat.description}
                       </p>
                     </div>
 
                     <ArrowRight
-                      className={`mt-1.5 size-4 shrink-0 ${cat.color} opacity-30 transition-transform group-hover:translate-x-0.5 group-hover:opacity-60`}
+                      className={`mt-1.5 size-4 shrink-0 max-sm:hidden ${cat.color} opacity-30 transition-transform group-hover:translate-x-0.5 group-hover:opacity-60`}
                     />
                   </Link>
                 );
@@ -783,7 +785,7 @@ export default async function Home() {
               </p>
             </div>
             <div className="mx-auto grid max-w-4xl grid-cols-3 gap-2 sm:gap-4">
-              {bookList.slice(0, 9).map((book) => {
+              {getFeaturedBooks().map((book) => {
                 const chapters = getChaptersByBook(book.bookSlug);
                 return (
                   <BookCard
@@ -816,7 +818,7 @@ export default async function Home() {
                   href="/books"
                   className="inline-flex items-center gap-1 text-xs font-semibold"
                 >
-                  すべての教科書を見る（全{bookList.length}冊）
+                  すべての教科書を見る（全{bookCount}冊）
                   <ChevronRight className="size-3.5" />
                 </Link>
               </Button>
@@ -948,81 +950,6 @@ export default async function Home() {
                 </span>
               </div>
             </Link>
-          </section>
-
-          {/* 学習のすすめ方 */}
-          <section className="mb-10 md:mb-20">
-            <div className="mb-3 flex justify-center">
-              <div className="relative inline-block rounded-full bg-brand-red px-4 py-1.5 text-xs font-bold text-white shadow-[8px_8px_0_var(--color-brand-lime)] sm:text-sm">
-                5ステップで効率的に！
-                <div className="absolute -bottom-1 left-1/2 size-2.5 -translate-x-1/2 rotate-45 bg-brand-red" />
-              </div>
-            </div>
-            <SectionHeading variant="frame" className="mb-6">
-              学習のすすめ方
-            </SectionHeading>
-            {(() => {
-              const steps = [
-                {
-                  step: 1,
-                  title: 'まずはクイズに挑戦',
-                  desc: 'スキマ時間に1問ずつ。会員登録なしですぐ始められます。',
-                },
-                {
-                  step: 2,
-                  title: '間違えた問題を復習',
-                  desc: '解答履歴から間違えた問題をピックアップして解き直しましょう。',
-                },
-                {
-                  step: 3,
-                  title: '教科書で体系的に学ぶ',
-                  desc: 'クイズで気になったテーマは教科書で基礎から順番に理解を深められます。',
-                },
-                {
-                  step: 4,
-                  title: 'プロフィールで確認',
-                  desc: '会員登録すると正答率・連続学習日数・カテゴリ別進捗を確認できます。',
-                },
-                {
-                  step: 5,
-                  title: 'コードを書いて実践',
-                  desc: '問題で学んだ知識を、実際にコードを書いて理解を深めましょう。',
-                },
-              ];
-              return (
-                <>
-                  {/* Desktop: timeline */}
-                  <div className="hidden sm:block relative">
-                    <div className="absolute left-[10%] right-[10%] top-5 h-0.5 bg-ink/20" />
-                    <div className="grid grid-cols-5 gap-4">
-                      {steps.map((s) => (
-                        <div key={s.step} className="flex flex-col items-center text-center">
-                          <div className="relative z-10 mb-3 flex size-10 items-center justify-center rounded-full bg-brand-blue text-sm font-bold text-white ring-4 ring-white/80">
-                            {String(s.step).padStart(2, '0')}
-                          </div>
-                          <p className="mb-0.5 text-sm font-bold text-ink">{s.title}</p>
-                          <p className="text-xs leading-relaxed text-ink-muted">{s.desc}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  {/* Mobile: vertical list */}
-                  <div className="sm:hidden space-y-3">
-                    {steps.map((s) => (
-                      <div key={s.step} className="flex items-start gap-3">
-                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-blue text-xs font-bold text-white">
-                          {String(s.step).padStart(2, '0')}
-                        </div>
-                        <div>
-                          <p className="mb-0.5 text-sm font-bold text-ink">{s.title}</p>
-                          <p className="text-xs leading-relaxed text-ink-muted">{s.desc}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              );
-            })()}
           </section>
 
           {/* 企業テックブログの新着 */}
