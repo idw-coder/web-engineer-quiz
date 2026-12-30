@@ -8,7 +8,7 @@ Node.jsでファイル、HTTP通信、画像、CSV、zip、ログのようなデ
 
 どちらも「大きなデータ」や「文字列ではないデータ」を扱うための仕組みです。小さなJSONだけを扱っている間は意識しなくても済みますが、ファイルアップロード、画像処理、ログ出力、HTTPレスポンスの中身を扱い始めると避けて通れません。
 
-<Marker>Bufferはバイナリデータをメモリ上で扱う入れ物、Streamはデータを小分けに流して処理する仕組みです。</Marker>この2つを分けて理解すると、Node.jsのI/O処理がかなり読みやすくなります。
+<Marker>Bufferはバイナリデータをメモリ上で扱う入れ物、Streamはデータを小分けに流して処理する仕組みです。</Marker>
 
 <SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
   `fs.readFile()` でファイルを読んだら、文字列じゃなくて `Buffer` って表示されました。Streamもよく見るし、どっちも「何かデータっぽいもの」くらいにしか理解できていません。

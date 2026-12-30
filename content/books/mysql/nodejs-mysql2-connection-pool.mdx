@@ -190,8 +190,6 @@ const [rows] = await pool.query('SELECT id, name FROM users WHERE id = ?', [user
 
 ## トランザクションでは接続を固定する
 
-ここがこの章でもっとも重要な部分です。
-
 <SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
   `pool.query` が接続を自動でやってくれるなら、トランザクションもこう書けますよね？
 </SpeechBubble>

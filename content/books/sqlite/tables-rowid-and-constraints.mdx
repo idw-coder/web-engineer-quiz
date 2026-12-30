@@ -45,7 +45,7 @@ SELECT rowid, body FROM memos;
 
 ## INTEGER PRIMARY KEY はrowidの別名になる
 
-ここが重要な部分です。列を `INTEGER PRIMARY KEY` と宣言すると、その列は**新しい列ではなく、rowidそのものの別名**になります。
+列を `INTEGER PRIMARY KEY` と宣言すると、その列は**新しい列ではなく、rowidそのものの別名**になります。
 
 ```sql
 CREATE TABLE users (

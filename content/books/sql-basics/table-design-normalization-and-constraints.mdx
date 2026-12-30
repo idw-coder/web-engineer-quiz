@@ -91,7 +91,7 @@ VALUES (1, 999, CURRENT_TIMESTAMP);
 </Callout>
 
 <SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
-正規化は試験用語じゃなくて実務で毎日使う考え方。「同じ情報を2箇所に持たない」を意識するだけで、更新漏れやバグがぐっと減るよ。
+同じ情報を複数の行に保存すると、1行だけ更新したときに値が食い違う。正規化では、情報を1箇所に保存して参照する形に分けるよ。
 </SpeechBubble>
 
 ## 制約でデータを守る
@@ -317,8 +317,6 @@ user_favorite_categories
 - `UNIQUE`、`NOT NULL`、`CHECK` で不正な値を防ぐ
 - 正規化は重複と更新不整合を減らすための考え方
 - 非正規化する場合は、理由と更新ルールを残す
-
-次の章では、インデックス、トランザクション、SQLインジェクション対策など、実務で必要になる運用寄りの知識を扱います。
 
 <QuizLink
   href="/quiz/sql-basic"

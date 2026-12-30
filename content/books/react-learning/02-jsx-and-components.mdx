@@ -63,7 +63,7 @@ React.createElement(
 
 <Figure src="/images/deta_man_color.png" alt="データ（オブジェクト）を表すイメージ" maxWidth="120px" />
 
-ここが一番大事なポイントです。`React.createElement` は、**呼び出してもまだ画面には何も表示しません。** 代わりに「どんなUIを作りたいか」をメモしただけの、**ただのJavaScriptオブジェクト**を返します。
+`React.createElement` は、**呼び出してもまだ画面には何も表示しません。** 代わりに「どんなUIを作りたいか」をメモしただけの、**ただのJavaScriptオブジェクト**を返します。
 
 ```tsx
 // React.createElement('h1', { className: 'title' }, 'こんにちは') の戻り値（イメージ）
@@ -108,14 +108,14 @@ React.createElement(
 <Callout type="column" title="なぜJSXという書き方が用意されているのか">
 上の「翻訳後」のコードを見てください。たった3つの要素でも、`React.createElement` を手書きすると括弧だらけで、どんな画面なのか直感的に読み取れません。要素が増えるほど、この読みにくさは膨らんでいきます。
 
-一方JSXなら、HTMLとほぼ同じ見た目で書けるので「どんな画面を作っているか」が一目で分かります。だから**実際の開発ではJSXだけを書き、`React.createElement` を自分で書くことはまずありません。** それでも「裏側ではこう翻訳されている」と知っておくと、エラーメッセージやReactの挙動がぐっと理解しやすくなります。
+一方JSXなら、HTMLとほぼ同じ見た目で書けるので「どんな画面を作っているか」が一目で分かります。だから**実際の開発ではJSXだけを書き、`React.createElement` を自分で書くことはまずありません。**
 </Callout>
 
 ## いまどきのReactは `React.createElement` を書かない — 新しいJSX変換
 
 <Figure src="/images/stepup_suit_man_color-1.png" alt="Reactの進化のイメージ" maxWidth="120px" />
 
-ここまで「JSXは `React.createElement` に翻訳される」と説明してきました。実はこれは少し前のReactの話で、**今のReactでは翻訳先が変わっています。** 古い解説記事やサンプルコードとの違いに戸惑わないよう、ここでしっかり押さえておきましょう。
+ここまで「JSXは `React.createElement` に翻訳される」と説明してきました。実はこれは少し前のReactの話で、**今のReactでは翻訳先が変わっています。**
 
 ### 昔は `import React` が必須だった
 

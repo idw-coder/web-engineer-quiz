@@ -226,7 +226,7 @@ for (const [index, item] of array.entries()) {
 つまり `for (const [index, item] of array.entries())` が動くのは、`entries()` がペアの配列を返し、それを分割代入が2つの変数へ振り分けているためです。
 
 <Callout type="info" title="同じ形はこの先も何度も出てくる">
-`[キー, 値]` のペアを分割代入で受け取る書き方は、`Object.entries()` や [`Map`](/books/javascript/17-map-set-weakref) の反復でもそのまま使います。ここで形を押さえておくと、後の章が読みやすくなります。
+`[キー, 値]` のペアを分割代入で受け取る書き方は、`Object.entries()` や [`Map`](/books/javascript/17-map-set-weakref) の反復でもそのまま使います。
 </Callout>
 
 ### for...in
@@ -643,8 +643,6 @@ flowchart TD
 `throw` を使った例外のキャッチ（`try...catch`）やカスタムエラークラスの詳細は、14章「エラーハンドリング」で扱います。
 
 <Figure src="/images/stepup_suit_man_color-1.png" alt="ステップアップしている男性のイラスト" maxWidth="200px" />
-
-次の章では、関数の定義方法と `this` の挙動を詳しく見ていきます。
 
 ## 参考リンク
 

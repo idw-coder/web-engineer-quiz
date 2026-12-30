@@ -12,7 +12,7 @@ order: 15
   `import` は毎日書いてますけど、正直「おまじない」です…。`{}` を付けるときと付けないときの違いも、雰囲気で使い分けてます。
 </SpeechBubble>
 
-この章では、`import` / `export` の全パターンを整理したうえで、CommonJSとの違い、動的import、Tree Shakingまでを一気につなげます。読み終わるころには「おまじない」が「仕組み」に変わっているはずです。
+この章では、`import` / `export` の書き方、CommonJSとの違い、動的import、未使用コードの除去（Tree Shaking）を扱います。
 
 ## なぜモジュールが必要か — 全部グローバルだった時代
 
@@ -41,7 +41,7 @@ var format = function (price) { /* ... */ }; // utils.jsのformatが消えた！
 
 **ESModules**（ESM）は、ES2015で言語標準になったモジュール方式です。ブラウザもNode.jsもネイティブに対応しており、**新しく書くコードはESM一択**と考えて構いません。
 
-エクスポートには**名前付き**と**デフォルト**の2種類があります。ここが `{}` の有無の分かれ目なので、しっかり区別しましょう。
+エクスポートには**名前付き**と**デフォルト**の2種類があります。名前を指定してインポートするとき、名前付きエクスポートには `{}` を付け、デフォルトエクスポートには付けません。
 
 ### 名前付きエクスポート — 複数OK・名前で取り出す
 
@@ -105,7 +105,7 @@ import Button from './Button.js'; // この名前は自由（MyButtonでも動�
 </SpeechBubble>
 
 <SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
-  そのとおり。だからインポートでつまずいたら、**相手のファイルのexportの書き方を見る**のが正解。`export default` なら `{}` なし、`export const` なら `{}` あり。これだけで迷いは消えるよ。
+  そのとおり。だからインポートでつまずいたら、**相手のファイルのexportの書き方を見る**のが正解。`export default` なら `{}` なし、`export const` なら `{}` あり。
 </SpeechBubble>
 
 ### ブラウザでESMを使う

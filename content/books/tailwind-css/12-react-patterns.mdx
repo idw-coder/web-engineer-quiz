@@ -7,11 +7,11 @@ order: 12
 TailwindとReactを組み合わせると、長いクラス列の問題がコンポーネント化で解決できます。この章では実務でよく使うパターン（`cn()`・`cva`・動的クラスの注意点）をまとめます。
 
 <SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
-ボタンの色やサイズをpropsで切り替えたいけど、クラスを条件分岐で組み立てると `undefined` が混ざったり競合したり…うまくいかない。
+ボタンの色やサイズをpropsで切り替えたいけど、クラスを条件分岐で組み立てると、`className` に `undefined` が混ざったり、同じプロパティを指定するクラスが両方残ったりする。
 </SpeechBubble>
 
 <SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
-そこで登場するのが `cn()` と `cva`。条件付きのクラス結合と、バリアントの型安全な管理を任せられるんだ。この章で一気に解決しよう。
+そこで登場するのが `cn()` と `cva`。条件付きのクラス結合と、バリアントの型安全な管理を任せられるんだ。
 </SpeechBubble>
 
 <Figure src="/images/relief_man_color.png" alt="ReactとTailwindをうまく使いこなせたイメージ" maxWidth="220px" />

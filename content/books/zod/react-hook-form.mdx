@@ -126,7 +126,7 @@ useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
 
 ## サーバー側の検証を省略しない
 
-ここが最重要です。フォームの検証は**ブラウザ上で動いているだけ**なので、開発者ツールやcurlで簡単に回避できます。
+フォームの検証は**ブラウザ上で動いているだけ**なので、開発者ツールやcurlで簡単に回避できます。
 
 ```ts
 // app/actions.ts
