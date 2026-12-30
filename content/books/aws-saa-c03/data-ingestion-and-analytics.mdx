@@ -19,6 +19,8 @@ order: 23
 | Amazon OpenSearch Service | ログ分析、全文検索、リアルタイムダッシュボード |
 | Amazon EMR | Apache Sparkなどによる大規模分散処理 |
 | AWS Lake Formation | S3に集めた分析用データのアクセス権限を管理 |
+| Amazon DataZone | 組織内のデータをカタログで公開し、利用の申請と承認を管理 |
+| AWS Data Exchange | 他の組織とデータセットを提供・購読 |
 | Amazon QuickSight | 分析結果をグラフやダッシュボードで表示 |
 | AWS DataSync | オンプレミスや他ストレージからAWSへデータ転送 |
 | AWS Transfer Family | SFTP/FTPS/FTPでS3やEFSへ転送 |
@@ -197,6 +199,38 @@ Lake Formationで許可しても、IAMの権限やS3ロケーションの登録�
 
 ---
 
+## Amazon DataZone
+
+**Amazon DataZone**は、組織内のデータをDataZoneのカタログに登録し、利用者が検索して、アクセスを申請できるようにするサービスです。
+
+データを持つチームは、Glue Data CatalogやRedshiftのテーブルなどを、DataZoneのカタログに公開します。使いたいチームは、ブラウザで開くデータポータルから探し、利用を申請します。データの所有者が承認すると、Lake Formationで管理するGlueのテーブルと、Redshiftのテーブルやビューには、DataZoneが読み取り権限を付けます。それ以外のデータは、承認時に[EventBridge](/books/aws-saa-c03/monitoring-and-cloudwatch#amazon-eventbridge)へイベントが送られるので、それを受けて権限を付ける処理を用意します（[データの検索と利用申請](https://docs.aws.amazon.com/ja_jp/datazone/latest/userguide/discover-subscribe-consume-data.html)）。
+
+---
+
+## AWS Data Exchange
+
+**AWS Data Exchange**は、データセットを他の組織のAWSアカウントに提供したり、他社が提供するデータを受け取ったりするサービスです。ファイル、API、Redshiftのデータなどを扱えます。
+
+提供する方法は2つあります。
+
+- **データ許可**（データグラント）は、相手のAWSアカウントIDを指定して、データセットへのアクセスを許可する方法です。相手が承諾すると使えるようになり、利用できる期間も決められます
+- **データ製品**は、AWS Marketplace（ソフトウェアやデータを売買できるAWSのカタログ）に、価格や利用条件を付けて掲載する方法です。相手はサブスクライブ（購読）して使います
+
+<Callout type="warning">
+### AWS Data Exchangeは2028年2月28日にサポートが終わる
+
+2027年1月15日以降は、新規の利用者を受け付けません。既存の利用者は終了日まで使えます。データ製品の移行先には、AWS Marketplaceでデータを販売する別の形式の、Data as a Service（DaaS）が勧められています（[AWS Data Exchangeのサポート終了](https://docs.aws.amazon.com/data-exchange/latest/userguide/data-exchange-end-of-support.html)）。
+
+</Callout>
+
+| 要件 | 選ぶもの |
+|---|---|
+| データレイクのテーブルや列の単位で、アクセス権限を管理する | Lake Formation |
+| 組織内のデータをカタログで探せるようにし、申請と承認を経て使わせる | DataZone |
+| 他の組織にデータセットを提供する、他の組織のデータを購読する | Data Exchange |
+
+---
+
 ## Amazon EMR
 
 **Amazon EMR**は、大量のデータを複数のサーバーに分けて並列に処理するサービスです。処理には、Apache SparkやApache Hadoopなどのオープンソースのソフトウェアを使います。大規模なデータの変換、機械学習の前処理、ログの集計などに使います。
@@ -353,6 +387,8 @@ ECサイトのクリックと注文イベントを継続収集し、リアルタ
 | ストリームを時間ごとに集計し、リアルタイムに分析したい | Managed Service for Apache Flink | Kinesis Data StreamsやAmazon MSKのデータを継続して集計できる |
 | S3データのスキーマを検出し、ETLジョブで変換したい | AWS Glue | Data Catalog、クローラー、ETLを使える |
 | S3データレイクのテーブル・列権限を一元管理したい | Lake Formation | Glue Data CatalogとS3データへの許可を管理できる |
+| 組織内のデータを部門をまたいで探し、所有者の承認を得て使わせたい | DataZone | カタログでの検索と、利用の申請・承認を管理できる |
+| サードパーティー企業にデータセットを購読させたい | Data Exchange | 他のAWSアカウントへの提供と購読を管理できる |
 | S3上のデータを単発のSQLで分析したい | Athena | サーバーを管理せずS3へSQLを実行できる |
 | SparkやHadoopで大規模分散処理を実行したい | Amazon EMR | 分散処理フレームワークを管理して実行できる |
 | ログを全文検索し、検索ダッシュボードを作りたい | OpenSearch Service | 検索用インデックスとDashboardsを使える |
@@ -368,6 +404,8 @@ ECサイトのクリックと注文イベントを継続収集し、リアルタ
 - [Amazon Data Firehoseとは](https://docs.aws.amazon.com/ja_jp/firehose/latest/dev/what-is-this-service.html)
 - [AWS Glueとは](https://docs.aws.amazon.com/ja_jp/glue/latest/dg/what-is-glue.html)
 - [AWS Lake Formationとは](https://docs.aws.amazon.com/ja_jp/lake-formation/latest/dg/what-is-lake-formation.html)
+- [Amazon DataZoneとは](https://docs.aws.amazon.com/ja_jp/datazone/latest/userguide/what-is-datazone.html)
+- [AWS Data Exchangeとは](https://docs.aws.amazon.com/ja_jp/data-exchange/latest/userguide/what-is.html)
 - [Amazon EMRとは](https://docs.aws.amazon.com/ja_jp/emr/latest/ManagementGuide/emr-what-is-emr.html)
 
 ---
