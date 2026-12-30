@@ -34,10 +34,17 @@ function getOptionalNumberEnv(name: string, fallback: number): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+// localhost は ::1 と 127.0.0.1 の両方に解決され、どちらにも接続できないと AggregateError になる。
+// 開発用の React はこのエラーを処理できず、ページの応答が返らなくなるため、IPv4 に固定する。
+function getMysqlHost(): string {
+  const host = getRequiredEnv('DB_HOST');
+  return host === 'localhost' ? '127.0.0.1' : host;
+}
+
 export function getMysqlPool(): Pool {
   if (!globalForMysql.mysqlPool) {
     globalForMysql.mysqlPool = mysql.createPool({
-      host: getRequiredEnv('DB_HOST'),
+      host: getMysqlHost(),
       port: getOptionalNumberEnv('DB_PORT', 3306),
       user: getRequiredEnv('DB_USER'),
       password: process.env.DB_PASSWORD ?? '',

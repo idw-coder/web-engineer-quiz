@@ -1,10 +1,12 @@
 import BookCard from '@/app/books/_components/BookCard';
 import ReviewPromptCard from '@/components/ReviewPromptCard';
 import { SectionHeading } from '@/components/SectionHeading';
+import { TechBlogSection } from '@/components/TechBlogSection';
 import { NewsList } from '@/components/news-list';
 import { Button } from '@/components/ui/button';
 import { getAllBooks, getChaptersByBook, isNewBook } from '@/lib/books';
 import { getTodayInTokyo } from '@/lib/content-date';
+import { getCachedTechBlogArticles } from '@/lib/server/techBlogArticles';
 import { getQuizCategories } from '@/lib/server/quizCategories';
 import { getQuizCategoryQuizzes } from '@/lib/server/quizCategoryQuizzes';
 import { serializeJsonLd } from '@/lib/jsonLd';
@@ -311,6 +313,12 @@ const CATEGORIES: CategoryDef[] = [
 
 const NEWS: { date: string; text: string; link?: string; images?: string[] }[] = [
   {
+    date: '2026/12/30',
+    text: 'トップページに「企業テックブログの新着」を追加しました。企業のテックブログに公開された記事を自動で集めて紹介します。「もっと見る」から、直近1週間の記事を日付ごとに読めます',
+    link: '/tech-blogs',
+    images: ['/images/search_woman_color.png'],
+  },
+  {
     date: '2026/11/07',
     text: '教科書「WSL入門 — WindowsでLinux開発環境を作る」を公開しました。WSL1とWSL2の違い、インストール、ファイルの置き場所、VS Code・Git・Node.js・Dockerとの組み合わせ、ネットワーク、設定ファイル、トラブル対処を扱う全11章とチートシートです',
     link: '/books/wsl',
@@ -527,7 +535,10 @@ const SITE_JSON_LD = [
 ];
 
 export default async function Home() {
+  // 外部RSSの応答でトップページを待たせないよう、手元にある記事だけを使う
+  const techBlogArticles = getCachedTechBlogArticles();
   const counts = await getQuizCountsBySlugs([...CATEGORY_SLUGS]);
+  const now = new Date().getTime();
   const totalCount = Object.values(counts).reduce((sum, c) => sum + c, 0);
   const bookList = getAllBooks();
   const today = getTodayInTokyo();
@@ -1013,6 +1024,9 @@ export default async function Home() {
               );
             })()}
           </section>
+
+          {/* 企業テックブログの新着 */}
+          <TechBlogSection articles={techBlogArticles} now={now} />
 
           {/* お知らせ */}
           <section id="news" className="mb-8">
