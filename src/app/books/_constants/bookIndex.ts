@@ -119,6 +119,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'S3のMFA Delete', chapter: 'storage-selection', heading: 'S3のMFA Delete' },
         { label: 'S3 Transfer Acceleration', chapter: 'storage-selection', heading: 'S3 Transfer Acceleration' },
         { label: 'EBS', chapter: 'ebs-volumes' },
+        { label: 'DeleteOnTermination', chapter: 'ebs-volumes', heading: 'DeleteOnTermination' },
         { label: 'Data Lifecycle Manager', chapter: 'ebs-volumes', heading: 'Amazon Data Lifecycle Manager' },
         { label: 'EFS', chapter: 'efs-and-fsx', heading: 'Amazon EFS' },
         { label: 'FSx', chapter: 'efs-and-fsx', heading: 'Amazon FSx' },
@@ -164,6 +165,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'API Gatewayのステージ', chapter: 'decoupled-architecture', heading: 'API Gatewayのステージ' },
         { label: 'API GatewayのCanaryリリース', chapter: 'decoupled-architecture', heading: 'API GatewayのCanaryリリース' },
         { label: 'Lambdaオーソライザー', chapter: 'decoupled-architecture', heading: 'Lambdaオーソライザー' },
+        { label: 'AppSync', chapter: 'decoupled-architecture', heading: 'AWS AppSync' },
       ],
     },
     {

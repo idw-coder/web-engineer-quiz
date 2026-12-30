@@ -118,6 +118,16 @@ API GatewayのAPIタイプと統合先はAWS公式の[Amazon API Gatewayとは](
 
 ---
 
+## AWS AppSync
+
+**AWS AppSync**は、GraphQLのAPIを作るマネージドサービスです。**GraphQL**は、クライアントが必要な項目を指定してデータを取得・更新する、APIの問い合わせ言語です。
+
+DynamoDBやLambdaなど、複数のデータソースのデータを、1つのエンドポイントからまとめて取得できます。たとえば、商品の情報と在庫が別のデータソースにあっても、アプリは1回のリクエストで両方を受け取れます。
+
+クライアントが**サブスクリプション**（変更の購読）を始めると、AppSyncがWebSocket接続を維持し、データの変更をリアルタイムで送ります。チャットや、複数の利用者が同時に見る画面の更新に使います。通知のきっかけになるのは、AppSyncのAPIを通した変更（ミューテーション）です。DynamoDBのテーブルを直接書き換えても、通知は送られません（[AWS AppSyncとは](https://docs.aws.amazon.com/ja_jp/appsync/latest/devguide/what-is-appsync.html)、[サブスクリプション](https://docs.aws.amazon.com/ja_jp/appsync/latest/devguide/aws-appsync-real-time-data.html)）。
+
+---
+
 ## Amazon SQS
 
 **Amazon SQS**（Simple Queue Service）は、送信側（プロデューサー）が送ったメッセージをキューにため、受信側（コンシューマー）が取り出して処理するサービスです。コンシューマーが一時的に止まっても、保持期間内のメッセージは復旧後に処理できます。
@@ -363,6 +373,7 @@ ECサイトで注文APIへのアクセスが急増しても、在庫更新、通
 | 問題文の要件 | 第一候補 | 判断理由 |
 |---|---|---|
 | RESTやWebSocketの公開APIをマネージドに作りたい | API Gateway | クライアントとバックエンドの入口を分離できる |
+| 複数のデータソースのデータを、GraphQLでまとめて取得し、変更をリアルタイムで受け取りたい | AppSync | GraphQLのAPIとサブスクリプションをマネージドで提供する |
 | 急増する独立タスクをためて並列処理したい | SQS標準キュー | 順序を問わない大量の処理をバッファできる |
 | 同じ注文の更新を送信順に処理したい | SQS FIFOキュー | メッセージグループ内の順序を維持できる |
 | 同じ通知を複数の処理へ配り、各処理で滞留を吸収したい | SNS + 複数のSQS | fan-out先ごとに独立したキューを持てる |
