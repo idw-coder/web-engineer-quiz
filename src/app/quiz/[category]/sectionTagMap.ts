@@ -496,17 +496,7 @@ const sectionTagMap: Record<string, SectionTagConfig[]> = {
         },
       ],
     },
-    {
-      slug: 'react-router',
-      label: 'React Router',
-      bookLinks: [
-        {
-          bookSlug: 'react-learning',
-          chapterSlug: '11-react-router',
-          title: 'React Router — ルーティングとナビゲーション',
-        },
-      ],
-    },
+    { slug: 'react-router', label: 'React Router' },
   ],
   'html-basic': [
     { slug: 'html-element-attribute', label: 'HTML要素・属性' },
