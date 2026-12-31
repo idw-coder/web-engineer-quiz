@@ -124,6 +124,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'S3 Transfer Acceleration', chapter: 'storage-selection', heading: 'S3 Transfer Acceleration' },
         { label: 'EBS', chapter: 'ebs-volumes' },
         { label: 'DeleteOnTermination', chapter: 'ebs-volumes', heading: 'DeleteOnTermination' },
+        { label: 'Elastic Volumes（ModifyVolume）', chapter: 'ebs-volumes', heading: 'Elastic Volumes' },
         { label: 'Data Lifecycle Manager', chapter: 'ebs-volumes', heading: 'Amazon Data Lifecycle Manager' },
         { label: 'EFS', chapter: 'efs-and-fsx', heading: 'Amazon EFS' },
         { label: 'FSx', chapter: 'efs-and-fsx', heading: 'Amazon FSx' },
