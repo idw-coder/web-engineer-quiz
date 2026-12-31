@@ -271,6 +271,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'Transfer Family', chapter: 'migration-and-transfer', heading: 'AWS Transfer Family' },
         { label: 'MGN（旧Application Migration Service）', chapter: 'migration-and-transfer', heading: 'AWS Transform MGN' },
         { label: 'DMS', chapter: 'migration-and-transfer', heading: 'AWS DMS' },
+        { label: 'Schema Conversion Tool（SCT）', chapter: 'migration-and-transfer', heading: 'AWS Schema Conversion Tool' },
         { label: 'Snow Family', chapter: 'migration-and-transfer', heading: 'Snow Family' },
       ],
     },
