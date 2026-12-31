@@ -276,6 +276,8 @@ JMSなどの標準APIや、AMQPなどの標準プロトコルを使えます。A
 
 SQSは独立したタスクをためて複数ワーカーへ渡すサービスです。Step Functionsは「決済に成功したら在庫を確保し、失敗したら補償処理を行う」のように、処理の順序と状態遷移を管理する場合に使います。ワークフロータイプの違いはAWS公式の[AWS Step Functionsとは](https://docs.aws.amazon.com/ja_jp/step-functions/latest/dg/welcome.html)で確認できます。
 
+複数の処理の順序と進み具合を管理するサービスには、**Amazon Simple Workflow Service**（SWF）もあります。処理を実行するプログラムと、SWFが記録した状態を見て次の処理を始めるプログラムを、自分で書いて動かします。AWSは、ほとんどの用途でStep Functionsを検討するよう勧めています（[Amazon SWFとは](https://docs.aws.amazon.com/ja_jp/amazonswf/latest/developerguide/swf-welcome.html)）。
+
 ---
 
 ## SQS、SNS、EventBridge、Step Functionsの使い分け
