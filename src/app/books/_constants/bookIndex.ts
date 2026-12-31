@@ -158,6 +158,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'SQSの可視性タイムアウト', chapter: 'decoupled-architecture', heading: 'SQSの可視性タイムアウト' },
         { label: 'SQSの重複排除', chapter: 'decoupled-architecture', heading: 'SQSの重複排除' },
         { label: 'SQSのCloudWatchメトリクス', chapter: 'decoupled-architecture', heading: 'SQSのCloudWatchメトリクス' },
+        { label: 'SQSキューに基づくスケーリング', chapter: 'decoupled-architecture', heading: 'SQSキューに基づくスケーリング' },
         { label: 'SNS', chapter: 'decoupled-architecture', heading: 'Amazon SNS' },
         { label: 'Amazon MQ', chapter: 'decoupled-architecture', heading: 'Amazon MQ' },
         { label: 'EventBridge', chapter: 'monitoring-and-cloudwatch', heading: 'Amazon EventBridge' },
@@ -258,6 +259,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'ポイントインタイムリカバリ', chapter: 'disaster-recovery', heading: 'ポイントインタイムリカバリ' },
         { label: '災害対策（RTO・RPO）', chapter: 'disaster-recovery' },
         { label: 'Elastic Disaster Recovery', chapter: 'disaster-recovery', heading: 'AWS Elastic Disaster Recovery' },
+        { label: 'Application Recovery Controller（ARC）', chapter: 'disaster-recovery', heading: 'ARCのルーティングコントロール' },
       ],
     },
     {

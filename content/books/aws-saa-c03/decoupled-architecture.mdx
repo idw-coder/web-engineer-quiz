@@ -196,6 +196,23 @@ SQSは、キューの状態を表す数値（メトリクス）を、監視サ�
 
 この値が0でも、重複した送信がなかったとは限りません。同じ内容を別の重複排除IDで送った場合や、5分を過ぎてから送り直した場合は、別のメッセージとしてキューに入ります。送信が1回でも、[可視性タイムアウト](#sqs-visibility-timeout)内に削除できなければ、同じメッセージが再び処理されることがあります（[SQSのメトリクス](https://docs.aws.amazon.com/ja_jp/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html)）。
 
+### SQSキューに基づくスケーリング
+
+**SQSキューに基づくスケーリング**は、キューで処理を待つメッセージの量に応じて、メッセージを処理するEC2の台数を増減する構成です。指標には、処理待ちのメッセージ数を稼働中のEC2の台数で割った**1台あたりのバックログ**を使います。CloudWatchのアラームがこの値の変化を検知し、Auto Scalingが台数を変えます。
+
+<Figure
+  src="/images/aws-saa-c03-sqs-scaling.drawio.svg"
+  alt="送信側がSQSキューにメッセージを入れ、Auto Scaling GroupのEC2が取り出して処理する図。CloudWatchがEC2 1台あたりのバックログを監視し、アラームでEC2の台数を増減する"
+  width={662}
+  height={342}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+リクエストが急に増えても、処理しきれないメッセージはキューに残り、EC2が増えてから処理されます。<Marker>「リクエストの急増でEC2の処理が追いつかず、データを取りこぼす」という問題には、間にSQSを置き、バックログに応じてEC2を増減する構成を選びます。</Marker>
+
+メッセージの総数だけを指標にすると、今の台数が考慮されず、必要以上にEC2が増えることがあります（[Amazon SQSに基づくスケーリング](https://docs.aws.amazon.com/ja_jp/autoscaling/ec2/userguide/as-using-sqs-queue.html)）。
+
 ---
 
 ## Amazon SNS

@@ -122,10 +122,10 @@ Auto Scaling Groupはインスタンスの状態を監視し、異常と判断�
 
 - CPU使用率
 - ALB Request Count Per Target
-- SQSキューの長さ
+- EC2 1台あたりのSQSのバックログ
 - カスタムCloudWatchメトリクス
 
-SQSキューの長さを使う場合は、AWS公式の[SQSキューに基づくスケーリング](https://docs.aws.amazon.com/ja_jp/autoscaling/ec2/userguide/as-using-sqs-queue.html)を参考に、ワーカー1台あたりが許容できるバックログ量へ正規化したカスタムメトリクスを検討します。SQSがアクセスの山を吸収する構成は[疎結合アーキテクチャ](/books/aws-saa-c03/decoupled-architecture)で扱います。
+SQSのバックログ（処理待ちのメッセージ数）を使う構成は、[SQSキューに基づくスケーリング](/books/aws-saa-c03/decoupled-architecture#sqsキューに基づくスケーリング)で扱います。
 
 ### 希望キャパシティ
 
