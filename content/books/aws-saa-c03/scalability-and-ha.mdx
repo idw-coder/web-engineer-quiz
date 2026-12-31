@@ -69,6 +69,25 @@ ALBは、リスナールールの条件に合うリクエストを、指定し�
 
 使える条件はAWS公式の[リスナールールの条件タイプ](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/application/rule-condition-types.html)で確認できます。
 
+### ALBのHTTPSリスナー
+
+**HTTPSリスナー**は、利用者とのHTTPS通信をALBで受け取り、復号してからターゲットへ送るリスナーです。作るときに、次の2つを設定します。
+
+| 設定 | 内容 |
+|---|---|
+| デフォルトの証明書 | ドメイン名を証明するTLS証明書。[ACM](/books/aws-saa-c03/application-security#aws-certificate-manageracm)で発行した証明書などを1つ指定する |
+| セキュリティポリシー | 利用者との通信で使えるTLSのバージョンと暗号方式の組み合わせ |
+
+試験では、要件に合わせて次の設定を選びます。
+
+| 要件 | 設定 |
+|---|---|
+| 1台のALBで、ドメインごとに別の証明書を使う | 証明書をリスナーに追加する。利用者は、TLSの拡張機能**SNI**で接続先のホスト名を送り、ALBはそれに合う証明書を返す |
+| HTTPで来た利用者をHTTPSへ移す | HTTPリスナーのルールで、HTTPSのURLへリダイレクトする |
+| ロードバランサーで復号せず、暗号化したままターゲットへ送る | ALBではなく、NLBのTCPリスナー（ポート443）を使う |
+
+設定の詳細はAWS公式の[HTTPSリスナーの作成](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/application/create-https-listener.html)と[ALBの証明書](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/application/https-listener-certificates.html)で確認できます。
+
 ### Gateway Load Balancer
 
 **Gateway Load Balancer**（GWLB）は、ファイアウォールや侵入検知・防御システムなどの仮想アプライアンスへ通信を振り分けるロードバランサーです。ネットワーク層（レイヤー3）で動き、すべてのポートのIPパケットを受け取ります。

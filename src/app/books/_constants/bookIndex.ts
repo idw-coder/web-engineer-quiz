@@ -82,6 +82,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'EC2 Instance Connectエンドポイント', chapter: 'ec2', heading: 'EC2 Instance Connectエンドポイント' },
         { label: 'ELB', chapter: 'scalability-and-ha', heading: 'Elastic Load Balancing（ELB）' },
         { label: 'ALBのリスナールール', chapter: 'scalability-and-ha', heading: 'ALBのリスナールール' },
+        { label: 'ALBのHTTPSリスナー', chapter: 'scalability-and-ha', heading: 'ALBのHTTPSリスナー' },
         { label: 'Gateway Load Balancer', chapter: 'scalability-and-ha', heading: 'Gateway Load Balancer' },
         { label: 'Auto Scaling', chapter: 'scalability-and-ha', heading: 'Auto Scaling' },
         { label: 'Auto Scalingの希望キャパシティ', chapter: 'scalability-and-ha', heading: '希望キャパシティ' },
