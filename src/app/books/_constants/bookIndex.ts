@@ -262,6 +262,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: '災害対策（RTO・RPO）', chapter: 'disaster-recovery' },
         { label: 'Elastic Disaster Recovery', chapter: 'disaster-recovery', heading: 'AWS Elastic Disaster Recovery' },
         { label: 'Application Recovery Controller（ARC）', chapter: 'disaster-recovery', heading: 'ARCのルーティングコントロール' },
+        { label: 'Fault Injection Service（FIS）', chapter: 'disaster-recovery', heading: 'AWS Fault Injection Service' },
       ],
     },
     {
