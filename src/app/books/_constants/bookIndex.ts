@@ -101,6 +101,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'AWS ParallelCluster', chapter: 'aws-batch', heading: 'AWS ParallelCluster' },
         { label: 'Outposts', chapter: 'compute-selection', heading: 'AWS Outposts' },
         { label: 'Savings Plans・スポット', chapter: 'ec2', heading: '購入方式の使い分け' },
+        { label: 'リザーブドインスタンス', chapter: 'ec2', heading: 'リザーブドインスタンスの種類' },
       ],
     },
     {
@@ -267,7 +268,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
       items: [
         { label: 'DataSync', chapter: 'migration-and-transfer', heading: 'AWS DataSync' },
         { label: 'Transfer Family', chapter: 'migration-and-transfer', heading: 'AWS Transfer Family' },
-        { label: 'MGN', chapter: 'migration-and-transfer', heading: 'AWS Transform MGN' },
+        { label: 'MGN（旧Application Migration Service）', chapter: 'migration-and-transfer', heading: 'AWS Transform MGN' },
         { label: 'DMS', chapter: 'migration-and-transfer', heading: 'AWS DMS' },
         { label: 'Snow Family', chapter: 'migration-and-transfer', heading: 'Snow Family' },
       ],
