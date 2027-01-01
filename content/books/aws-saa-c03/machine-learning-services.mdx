@@ -54,6 +54,12 @@ Webサイトの多言語対応や、海外の利用者とのチャットの翻�
 
 レビューが肯定的か否定的かを調べるときなどに使います。詳細はAWS公式の[Amazon Comprehendとは](https://docs.aws.amazon.com/ja_jp/comprehend/latest/dg/what-is.html)で確認できます。
 
+### Amazon Comprehend Medical
+
+**Amazon Comprehend Medical**は、医師の記録や検査結果などの医療の文章から、病名、薬、患者の個人情報などを取り出すサービスです。分析できるのは英語の文章だけです。
+
+<Marker>診療記録の文章から、病名や薬などの医療情報を取り出したいなら、Comprehend Medicalを選びます。</Marker>英語の紙の診療記録なら、スキャンした画像からTextractで文字を取り出し、その結果を分析します。詳細はAWS公式の[Amazon Comprehend Medicalとは](https://docs.aws.amazon.com/ja_jp/comprehend-medical/latest/dev/comprehendmedical-welcome.html)で確認できます。
+
 ---
 
 ## Amazon Lex
@@ -111,6 +117,7 @@ Webサイトの多言語対応や、海外の利用者とのチャットの翻�
 | 記事を音声で読み上げたい | Polly |
 | Webサイトの文章を複数の言語で表示したい | Translate |
 | レビューが肯定的か否定的かを調べたい | Comprehend |
+| 診療記録から病名や薬の情報を取り出したい | Comprehend Medical |
 | 問い合わせに答えるチャットボットを作りたい | Lex |
 | 投稿された画像に不適切な内容がないか調べたい | Rekognition |
 | スキャンした請求書から項目や表を取り出したい | Textract |

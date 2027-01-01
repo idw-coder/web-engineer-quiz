@@ -211,6 +211,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'Polly', chapter: 'machine-learning-services', heading: 'Amazon Polly' },
         { label: 'Translate', chapter: 'machine-learning-services', heading: 'Amazon Translate' },
         { label: 'Comprehend', chapter: 'machine-learning-services', heading: 'Amazon Comprehend' },
+        { label: 'Comprehend Medical', chapter: 'machine-learning-services', heading: 'Amazon Comprehend Medical' },
         { label: 'Lex', chapter: 'machine-learning-services', heading: 'Amazon Lex' },
         { label: 'Rekognition', chapter: 'machine-learning-services', heading: 'Amazon Rekognition' },
         { label: 'Textract', chapter: 'machine-learning-services', heading: 'Amazon Textract' },
