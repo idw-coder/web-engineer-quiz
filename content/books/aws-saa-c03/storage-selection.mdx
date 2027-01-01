@@ -373,6 +373,15 @@ S3 Storage Lensと混同しやすい機能が2つあります。
 
 **S3 Transfer Acceleration** は、離れた場所にいる利用者とバケットの間の転送を、CloudFrontのエッジロケーションを経由して速くする機能です。追加のデータ転送料金がかかる場合があります（[S3 Transfer Acceleration](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/transfer-acceleration.html)）。
 
+<Figure
+  src="/images/aws-saa-c03-s3-transfer-acceleration.drawio.svg"
+  alt="通常の転送では、離れた場所の利用者とS3バケットの間でインターネットを通る。S3 Transfer Accelerationでは、利用者とCloudFrontのエッジロケーションの間はインターネットを、エッジロケーションとS3バケットの間は最適化された経路を通る図"
+  width={662}
+  height={338}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
 ---
 
 ## EBS・EFS・FSx・Storage Gatewayの役割
