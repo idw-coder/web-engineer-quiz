@@ -4,6 +4,7 @@ import { before, test } from 'node:test';
 import { DeleteCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import Stripe from 'stripe';
 
+delete process.env.DYNAMODB;
 process.env.TABLE_PREFIX = `test-admin-${Date.now()}`;
 const agentToken = 'qz_test';
 Object.assign(process.env, {

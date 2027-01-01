@@ -1,28 +1,77 @@
-import { QUIZ_TABLE, type TransactStep, allocateIds, transact } from './db.ts';
+import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
+import { PutCommand } from '@aws-sdk/lib-dynamodb';
+
+import { QUIZ_TABLE, type TransactStep, allocateIds, db, transact } from './db.ts';
 import {
   type Category, type Listing, NOT_EXISTS, type QuizInput, QuizError, type QuizItem, type Tag,
-  createQuiz, del, getCategories, getItem, getTags, keys, put, queryPk, updateQuiz, withRetry,
+  createQuiz, del, getCategories, getItem, getTags, invalidateCounts, keys, put, queryPk, updateQuiz, withRetry,
 } from './quiz.ts';
 
-/** 全カテゴリーの一覧用の行。管理画面と検索用JSONの書き出しで使う */
-export async function getAllListings() {
+/** 全カテゴリーの一覧用の行。全問を読むので、読み込みの量が大きい（418問で約30） */
+async function getAllListings() {
   const categories = await getCategories();
-  const rows = await Promise.all(categories.map((category) => queryPk<Listing>(`CATQUIZ#${category.id}`)));
-  return { categories, rows: rows.flat(), countByCategory: new Map(categories.map((category, i) => [category.id, rows[i]!.length])) };
+  return (await Promise.all(categories.map((category) => queryPk<Listing>(`CATQUIZ#${category.id}`)))).flat();
 }
 
-/** 問題数には削除済みのクイズを含めない（今のMySQL版は含めて数えている） */
+interface Counts { categories: Record<string, number>; tags: Record<string, number> }
+export const COUNTS_TTL_MS = 5 * 60_000;
+const COUNTS_RETRY_MS = 60_000;
+const THROTTLED = new Set(['ProvisionedThroughputExceededException', 'ThrottlingException', 'RequestLimitExceeded']);
+
+/** 削除済みのカテゴリーとクイズは数えない（今のMySQL版は、削除済みのクイズも数えている） */
+async function countQuizzes(): Promise<Counts> {
+  const counts: Counts = { categories: {}, tags: {} };
+  for (const { pk, tagIds } of await getAllListings()) {
+    const categoryId = pk.slice('CATQUIZ#'.length);
+    counts.categories[categoryId] = (counts.categories[categoryId] ?? 0) + 1;
+    for (const tagId of tagIds) counts.tags[tagId] = (counts.tags[tagId] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/**
+ * 表示のたびに全問を読まないよう、数えた結果を1行に保存して使い回す。クイズが変わると invalidateCounts が at を消す。
+ * 数え直しの間に別の変更や数え直しがあれば、version が変わっているので保存されない
+ */
+export async function getCounts(now = Date.now()): Promise<Counts> {
+  const saved = await getItem<Partial<Counts> & { version: number; at?: number }>(keys.counts);
+  const old = saved?.categories && saved.tags ? { categories: saved.categories, tags: saved.tags } : undefined;
+  if (old && saved?.at && now - saved.at < COUNTS_TTL_MS) return old;
+
+  let counts: Counts;
+  let at = now;
+  try {
+    counts = await countQuizzes();
+  } catch (error) {
+    if (!old || !(error instanceof Error) || !THROTTLED.has(error.name)) throw error;
+    // 読み込みの上限を超えたら、古い数を1分だけ使う。続けて数え直すと、クイズの表示まで断られるため
+    counts = old;
+    at = now - COUNTS_TTL_MS + COUNTS_RETRY_MS;
+  }
+  try {
+    await db.send(new PutCommand({
+      TableName: QUIZ_TABLE, Item: { ...keys.counts, ...counts, at, version: (saved?.version ?? 0) + 1 },
+      ...(saved
+        ? { ConditionExpression: 'version = :version', ExpressionAttributeValues: { ':version': saved.version } }
+        : { ConditionExpression: NOT_EXISTS }),
+    }));
+  } catch (error) {
+    if (!(error instanceof ConditionalCheckFailedException)) console.error('Failed to save quiz counts', error);
+  }
+  return counts;
+}
+
 export async function getCategoriesWithCount() {
-  const { categories, countByCategory } = await getAllListings();
+  const [categories, counts] = await Promise.all([getCategories(), getCounts()]);
   return categories
-    .map(({ id, slug, category_name, description, display_order }) => ({ id, slug, category_name, description, display_order, quiz_count: countByCategory.get(id) ?? 0 }))
+    .map(({ id, slug, category_name, description, display_order }) => ({ id, slug, category_name, description, display_order, quiz_count: counts.categories[id] ?? 0 }))
     .sort((a, b) => (a.display_order ?? a.id) - (b.display_order ?? b.id) || a.id - b.id);
 }
 
 export async function getTagsWithCount() {
-  const [tags, { rows }] = await Promise.all([getTags(), getAllListings()]);
+  const [tags, counts] = await Promise.all([getTags(), getCounts()]);
   return tags
-    .map(({ id, slug, name }) => ({ id, slug, name, quiz_count: rows.filter((row) => row.tagIds.includes(id)).length }))
+    .map(({ id, slug, name }) => ({ id, slug, name, quiz_count: counts.tags[id] ?? 0 }))
     .sort((a, b) => (a.slug < b.slug ? -1 : 1));
 }
 
@@ -90,6 +139,8 @@ export async function deleteCategory(id: number): Promise<void> {
       ExpressionAttributeValues: { ':now': new Date().toISOString() },
     } } }]);
   });
+  // このカテゴリーの問題を、タグの問題数からも除く
+  await invalidateCounts();
 }
 
 export async function createTag(input: { slug?: string; name?: string }): Promise<Tag> {
@@ -116,7 +167,7 @@ export async function updateTag(id: number, input: { slug?: string; name?: strin
  * クイズを1問ずつ直さないので、付いている問題が何問あっても1回のトランザクションで終わる
  */
 export async function deleteTag(id: number): Promise<{ detachedCount: number }> {
-  const { rows } = await getAllListings();
+  const rows = await getAllListings();
   await withRetry(async () => {
     const current = await getItem<Tag>(keys.tag(id));
     if (!current) throw new QuizError('tag_not_found');

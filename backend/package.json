@@ -8,6 +8,7 @@
     "import:quizzes": "tsx scripts/import-quizzes.ts",
     "dev": "tsx src/server.ts",
     "test": "node --import tsx --test test/*.test.ts",
+    "test:aws": "DYNAMODB=aws TABLE_PREFIX=quiz-verify tsx --test test/prototype.test.ts",
     "typecheck": "tsc --noEmit",
     "build": "node scripts/build.mjs",
     "test:infra": "pnpm build && terraform -chdir=infra init -input=false && terraform -chdir=infra test"

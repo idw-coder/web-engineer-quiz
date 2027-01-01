@@ -2,9 +2,10 @@ import { CreateTableCommand, DynamoDBClient, ResourceInUseException, Transaction
 import { BatchWriteCommand, DynamoDBDocumentClient, QueryCommand, TransactWriteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import type { BatchWriteCommandInput, QueryCommandInput, TransactWriteCommandInput } from '@aws-sdk/lib-dynamodb';
 
-// Lambda の中でだけ AWS の DynamoDB を使う。手元では必ず DynamoDB Local に接続し、AWS の認証情報は読まない
-const client = process.env.AWS_LAMBDA_FUNCTION_NAME
-  ? new DynamoDBClient({})
+// 手元では DynamoDB Local に接続し、AWS の認証情報は読まない。DYNAMODB=aws を付けたときだけ、手元からも AWS に接続する
+export const onAws = Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME) || process.env.DYNAMODB === 'aws';
+const client = onAws
+  ? new DynamoDBClient({ region: 'ap-northeast-1' })
   : new DynamoDBClient({
       endpoint: 'http://127.0.0.1:8010',
       region: 'ap-northeast-1',
@@ -17,7 +18,9 @@ const prefix = process.env.TABLE_PREFIX ?? 'dev';
 export const QUIZ_TABLE = `${prefix}-quiz`;
 export const USER_TABLE = `${prefix}-user`;
 
+/** DynamoDB Local にテーブルを作る。AWS のテーブルは Terraform（infra/db）で作るので、何もしない */
 export async function createTables(): Promise<void> {
+  if (onAws) return;
   for (const TableName of [QUIZ_TABLE, USER_TABLE]) {
     try {
       await client.send(new CreateTableCommand({

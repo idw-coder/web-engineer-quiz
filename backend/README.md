@@ -1,7 +1,7 @@
 # backend
 
 クイズサイトのAPIを Hono + Lambda + DynamoDB に移せるかを確かめる試作。
-手元では DynamoDB Local（127.0.0.1:8010）にだけ接続し、AWS には接続しない。
+手元では DynamoDB Local（127.0.0.1:8010）に接続する。`DYNAMODB=aws` を付けたときだけ AWS の DynamoDB に接続する。
 
 ## AWS の構成
 
@@ -9,7 +9,7 @@
   <img src="docs/architecture.drawio.svg" alt="利用者のアクセスをCloudFrontが受け、Next.jsのSSGで作った画面はS3から返し、/api/ で始まるURLはAPI GatewayからLambdaに渡す。LambdaはDynamoDBのデータとSSMの秘密情報を使い、CloudWatch Logsにログを残す" width="800">
 </p>
 
-AWS にはまだ作っておらず、画面の静的化（Next.js SSG）もこれから行う。
+AWS に今あるのは、検証用の DynamoDB のテーブル2つだけ。2026-12-30 に S3 と CloudFront を作って表示を確かめ、削除した。画面の静的化（Next.js SSG）はこれから。
 
 ## 手元で動かす
 
@@ -25,23 +25,45 @@ pnpm db:down
 DynamoDB Local はメモリ上で動くので、コンテナを止めるとデータは消える。
 サイト本体の `../src/lib` にある判定用の関数（`agentQuizCreateRules.ts` など）を直接読み込んでいる。
 
-## AWS に検証環境を作る手順（未実行）
+## AWS の DynamoDB だけを試す手順
 
-設定は `infra/main.tf` にまとめてある。Terraform 1.17 以上が必要。
+作るのは `infra/db/main.tf` のテーブル2つ（`quiz-verify-quiz` と `quiz-verify-user`）だけ。
+
+読み書きの料金が増えないよう、プロビジョンドモードで量を固定し、オートスケーリングは使わない。確保した量の合計が、読み込みキャパシティーユニット25以下、書き込みキャパシティーユニット25以下であれば、[毎月の無料利用枠](https://aws.amazon.com/jp/dynamodb/pricing/)に収まる。合計は同じアカウント・同じリージョンの全テーブルで数え、対象は標準テーブルクラスに限る。今は2つのテーブルでちょうど25ずつ使っているので、テーブルや量を増やすと料金がかかる。
+
+```bash
+export AWS_PROFILE=<作成できる権限のあるプロファイル>
+terraform -chdir=infra/db init
+terraform -chdir=infra/db plan -out=verify.tfplan   # 作るものの一覧。まだ何も作らない
+terraform -chdir=infra/db apply verify.tfplan
+pnpm test:aws                                       # 同時書き込みのテスト。空のテーブルでしか動かない
+terraform -chdir=infra/db apply -replace='aws_dynamodb_table.main["quiz"]' -replace='aws_dynamodb_table.main["user"]'   # テストのデータを消す
+DYNAMODB=aws TABLE_PREFIX=quiz-verify pnpm import:quizzes
+DYNAMODB=aws TABLE_PREFIX=quiz-verify pnpm dev
+terraform -chdir=infra/db destroy                   # 終わったら消す。データも消える
+```
+
+## AWS に検証環境を作る手順
+
+画面の設定は `infra/main.tf`、API の設定は `infra/api/main.tf` にある。API は `api_enabled` を `true` にするまで作られず、先に上の手順で DynamoDB を作っておく必要がある。Terraform 1.17 以上が必要。
 
 ```bash
 pnpm test:infra                                   # AWS に接続せずに設定を確かめる
 export AWS_PROFILE=<作成できる権限のあるプロファイル>
 pnpm build
-terraform -chdir=infra plan -var alert_email=<通知先> -out=verify.tfplan   # 作るものの一覧。まだ何も作らない
+terraform -chdir=infra plan -out=verify.tfplan   # 作るものの一覧。まだ何も作らない
 terraform -chdir=infra apply verify.tfplan
-terraform -chdir=infra destroy -var alert_email=<通知先>                   # 終わったら消す。データも消える
+terraform -chdir=infra destroy                   # 終わったら消す。データも消える
 ```
 
 - 出力された `site_url` を使い、SSM パラメータストアに `/quiz-verify/FRONTEND_URL` などを SecureString で登録する（名前の一覧は `src/config.ts`）。Terraform では管理しないので、`destroy` のあとに手で消す
 - Google ログインも試すときは、Google の OAuth 設定に `<site_url>/api/auth/google/callback` を追加する
-- `apply` のあと、AWS Budgets から届く確認メールのリンクを開く。確認が済むまで、費用の通知は届かない
+- 費用の通知は、AWSアカウントにすでにある予算（アカウント全体が対象）を使う。Terraform では作らない
 - 状態ファイル `infra/terraform.tfstate` は手元にだけ置き、Git に入れない。なくすと `destroy` で消せなくなる
+
+## 問題数の保存
+
+カテゴリー一覧とタグ一覧の問題数は、`quiz` テーブルの1行（`COUNTS`）に保存して使い回す。表示のたびに全問を数えると、1回で読み込みを約32使い、固定した量（毎秒20）を超えるため。クイズを登録・変更・削除すると保存した数を無効にし、次に読まれたときに数え直す。無効にできなかったときも、5分で数え直す。
 
 ## 今のAPIと違う点
 

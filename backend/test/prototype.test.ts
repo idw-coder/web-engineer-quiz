@@ -3,8 +3,8 @@ import { before, test } from 'node:test';
 import { hc } from 'hono/client';
 import { GetCommand, PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 
-// テーブル名は db.ts の読み込み時に決まるので、先に接頭辞を設定してから読み込む
-process.env.TABLE_PREFIX = `test-${Date.now()}`;
+// テーブル名は db.ts の読み込み時に決まるので、先に接頭辞を設定してから読み込む。AWS で試すときは、作った直後の空のテーブルを使う
+if (process.env.DYNAMODB !== 'aws') process.env.TABLE_PREFIX = `test-${Date.now()}`;
 const { QUIZ_TABLE, USER_TABLE, createTables, db } = await import('../src/db.ts');
 const quiz = await import('../src/quiz.ts');
 const user = await import('../src/user.ts');
@@ -22,6 +22,7 @@ const count = <T,>(values: T[], predicate: (value: T) => boolean) => values.filt
 
 before(async () => {
   await createTables();
+  assert.equal((await quiz.getCategories()).length, 0, 'データの入ったテーブルでは実行しない');
   const put = (Item: Record<string, unknown>) => db.send(new PutCommand({ TableName: QUIZ_TABLE, Item }));
   await put({ ...quiz.keys.category(1), id: 1, slug: 'aws-basic', category_name: 'AWS', description: null, display_order: 1 });
   await put({ ...quiz.keys.category(2), id: 2, slug: 'other', category_name: 'Other', description: null, display_order: 2 });

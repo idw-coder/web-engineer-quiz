@@ -3,8 +3,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 
-import { QUIZ_TABLE, batchWrite, createTables, db } from '../src/db.ts';
-import { AGENT_AUTHOR_ID, type QuizItem, getCategories, getCategoryQuizzes, getQuiz, keys, toListing } from '../src/quiz.ts';
+import { QUIZ_TABLE, batchWrite, createTables, db, onAws } from '../src/db.ts';
+import { AGENT_AUTHOR_ID, type QuizItem, getCategories, getCategoryQuizzes, getQuiz, invalidateCounts, keys, toListing } from '../src/quiz.ts';
 import { readAll, toIso } from './mysql.ts';
 
 const source = readAll();
@@ -33,7 +33,17 @@ const items = [
 ];
 // slug の重複は小文字にして比べる。MySQL はアクセント記号の違いも同じとみなすので、英数字以外が混ざっていないことを確かめる
 for (const { slug } of [...source.quizzes, ...source.categories, ...source.tags]) assert.match(slug, /^[\x21-\x7e]+$/);
-await batchWrite(QUIZ_TABLE, items.map((Item) => ({ PutRequest: { Item } })));
+// AWS では書き込みの量を毎秒15に固定している（infra/db）ので、超えて断られないよう、少し余裕を見て毎秒12の速さで書く
+const WRITES_PER_SECOND = 12;
+const writeUnits = (item: object) => Math.ceil(Buffer.byteLength(JSON.stringify(item)) / 1024);
+if (onAws) console.log(`書き込み ${items.length} 件、約 ${Math.ceil(items.reduce((sum, item) => sum + writeUnits(item), 0) / WRITES_PER_SECOND)} 秒`);
+for (let i = 0; i < items.length; i += 10) {
+  const chunk = items.slice(i, i + 10);
+  const started = Date.now();
+  await batchWrite(QUIZ_TABLE, chunk.map((Item) => ({ PutRequest: { Item } })));
+  const wait = chunk.reduce((sum, item) => sum + writeUnits(item), 0) / WRITES_PER_SECOND * 1000 - (Date.now() - started);
+  if (onAws && wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+}
 // 移行した直後も1日の上限が正しく効くよう、直近24時間の登録を引き継ぐ
 const recent = quizzes.filter((quiz) => quiz.authorId === AGENT_AUTHOR_ID && Date.parse(quiz.createdAt) >= Date.now() - 24 * 60 * 60 * 1000).map(({ id, createdAt }) => ({ id, at: createdAt }));
 await db.send(new PutCommand({ TableName: QUIZ_TABLE, Item: { ...keys.agentState, version: 1, recent } }));
@@ -41,6 +51,7 @@ const maxId = Math.max(...quizzes.map((quiz) => quiz.id));
 for (const [sk, value] of [['QUIZ', maxId], ['CATEGORY', Math.max(...source.categories.map(({ id }) => id))], ['TAG', Math.max(...source.tags.map(({ id }) => id))]] as const) {
   await db.send(new PutCommand({ TableName: QUIZ_TABLE, Item: { pk: 'COUNTER', sk, value } }));
 }
+await invalidateCounts();
 
 // MySQL から組み立てた期待値と、DynamoDB から読んだ結果を全問で比べる
 const tagsOf = (quiz: QuizItem) => source.tags.filter((tag) => quiz.tagIds.includes(tag.id)).sort((a, b) => (a.slug < b.slug ? -1 : 1));

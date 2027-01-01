@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 
+delete process.env.DYNAMODB;
 process.env.TABLE_PREFIX = `test-lambda-${Date.now()}`;
 process.env.FRONTEND_URL = 'https://site.example';
 execFileSync('node', ['scripts/build.mjs']);

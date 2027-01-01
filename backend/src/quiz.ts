@@ -1,4 +1,4 @@
-import { GetCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 
 import {
   type AgentQuizCreateInput,
@@ -65,6 +65,7 @@ export const keys = {
   categorySlug: (slug: string) => ({ pk: `CATEGORYSLUG#${slug.toLowerCase()}`, sk: 'SLUG' }),
   tagSlug: (slug: string) => ({ pk: `TAGSLUG#${slug.toLowerCase()}`, sk: 'SLUG' }),
   agentState: { pk: 'AGENT', sk: 'STATE' },
+  counts: { pk: 'COUNTS', sk: 'COUNTS' },
 };
 
 export const toListing = (quiz: QuizItem) => ({
@@ -83,6 +84,22 @@ export function queryPk<T>(pk: string): Promise<T[]> {
     TableName: QUIZ_TABLE, ConsistentRead: true,
     KeyConditionExpression: 'pk = :pk', ExpressionAttributeValues: { ':pk': pk },
   });
+}
+
+/**
+ * 保存してある問題数（catalog.ts の getCounts）を無効にし、次に読まれたときに数え直させる。
+ * 失敗してもクイズの保存は成功しているので、エラーにしない。その場合も期限が切れれば数え直される
+ */
+export async function invalidateCounts(): Promise<void> {
+  try {
+    await db.send(new UpdateCommand({
+      TableName: QUIZ_TABLE, Key: keys.counts,
+      UpdateExpression: 'ADD version :one REMOVE #at',
+      ExpressionAttributeNames: { '#at': 'at' }, ExpressionAttributeValues: { ':one': 1 },
+    }));
+  } catch (error) {
+    console.error('Failed to invalidate quiz counts', error);
+  }
 }
 
 export const getTags = () => queryPk<Tag>('TAG');
@@ -224,6 +241,7 @@ export async function createQuiz(authorId: number, input: QuizInput) {
     });
     await transact(steps);
   });
+  await invalidateCounts();
   return getQuiz(id);
 }
 
@@ -251,6 +269,7 @@ export async function updateQuiz(id: number, input: Partial<QuizInput>) {
     }
     await transact(steps);
   });
+  await invalidateCounts();
   return getQuiz(id);
 }
 
@@ -264,6 +283,7 @@ export async function deleteQuiz(id: number): Promise<void> {
       del('listing', keys.listing(current.categoryId, id)),
     ]);
   });
+  await invalidateCounts();
 }
 
 export type AgentOutcome =
@@ -324,6 +344,7 @@ export async function createAgentQuizzes(input: AgentQuizCreateInput): Promise<A
     }));
     try {
       await transact([...items.flatMap(createSteps), agentStateStep(state, items.map((item) => item.id), now)]);
+      await invalidateCounts();
       return { kind: 'created', quizzes: items.map(({ slug, id }) => ({ slug, id })) };
     } catch (error) {
       // slug の衝突でも、先頭から判定し直せば already_created か slug_conflict のどちらかになる
