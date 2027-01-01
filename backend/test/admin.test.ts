@@ -138,7 +138,7 @@ test('決済の追加とユーザーの削除が同時でも、決済だけが�
 });
 
 const request = (path: string, init: RequestInit & { token?: string } = {}) => app.request(`/api${path}`, {
-  ...init, headers: { 'content-type': 'application/json', ...(init.token ? { cookie: `session=${init.token}` } : {}), ...init.headers },
+  ...init, headers: { 'content-type': 'application/json', ...(init.token ? { cookie: `session=${init.token}`, origin: 'https://site.example' } : {}), ...init.headers },
 });
 
 test('HTTP: 権限と入力の確認', async () => {
@@ -152,6 +152,22 @@ test('HTTP: 権限と入力の確認', async () => {
   assert.equal((await request('/users/3', { method: 'PATCH', token: adminToken, body: JSON.stringify({ role: 'root' }) })).status, 400);
   const me = await (await request('/auth/me', { token: adminToken })).json() as { role: string };
   assert.equal(me.role, 'admin');
+});
+
+test('HTTP: ログイン中の変更は、送信元が自分のサイトでなければ断る', async () => {
+  const body = JSON.stringify({ slug: 'origin', name: 'Origin' });
+  const send = (origin: string | undefined, method = 'POST', path = '/quiz/tags') => app.request(`/api${path}`, {
+    method, ...(method === 'GET' ? {} : { body }),
+    headers: { 'content-type': 'application/json', cookie: `session=${adminToken}`, ...(origin ? { origin } : {}) },
+  });
+  for (const origin of [undefined, 'null', 'https://evil.example', 'https://sub.site.example', 'http://site.example', 'https://site.example.evil.example']) {
+    for (const [method, path] of [['POST', '/quiz/tags'], ['PATCH', '/users/3'], ['DELETE', '/quiz/1'], ['POST', '/auth/logout']]) {
+      assert.equal((await send(origin, method, path)).status, 403, `${origin} ${method} ${path}`);
+    }
+    assert.equal((await send(origin, 'GET', '/auth/me')).status, 200);
+  }
+  assert.ok(await user.findSessionUser(adminToken));
+  assert.equal((await send('https://site.example')).status, 201);
 });
 
 test('HTTP: 問題一覧を問題文とタグで絞り込める。タグの変更は、変更後のタグを返す', async () => {

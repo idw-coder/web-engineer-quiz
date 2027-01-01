@@ -1,5 +1,5 @@
-import { createHash, randomBytes } from 'crypto';
-import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import { createHash } from 'crypto';
+import type { RowDataPacket } from 'mysql2/promise';
 
 import type { AuthUser } from '@/lib/server/auth';
 import { getMysqlPool } from '@/lib/server/mysql';
@@ -10,24 +10,7 @@ import { getMysqlPool } from '@/lib/server/mysql';
 // cookie にはランダムなトークン本体を入れ、DB の session.id にはその SHA-256 ハッシュだけを保存する。
 // DB が漏れても、ハッシュから cookie のトークンは復元できない。
 
-export const SESSION_COOKIE_NAME = 'session';
-
-// JWT の expiresIn: '7d' と同じ長さ。cookie の maxAge にもこの値を使う
-export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
-
-/**
- * session cookie の属性。ログイン（Google・今後のMicrosoft）とログアウトで同じ値を使う。
- * - httpOnly: 画面の JavaScript から読めないようにする（XSS で盗まれない）
- * - sameSite: 'lax': 他サイトからの POST には cookie を付けない（CSRF 対策）
- * - secure: 本番は https でしか送らない。ローカルの http://localhost でも動くよう、本番だけに付ける
- */
-export const SESSION_COOKIE_OPTIONS = {
-  httpOnly: true,
-  sameSite: 'lax',
-  secure: process.env.NODE_ENV === 'production',
-  path: '/',
-  maxAge: SESSION_MAX_AGE_SECONDS,
-} as const;
+const SESSION_COOKIE_NAME = 'session';
 
 interface SessionUserRow extends RowDataPacket {
   userId: number | string;
@@ -54,26 +37,6 @@ export function getSessionToken(request: Request): string | null {
 
 function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
-}
-
-/**
- * session 行を1つ作り、cookie に入れるトークン本体を返す。
- * トークン本体はここで返したら捨てる（DB には保存しない）。
- */
-export async function createSession(userId: number | string): Promise<string> {
-  const token = randomBytes(32).toString('base64url');
-
-  // 期限は DB の時計で決める。判定（findSessionUser）も DB の NOW() で行うため、
-  // アプリと DB でタイムゾーンや時計がずれていても食い違わない
-  await getMysqlPool().query<ResultSetHeader>(
-    `
-      INSERT INTO session (id, userId, expiresAt)
-      VALUES (?, ?, NOW(6) + INTERVAL ? SECOND)
-    `,
-    [hashToken(token), userId, SESSION_MAX_AGE_SECONDS],
-  );
-
-  return token;
 }
 
 /**

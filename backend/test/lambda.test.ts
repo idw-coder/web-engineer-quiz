@@ -13,7 +13,7 @@ const { handler } = await import(new URL('../dist/lambda.mjs', import.meta.url).
 console.log(`束ねたLambdaの読み込み（手元のMac）: ${(performance.now() - started).toFixed(0)}ms`);
 
 const invoke = (method: string, path: string, options: { cookies?: string[]; body?: string } = {}) => handler({
-  version: '2.0', routeKey: 'ANY /api/{proxy+}', rawPath: path, rawQueryString: '', headers: { host: 'abc.execute-api.ap-northeast-1.amazonaws.com', 'content-type': 'application/json' },
+  version: '2.0', routeKey: 'ANY /api/{proxy+}', rawPath: path, rawQueryString: '', headers: { host: 'abc.execute-api.ap-northeast-1.amazonaws.com', 'content-type': 'application/json', origin: 'https://site.example' },
   requestContext: { http: { method, path, sourceIp: '127.0.0.1', protocol: 'HTTP/1.1', userAgent: 'test' }, domainName: 'abc.execute-api.ap-northeast-1.amazonaws.com', stage: '$default', requestId: '1', timeEpoch: 0 },
   isBase64Encoded: false, ...options,
 }, {});

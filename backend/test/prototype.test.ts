@@ -5,6 +5,7 @@ import { GetCommand, PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 
 // テーブル名は db.ts の読み込み時に決まるので、先に接頭辞を設定してから読み込む。AWS で試すときは、作った直後の空のテーブルを使う
 if (process.env.DYNAMODB !== 'aws') process.env.TABLE_PREFIX = `test-${Date.now()}`;
+process.env.FRONTEND_URL = 'https://site.example';
 const { QUIZ_TABLE, USER_TABLE, createTables, db } = await import('../src/db.ts');
 const quiz = await import('../src/quiz.ts');
 const user = await import('../src/user.ts');
@@ -145,7 +146,7 @@ test('回答履歴: 同時に送っても二重に保存されず、新しい順
 test('Hono: 型付きクライアントから、権限の確認と登録ができる', async () => {
   const client = (token?: string) => hc<typeof app>('http://local', {
     fetch: (url: RequestInfo | URL, init?: RequestInit) => app.request(String(url), init),
-    headers: token ? { cookie: `session=${token}` } : {},
+    headers: token ? { cookie: `session=${token}`, origin: 'https://site.example' } : {},
   });
   const body = input('via-hono');
   assert.equal((await client().api.quiz.$post({ json: body })).status, 401);

@@ -9,14 +9,9 @@ import {
   CardContent,
 } from "@/components/ui/card";
 
-// ログインのコールバックが失敗したとき /login?error=... に戻ってくる。値は backend/src/app.ts と src/lib/server/microsoftAuth.ts
+// ログインのコールバックが失敗したとき /login?error=... に戻ってくる。値は backend/src/app.ts
 const LOGIN_ERROR_MESSAGES: Record<string, string> = {
   google: "Googleでのログインに失敗しました。もう一度お試しください。",
-  microsoft: "Microsoftでのログインに失敗しました。もう一度お試しください。",
-  microsoft_no_email:
-    "このMicrosoftアカウントにはメールアドレスがないため、ログインできません。",
-  microsoft_email_taken:
-    "このメールアドレスは別のログイン方法で登録されています。Googleでログインしてください。",
 };
 
 function LoginError() {
@@ -69,22 +64,6 @@ export default function LoginPage() {
                 />
               </svg>
               Googleでログイン
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={() => {
-                window.location.href = "/api/auth/microsoft";
-              }}
-            >
-              <svg className="mr-2 h-4 w-4" viewBox="0 0 21 21" aria-hidden="true">
-                <rect x="1" y="1" width="9" height="9" fill="#F25022" />
-                <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
-                <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
-                <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
-              </svg>
-              Microsoftでログイン
             </Button>
           </div>
         </CardContent>

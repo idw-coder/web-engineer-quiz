@@ -40,7 +40,7 @@ export function toUserItems(source: UserSource, now = Date.now()): { items: Item
     const user: User = {
       id: row.id, name: row.name, email: row.email, role: roles.get(row.id) ?? 'user',
       ...(row.googleId ? { googleId: row.googleId } : {}),
-      // Microsoft ログインはまだ移していないので、番号を引くための行は作らない
+      // Microsoft ログインは廃止した。連携の番号は残すが、ログインには使わない
       ...(row.microsoftId ? { microsoftId: row.microsoftId } : {}),
       ...(row.stripeCustomerId ? { stripeCustomerId: row.stripeCustomerId } : {}),
       ...(payers.has(row.id) ? { hasPayments: true } : {}),

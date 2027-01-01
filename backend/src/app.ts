@@ -31,6 +31,18 @@ const require = (minimum: 'user' | 'editor' | 'admin') => createMiddleware<Env>(
   await next();
 });
 
+/**
+ * 別のサイトから勝手に操作を送られないよう、ログインの Cookie が付いた変更は、送信元が自分のサイトのときだけ通す。
+ * ブラウザは変更のリクエストに必ず Origin を付ける。Cookie を使わない Stripe とエージェントは対象外
+ */
+const checkOrigin = createMiddleware(async (c, next) => {
+  if (!['GET', 'HEAD'].includes(c.req.method) && getCookie(c, 'session')) {
+    const { FRONTEND_URL } = await getConfig();
+    if (!FRONTEND_URL || c.req.header('origin') !== new URL(FRONTEND_URL).origin) return c.json({ error: 'Invalid origin' }, 403);
+  }
+  await next();
+});
+
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 /** 指定した項目が、あれば文字列（number の指定なら数値）であることを確かめ、その項目だけを取り出す */
 const fields = <T extends Record<string, 'string' | 'number'>>(shape: T) => validator('json', (value, c) => {
@@ -253,6 +265,7 @@ const QUIZ_STATUS = { not_found: 404, category_not_found: 404, tag_not_found: 40
 
 export const app = new Hono()
   .basePath('/api')
+  .use(checkOrigin)
   .route('/auth', auth)
   .route('/quiz', quiz)
   .route('/users', users)

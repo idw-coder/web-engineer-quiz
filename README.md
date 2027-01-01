@@ -18,7 +18,7 @@
 
 - **教科書**（`/books`）: MDXで書いた章を Velite でビルドして表示する
 - **クイズ**（`/quiz`）: DynamoDB に保存した問題を、`backend` のAPIから読んで出題する
-- **ログイン**: Google・Microsoft のOAuth。セッションは DynamoDB と httpOnly cookie で管理する（Microsoft は移行前で、このブランチでは動かない）
+- **ログイン**: Google のOAuth。セッションは DynamoDB と httpOnly cookie で管理する
 - **決済**（`/payment`）: Stripe のサブスクリプション（準備中。`STRIPE_CHECKOUT_ENABLED` で切り替える）
 
 ## 技術スタック
@@ -28,7 +28,7 @@
 - Tailwind CSS 4、MUI、Mantine
 - Velite（`content/books` のMDX → `.velite/`）
 - Hono / DynamoDB（`backend`）
-- MySQL 8.4（`mysql2`。まだ移していないCSV・決済の開始・Microsoftログインだけが使う）
+- MySQL 8.4（`mysql2`。まだ移していないCSVと決済の開始だけが使う）
 - Stripe
 
 ## ローカルで動かす
