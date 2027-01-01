@@ -200,6 +200,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'EMR', chapter: 'data-ingestion-and-analytics', heading: 'Amazon EMR' },
         { label: 'EMRのインスタンスフリート', chapter: 'data-ingestion-and-analytics', heading: 'EMRのインスタンスフリート' },
         { label: 'QuickSight', chapter: 'data-ingestion-and-analytics', heading: 'Amazon QuickSight' },
+        { label: 'AppFlow', chapter: 'data-ingestion-and-analytics', heading: 'Amazon AppFlow' },
         { label: 'OpenSearch Service', chapter: 'data-ingestion-and-analytics', heading: 'Amazon OpenSearch Service' },
       ],
     },

@@ -22,6 +22,7 @@ order: 23
 | Amazon DataZone | 組織内のデータをカタログで公開し、利用の申請と承認を管理 |
 | AWS Data Exchange | 他の組織とデータセットを提供・購読 |
 | Amazon QuickSight | 分析結果をグラフやダッシュボードで表示 |
+| Amazon AppFlow | SaaSとAWSの間でデータを転送 |
 | AWS DataSync | オンプレミスや他ストレージからAWSへデータ転送 |
 | AWS Transfer Family | SFTP/FTPS/FTPでS3やEFSへ転送 |
 
@@ -322,6 +323,16 @@ AthenaとRedshiftの選択は[データベース選択](/books/aws-saa-c03/datab
 
 ---
 
+## Amazon AppFlow
+
+**Amazon AppFlow**は、SalesforceなどのSaaSと、S3やRedshiftなどのAWSサービスの間で、データを転送するマネージドサービスです。連携用のコードを書かずに、転送元と転送先を設定して使います。
+
+転送の設定を**フロー**と呼びます。フローは、手動、スケジュール、SaaS側の変更イベントのいずれかで実行します。変更イベントを使えるのは、対応しているSaaSだけです。スケジュール実行では、前回成功した実行以降に追加・変更されたレコードだけを転送することもできます。
+
+SalesforceなどAWS PrivateLinkに対応する一部のSaaSとは、公開インターネットを通さずにデータを転送できます。対応するサービスは、AWS公式の[対応する転送元と転送先](https://docs.aws.amazon.com/appflow/latest/userguide/app-specific.html)で確認できます。
+
+---
+
 ## DataSyncとTransfer Family
 
 オンプレミスや他のクラウドにあるファイルを分析基盤のS3へ取り込むときは、AWS DataSyncで定期的に転送します。取引先がSFTPなどで送ってくるファイルは、AWS Transfer Familyで受け取ってS3に保存します。
@@ -416,6 +427,7 @@ ECサイトのクリックと注文イベントを継続収集し、リアルタ
 | SparkやHadoopで大規模分散処理を実行したい | Amazon EMR | 分散処理フレームワークを管理して実行できる |
 | ログを全文検索し、検索ダッシュボードを作りたい | OpenSearch Service | 検索用インデックスとDashboardsを使える |
 | 分析結果を業務利用者へグラフで共有したい | QuickSight | BIダッシュボードを作成・共有できる |
+| SalesforceなどのSaaSのデータを、コードを書かずにS3へ取り込みたい | AppFlow | SaaSとの接続と転送を設定だけで管理できる |
 | オンプレミスの大量ファイルをS3・EFS・FSxへ転送したい | DataSync | オンライン転送と検証を管理できる |
 | 取引先のSFTPクライアントを維持してS3へ受信したい | Transfer Family | マネージドSFTPエンドポイントを提供できる |
 
