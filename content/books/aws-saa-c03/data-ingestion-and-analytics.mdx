@@ -178,6 +178,20 @@ Athenaは、Data Catalogに登録された情報を使って、S3のファイル
 
 詳細はAWS公式の[AWS Glueとは](https://docs.aws.amazon.com/ja_jp/glue/latest/dg/what-is-glue.html)で確認できます。
 
+### Sensitive data detection
+
+**Sensitive data detection**（機密データの検出）は、GlueのETLジョブの中で、氏名やメールアドレス、クレジットカード番号などの機密データを見つけて処理する機能です。Glue Studioでは、ジョブに「Detect PII」という変換を追加して使います。PIIは、個人を特定できる情報のことです。
+
+見つけたデータは、次のように処理できます。
+
+- `*******` などの文字に置き換える（一部だけ隠すこともできる）
+- SHA-256のハッシュ値に置き換える
+- 値は変えず、検出結果を新しい列に書き出す
+
+あらかじめ用意された検出パターンのほかに、社員番号のような独自の形式も正規表現で登録できます（[機密データを検出して処理する](https://docs.aws.amazon.com/ja_jp/glue/latest/dg/detect-PII.html)）。
+
+<Marker>データを変換する途中で個人情報を隠したいならGlue、S3に個人情報が保存されていないか調べたいなら[Macie](/books/aws-saa-c03/application-security#amazon-macie)です。</Marker>
+
 ---
 
 ## AWS Lake Formation
