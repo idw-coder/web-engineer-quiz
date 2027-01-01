@@ -126,7 +126,7 @@ CloudFrontを前段に置くと、エッジでトラフィックを受け、オ�
 
 管理できるのは、AWS WAF、Shield Advanced、Security Group、NACL、Network Firewall、Route 53 Resolver DNS Firewallなどです。通信を検査するのはこれらのサービスで、Firewall Managerは設定を配る役割です。
 
-使うには、AWS Organizationsの組織ですべての機能を有効にし、Firewall Managerの管理者アカウントを決めます。さらに、管理者アカウントを含む各アカウントの、保護するリソースがあるリージョンで、AWS Configを有効にします。Network FirewallやDNS Firewallのポリシーでは、AWS RAMで組織内の共有も有効にします（[Firewall Managerの前提条件](https://docs.aws.amazon.com/waf/latest/developerguide/fms-prereq.html)）。
+使うには、AWS Organizationsの組織ですべての機能を有効にし、Firewall Managerの管理者アカウントを決めます。さらに、管理者アカウントを含む各アカウントの、保護するリソースがあるリージョンで、AWS Configを有効にします。Network FirewallやDNS Firewallのポリシーでは、[AWS RAM](/books/aws-saa-c03/multi-account-and-federation#aws-resource-access-manager)で組織内の共有も有効にします（[Firewall Managerの前提条件](https://docs.aws.amazon.com/waf/latest/developerguide/fms-prereq.html)）。
 
 ### AWS Network Firewall
 

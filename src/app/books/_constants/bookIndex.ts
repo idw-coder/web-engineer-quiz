@@ -34,6 +34,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'SCP', chapter: 'multi-account-and-federation', heading: 'SCP（サービスコントロールポリシー）' },
         { label: 'Control Tower', chapter: 'multi-account-and-federation', heading: 'AWS Control Tower' },
         { label: 'Account Factory', chapter: 'multi-account-and-federation', heading: 'Account Factory' },
+        { label: 'Resource Access Manager（RAM）', chapter: 'multi-account-and-federation', heading: 'AWS Resource Access Manager' },
         { label: 'IAM Identity Center', chapter: 'multi-account-and-federation', heading: 'IAM Identity Center' },
         { label: 'IDフェデレーション', chapter: 'multi-account-and-federation', heading: 'IDフェデレーション' },
         { label: 'SAML 2.0フェデレーション', chapter: 'multi-account-and-federation', heading: 'SAML 2.0フェデレーション' },

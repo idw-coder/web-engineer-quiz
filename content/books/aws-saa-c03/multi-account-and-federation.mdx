@@ -317,6 +317,22 @@ IAMロールを使えば、アクセス元のIDを維持したまま、アクセ
 
 ---
 
+## AWS Resource Access Manager
+
+**AWS Resource Access Manager**（RAM）は、1つのアカウントで作ったリソースを、ほかのAWSアカウントと共有するサービスです。同じリソースをアカウントごとに作らずに済みます。
+
+共有できる代表的なリソースは次の3つです。
+
+- VPCのサブネットを共有すると、共有先のアカウントが、そのサブネットにEC2インスタンスやRDSのデータベースを作れる。同じ組織のアカウントとだけ共有できる
+- [Transit Gateway](/books/aws-saa-c03/network-performance#aws-transit-gateway)を共有すると、複数のアカウントのVPCを、1つのTransit Gatewayに接続できる
+- Route 53 VPC Resolverの[ルール](/books/aws-saa-c03/route-53#resolverルール)を共有すると、複数のアカウントのVPCで同じ転送先を使える
+
+共有先には、アカウント、OU、組織全体を指定できます。先に管理アカウントで組織内の共有を有効にすると、組織内のアカウントとは招待なしで共有できます。サブネットの共有にも、この設定が必要です。組織の外のアカウントは、送られた招待を承諾すると使えるようになります（[AWS RAMとは](https://docs.aws.amazon.com/ja_jp/ram/latest/userguide/what-is.html)、[共有可能なリソース](https://docs.aws.amazon.com/ja_jp/ram/latest/userguide/shareable.html)）。
+
+<Marker>クロスアカウントIAMロールでは、別アカウントのロールに切り替えて操作します。RAMでは、共有されたリソースを自分のアカウントのまま使えます。</Marker>
+
+---
+
 ## 試験問題での判断パターン
 
 | 問題文の要件 | 選ぶ候補 | 判断の理由 |
@@ -331,6 +347,7 @@ IAMロールを使えば、アクセス元のIDを維持したまま、アクセ
 | 既存のActive Directoryをそのまま使いたい | AD ConnectorとIAM Identity Center | 既存ADへ認証要求を中継する |
 | AWS上でマネージドなMicrosoft ADが必要 | AWS Managed Microsoft AD | 実際のMicrosoft ADをAWS上で運用する |
 | 別アカウントのリソースを一時的に操作したい | クロスアカウントIAMロールとSTS | ロールの一時認証情報を使う |
+| 1つのアカウントで作ったサブネットやTransit Gatewayを、ほかのアカウントでも使いたい | AWS RAM | リソースを共有し、アカウントごとの重複作成を避ける |
 | 外部企業へクロスアカウントロールを提供したい | IAMロールと外部ID | 第三者を識別する条件を信頼ポリシーへ追加する |
 
 <Marker>Organizationsはアカウント管理の基盤、Control Towerはその上で標準環境の構築と継続的なガバナンスを自動化します。</Marker>
