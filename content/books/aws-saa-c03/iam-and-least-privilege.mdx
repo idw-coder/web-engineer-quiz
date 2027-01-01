@@ -21,6 +21,17 @@ AWSのセキュリティ設計は、ほぼ必ず **IAM**（Identity and Access M
 
 実務では、長期的なアクセスキーを持つIAMユーザーより、IAMロールと一時認証情報を優先します。EC2からS3へアクセスするなら、アクセスキーをサーバーに置くのではなく、IAMロールを付けます。EC2にロールを渡すための入れ物を、[インスタンスプロファイル](/books/aws-saa-c03/ec2#インスタンスプロファイル)と呼びます。
 
+IAMポリシーは、操作する側のユーザー、グループ、ロールに付けます。EC2には直接付けられないので、ロールに付けて、そのロールをEC2に引き受けさせます。EC2は、ロールに付けたポリシーの範囲でS3を操作できます。
+
+<Figure
+  src="/images/aws-saa-c03-iam-policy-attachment.drawio.svg"
+  alt="IAMポリシーをIAMユーザーに直接付けて、ユーザーがS3を操作する場合と、IAMポリシーをIAMロールに付け、EC2がそのロールを引き受けてS3を操作する場合を比べた図"
+  width={662}
+  height={322}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
 AWSの[IAMセキュリティのベストプラクティス](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/best-practices.html)は、人にはIDプロバイダーとのフェデレーション、ワークロードにはIAMロールを使い、どちらも一時的な認証情報を使うことを推奨しています。IAMユーザーは、フェデレーションやIAMロールでは対応できない用途に絞ります。
 
 <Callout type="warning">

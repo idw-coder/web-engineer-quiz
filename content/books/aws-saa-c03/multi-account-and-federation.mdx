@@ -80,6 +80,17 @@ SCPは「このアカウントで最大どこまで許すか」を決めるガ�
 
 </Callout>
 
+次の図は、SCPでEC2とS3の操作だけを認めているアカウントの例です。
+
+<Figure
+  src="/images/aws-saa-c03-scp-iam-intersection.drawio.svg"
+  alt="SCPが認める範囲とIAMポリシーで許可した操作のベン図。両方に入るS3の操作だけを実行でき、SCPの範囲だけに入るEC2の操作と、IAMポリシーだけで許可されたRDSの操作は実行できない"
+  width={662}
+  height={252}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
 よくあるSCPの使い方:
 
 - 特定リージョン以外の利用を禁止する
