@@ -237,6 +237,7 @@ const bookThemeMap: Record<string, BookTheme> = {
     badgeBg: 'bg-fuchsia-50',
     badgeText: 'text-fuchsia-700',
     iconName: 'Database',
+    fullCover: '/images/books/book-cover-sql-basics.webp',
   },
   mysql: {
     cardBg: 'bg-teal-50',

@@ -1240,100 +1240,50 @@ const sectionTagMap: Record<string, SectionTagConfig[]> = {
     {
       slug: 'sql-select',
       label: 'SELECT',
-      bookLinks: [{ bookSlug: 'sql-basics', chapterSlug: 'select-basics', title: 'SELECTの基本' }],
     },
     {
       slug: 'sql-where-order-limit',
       label: 'WHERE・ORDER BY・LIMIT',
-      bookLinks: [
-        {
-          bookSlug: 'sql-basics',
-          chapterSlug: 'filtering-sorting-and-null',
-          title: 'WHERE・ORDER BY・LIMITとNULLの扱い',
-        },
-      ],
     },
     {
       slug: 'sql-join',
       label: 'JOIN',
-      bookLinks: [{ bookSlug: 'sql-basics', chapterSlug: 'join-basics', title: 'JOINの基本' }],
+      bookLinks: [{ bookSlug: 'sql-basics', chapterSlug: 'queries', title: '問合せ' }],
     },
     {
       slug: 'sql-aggregate',
       label: '集計',
-      bookLinks: [
-        {
-          bookSlug: 'sql-basics',
-          chapterSlug: 'aggregation-and-group-by',
-          title: '集計とGROUP BY',
-        },
-      ],
+      bookLinks: [{ bookSlug: 'sql-basics', chapterSlug: 'queries', title: '問合せ' }],
     },
     {
       slug: 'sql-group-by',
       label: 'GROUP BY',
-      bookLinks: [
-        {
-          bookSlug: 'sql-basics',
-          chapterSlug: 'aggregation-and-group-by',
-          title: '集計とGROUP BY',
-        },
-      ],
+      bookLinks: [{ bookSlug: 'sql-basics', chapterSlug: 'queries', title: '問合せ' }],
     },
     {
       slug: 'sql-subquery',
       label: 'サブクエリ',
-      bookLinks: [
-        {
-          bookSlug: 'sql-basics',
-          chapterSlug: 'subqueries-and-exists',
-          title: 'サブクエリとEXISTS',
-        },
-      ],
+      bookLinks: [{ bookSlug: 'sql-basics', chapterSlug: 'queries', title: '問合せ' }],
     },
     {
       slug: 'sql-index',
       label: 'インデックス',
-      bookLinks: [
-        {
-          bookSlug: 'sql-basics',
-          chapterSlug: 'indexes-transactions-and-security',
-          title: 'インデックス・トランザクション・SQLインジェクション対策',
-        },
-      ],
+      bookLinks: [{ bookSlug: 'sql-basics', chapterSlug: 'indexes', title: '索引' }],
     },
     {
       slug: 'sql-transaction',
       label: 'トランザクション',
-      bookLinks: [
-        {
-          bookSlug: 'sql-basics',
-          chapterSlug: 'indexes-transactions-and-security',
-          title: 'インデックス・トランザクション・SQLインジェクション対策',
-        },
-      ],
+      bookLinks: [{ bookSlug: 'sql-basics', chapterSlug: 'transactions', title: 'トランザクション' }],
     },
     {
       slug: 'sql-normalization',
       label: '正規化',
-      bookLinks: [
-        {
-          bookSlug: 'sql-basics',
-          chapterSlug: 'table-design-normalization-and-constraints',
-          title: 'テーブル設計・正規化・制約の基本',
-        },
-      ],
+      bookLinks: [{ bookSlug: 'sql-basics', chapterSlug: 'normalization', title: '正規化' }],
     },
     {
       slug: 'sql-table-design',
       label: 'テーブル設計',
-      bookLinks: [
-        {
-          bookSlug: 'sql-basics',
-          chapterSlug: 'table-design-normalization-and-constraints',
-          title: 'テーブル設計・正規化・制約の基本',
-        },
-      ],
+      bookLinks: [{ bookSlug: 'sql-basics', chapterSlug: 'table-definitions', title: 'テーブル定義' }],
     },
   ],
   'cs-basic': [

@@ -32,6 +32,14 @@ const nextConfig: NextConfig = {
       { source: '/books/aws-saa-c03/cost-optimized-database', destination: '/books/aws-saa-c03/database-selection', permanent: true },
       { source: '/books/aws-saa-c03/cost-optimized-network-and-checklist', destination: '/books/aws-saa-c03/vpc-network-security', permanent: true },
       { source: '/books/aws-saa-c03/ci-cd-and-codebuild', destination: '/books/github-actions/aws-codebuild', permanent: true },
+      { source: '/books/sql-basics/sql-and-relational-database', destination: '/books/sql-basics/relational-model', permanent: true },
+      { source: '/books/sql-basics/select-basics', destination: '/books/sql-basics/queries', permanent: true },
+      { source: '/books/sql-basics/filtering-sorting-and-null', destination: '/books/sql-basics/queries', permanent: true },
+      { source: '/books/sql-basics/join-basics', destination: '/books/sql-basics/queries', permanent: true },
+      { source: '/books/sql-basics/aggregation-and-group-by', destination: '/books/sql-basics/queries', permanent: true },
+      { source: '/books/sql-basics/subqueries-and-exists', destination: '/books/sql-basics/queries', permanent: true },
+      { source: '/books/sql-basics/table-design-normalization-and-constraints', destination: '/books/sql-basics/normalization', permanent: true },
+      { source: '/books/sql-basics/indexes-transactions-and-security', destination: '/books/sql-basics/indexes', permanent: true },
     ];
   },
   webpack: (config) => {

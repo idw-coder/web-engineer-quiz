@@ -313,6 +313,12 @@ const CATEGORIES: CategoryDef[] = [
 
 const NEWS: { date: string; text: string; link?: string; images?: string[] }[] = [
   {
+    date: '2027/01/01',
+    text: '教科書「データベーススペシャリスト試験の教科書」を公開しました。令和3〜7年度の過去問題を調べて選んだ全17章で、正規化、SQL、トランザクション、性能見積りと、科目B形式の事例問題を扱います。これまでの「SQLとデータベースの基礎」を全面的に書き直したものです',
+    link: '/books/sql-basics',
+    images: ['/images/usingcomputer_suit_woman_color.png'],
+  },
+  {
     date: '2026/12/30',
     text: 'トップページに「企業テックブログの新着」を追加しました。DMM・Sansan・PLAY・クラスメソッド・さくらインターネットの技術ブログから、新しい記事を自動で集めて紹介します。「もっと見る」から、ブログごとの新着を見られます',
     link: '/tech-blogs',

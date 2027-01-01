@@ -319,14 +319,14 @@ typescript: ['ユニオン型', 'ジェネリクス', '型ガード', 'Utility T
 土台となる知識を別の本が扱っている場合、その説明を繰り返さず、**この本ならではのことだけ**を書く。各章の冒頭で土台の本の該当章へリンクし、扱う範囲を宣言する。
 
 ```mdx
-`SELECT` や `JOIN` の書き方は、[SQLとデータベースの基礎](/books/sql-basics/select-basics)で学んだ内容がそのまま通用します。この章では、**MySQLならではの書き方**だけに絞って扱います。
+`JOIN` や集計の書き方は、[データベーススペシャリスト試験の教科書の「問合せ」](/books/sql-basics/queries)で扱っています。この章では、**MySQLならではの書き方**だけに絞って扱います。
 ```
 
 既存の切り分けの例:
 
 | この本 | 土台を任せている本 | この本が扱うこと |
 |---|---|---|
-| `mysql` / `sqlite` | `sql-basics`（SELECT・JOIN・GROUP BY・正規化） | そのDB固有の構文・設定・運用 |
+| `mysql` / `sqlite` | `sql-basics`（データベーススペシャリスト試験の教科書。問合せ・正規化・テーブル定義） | そのDB固有の構文・設定・運用 |
 | `mui` | `react-learning`（Hooks・props）、`css-basics`、`tailwind-css` | MUI固有のAPI・`sx`・theme・slots・App Router統合 |
 
 ただし、**土台の本にも他のどの本にも独立した章がない話題**は、重複ではなく穴埋めなので書いてよい（例: MySQL本の INSERT / UPDATE / DELETE / ALTER。`sql-basics` に独立章がないため、MySQL構文で書いた）。
