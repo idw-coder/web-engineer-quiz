@@ -11,6 +11,8 @@ export interface BookTheme {
   badgeBg: string;
   badgeText: string;
   iconName: string;
+  /** 書名まで描き込んだ表紙全面の画像（7:10）。指定すると一覧カードがアイコンと書名の代わりに表示する。 */
+  fullCover?: string;
 }
 
 export const DEFAULT_THEME: BookTheme = {
@@ -58,6 +60,7 @@ const bookThemeMap: Record<string, BookTheme> = {
     badgeBg: 'bg-amber-50',
     badgeText: 'text-amber-700',
     iconName: 'Braces',
+    fullCover: '/images/books/book-cover-javascript.webp',
   },
   'html-basics': {
     cardBg: 'bg-red-50',
@@ -278,6 +281,7 @@ const bookThemeMap: Record<string, BookTheme> = {
     badgeBg: 'bg-orange-50',
     badgeText: 'text-orange-700',
     iconName: 'Cloud',
+    fullCover: '/images/books/book-cover-aws-saa-c03.webp',
   },
   'azure-az-900': {
     cardBg: 'bg-blue-50',

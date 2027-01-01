@@ -45,6 +45,8 @@ coverImage: '/images/books/nextjs-cover.png' # 任意。設定すると一覧カ
 `publishedAt` は `YYYY-MM-DD` 形式で指定する。公開日から1か月以内は、トップページと `/books` のカードにNEWバッジが自動表示される。
 `coverImage` を省略した場合は、テーマごとのデフォルトアイコン背景を表示する。
 
+一覧カードの表紙全面に、書名入りの画像を出すこともできる。700×1000pxのWebPを `public/images/books/book-cover-<bookSlug>.webp` に置き、`src/lib/book-theme.ts` のその本のテーマに `fullCover` を指定する。編集元のSVGは `docs/books/covers/` にある（フォントはmacOSのヒラギノ角ゴとMenlo）。ヘッダーのメニューには引き続き `coverImage` を使う。
+
 #### 表紙に技術のロゴを使ってよいか
 
 表紙に公式ロゴを載せてよいのは、配布元の規約で利用が認められている技術だけ。規約で禁止されている技術は、`public/images/books/cover-*.svg` のオリジナルイラストを使う。
