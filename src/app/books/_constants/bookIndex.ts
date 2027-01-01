@@ -25,6 +25,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'IAM', chapter: 'iam-and-least-privilege' },
         { label: 'IAMポリシー', chapter: 'iam-policy-types-and-evaluation' },
         { label: 'IAMポリシーの書き方', chapter: 'iam-policy-types-and-evaluation', heading: 'IAMポリシーの書き方' },
+        { label: 'IAMグループ', chapter: 'iam-and-least-privilege', heading: 'IAMグループ' },
         { label: 'STS', chapter: 'iam-and-least-privilege', heading: 'AWS STS' },
         { label: '外部ID', chapter: 'multi-account-and-federation', heading: '外部ID' },
         { label: 'IAM Roles Anywhere', chapter: 'iam-and-least-privilege', heading: 'IAM Roles Anywhere' },

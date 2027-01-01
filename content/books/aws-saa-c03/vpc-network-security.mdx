@@ -256,7 +256,7 @@ AWSはNAT Gatewayを勧めています（[NAT GatewayとNATインスタンスの
 | エンドポイント | 接続先 | 仕組み |
 |---|---|---|
 | Gateway Endpoint | <Marker>Amazon S3、DynamoDBのみ</Marker> | ルートテーブルへ経路を追加する。PrivateLinkは使わない |
-| Interface Endpoint | 対応するAWSサービス、SaaS、自社のエンドポイントサービス | サブネットにプライベートIPを持つENIを作る。[AWS PrivateLink](#aws-privatelink)を使う。ENIに付けたSecurity Groupで、EC2などからの通信を許可する |
+| Interface Endpoint | 対応するAWSサービス、SaaS、自社のエンドポイントサービス | サブネットにプライベートIPを持つENIを作る。<Marker>[AWS PrivateLink](#aws-privatelink)を使う</Marker>。ENIに付けたSecurity Groupで、EC2などからの通信を許可する |
 
 エンドポイントの種類は、AWS公式の[AWS PrivateLinkの概念](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/concepts.html)で確認できます。
 
