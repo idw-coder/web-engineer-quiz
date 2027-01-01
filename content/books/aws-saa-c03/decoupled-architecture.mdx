@@ -131,7 +131,17 @@ APIの種類ごとの対応は、AWS公式の[REST APIとHTTP APIの比較](http
 1. クライアントが、トークンやヘッダーなどを付けてAPIを呼び出す
 2. API GatewayがLambdaオーソライザーを呼び出す
 3. 関数がトークンなどを検証し、許可または拒否を返す
-4. 許可ならバックエンドを呼び出し、拒否なら `403` などを返す
+4. API Gatewayが、許可ならバックエンドを呼び出し、拒否なら `403` などを返す
+
+<Figure
+  src="/images/aws-saa-c03-lambda-authorizer.drawio.svg"
+  alt="クライアントのリクエストを受けたAPI GatewayがLambdaオーソライザーを呼び出し、判定結果を受け取る。許可のときはAPI Gatewayがバックエンドを呼び出し、拒否のときはクライアントに403などを返す"
+  caption="Lambdaオーソライザーは判定結果を返すだけで、バックエンドを呼び出すのはAPI Gateway"
+  width={662}
+  height={278}
+  maxWidth="662px"
+  maxHeight="none"
+/>
 
 REST APIでは、関数の結果をIAMポリシーで返します。HTTP APIでは、IAMポリシーの代わりに、許可するかどうかの真偽値で返すこともできます。結果をキャッシュすると、同じトークンやヘッダーのリクエストで関数を呼び出す回数を減らせます（[REST APIのLambdaオーソライザー](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/apigateway-use-lambda-authorizer.html)、[HTTP APIのLambdaオーソライザー](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/http-api-lambda-authorizer.html)）。
 
