@@ -188,6 +188,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'Athena', chapter: 'data-ingestion-and-analytics', heading: 'Amazon Athena' },
         { label: 'Glue', chapter: 'data-ingestion-and-analytics', heading: 'AWS Glue' },
         { label: 'Lake Formation', chapter: 'data-ingestion-and-analytics', heading: 'AWS Lake Formation' },
+        { label: 'LFタグ', chapter: 'data-ingestion-and-analytics', heading: 'LFタグ' },
         { label: 'DataZone', chapter: 'data-ingestion-and-analytics', heading: 'Amazon DataZone' },
         { label: 'Data Exchange', chapter: 'data-ingestion-and-analytics', heading: 'AWS Data Exchange' },
         { label: 'EMR', chapter: 'data-ingestion-and-analytics', heading: 'Amazon EMR' },

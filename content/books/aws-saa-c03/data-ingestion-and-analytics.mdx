@@ -197,6 +197,14 @@ Lake Formationでは、Glue Data Catalogに登録したデータベース、テ�
 
 Lake Formationで許可しても、IAMの権限やS3ロケーションの登録がないと、データを読めません。データをKMSキーで暗号化している場合は、KMSキーの権限も必要です。役割はAWS公式の[AWS Lake Formationとは](https://docs.aws.amazon.com/ja_jp/lake-formation/latest/dg/what-is-lake-formation.html)で確認できます。
 
+### LFタグ
+
+**LFタグ**は、Glue Data Catalogのデータベース、テーブル、列に付けるタグです。Lake Formationで権限を管理するために使います。`department=sales` のようなキーと値の組で、IAMのタグとは別のものです。
+
+権限は「`department=sales` が付いたテーブルの読み取り」のように、タグに対して与えます。テーブルが増えても、同じタグが付いていれば、権限を追加せずに読めます（[LFタグによるアクセス制御](https://docs.aws.amazon.com/ja_jp/lake-formation/latest/dg/tag-based-access-control.html)）。
+
+LFタグを使って、別のAWSアカウントや組織全体にも共有できます。共有には[AWS RAM](/books/aws-saa-c03/multi-account-and-federation#aws-resource-access-manager)が使われます。共有先のアカウントでは、管理者が自分のアカウントのユーザーやロールに権限を与えます。Athenaで検索するには、共有されたテーブルやデータベースを指す**リソースリンク**も作ります（[クロスアカウントのデータ共有](https://docs.aws.amazon.com/ja_jp/lake-formation/latest/dg/cross-account-permissions.html)）。
+
 ---
 
 ## Amazon DataZone
@@ -387,6 +395,7 @@ ECサイトのクリックと注文イベントを継続収集し、リアルタ
 | ストリームを時間ごとに集計し、リアルタイムに分析したい | Managed Service for Apache Flink | Kinesis Data StreamsやAmazon MSKのデータを継続して集計できる |
 | S3データのスキーマを検出し、ETLジョブで変換したい | AWS Glue | Data Catalog、クローラー、ETLを使える |
 | S3データレイクのテーブル・列権限を一元管理したい | Lake Formation | Glue Data CatalogとS3データへの許可を管理できる |
+| データレイクの多数のテーブルを、少ない手間で複数のアカウントに共有したい | Lake FormationのLFタグ | テーブルごとではなく、タグに対して権限を与えられる |
 | 組織内のデータを部門をまたいで探し、所有者の承認を得て使わせたい | DataZone | カタログでの検索と、利用の申請・承認を管理できる |
 | サードパーティー企業にデータセットを購読させたい | Data Exchange | 他のAWSアカウントへの提供と購読を管理できる |
 | S3上のデータを単発のSQLで分析したい | Athena | サーバーを管理せずS3へSQLを実行できる |
