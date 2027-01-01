@@ -114,14 +114,3 @@ export async function findSessionUser(token: string): Promise<AuthUser | null> {
     role: row.role || 'user',
   };
 }
-
-/**
- * ログアウト用。トークンに対応する session 行を消す。行がなくてもエラーにしない。
- */
-export async function deleteSession(token: string): Promise<void> {
-  if (!token) return;
-
-  await getMysqlPool().query<ResultSetHeader>('DELETE FROM session WHERE id = ?', [
-    hashToken(token),
-  ]);
-}

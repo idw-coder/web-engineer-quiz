@@ -11,7 +11,8 @@
 export const AGENT_CREATE_ALLOWED_CATEGORIES: readonly string[] = ['aws-basic'];
 
 export const AGENT_QUIZ_CREATE_MAX_BODY_BYTES = 512 * 1024;
-export const AGENT_QUIZ_CREATE_MAX_QUIZZES = 50;
+/** DynamoDB の TransactWriteItems は100操作まで。1問3操作 + 登録状態1操作なので33問が限界。余裕を見て30問にする */
+export const AGENT_QUIZ_CREATE_MAX_QUIZZES = 30;
 
 export const AGENT_QUIZ_SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const AGENT_QUIZ_SLUG_MAX_LENGTH = 100;
@@ -23,9 +24,6 @@ export const AGENT_QUIZ_MAX_CHOICES = 6;
 export const AGENT_QUIZ_MAX_TAGS = 10;
 
 const CATEGORY_SLUG_MAX_LENGTH = 255;
-
-/** quiz.slug の一意キー（db/migrations/00000000_baseline.sql） */
-export const QUIZ_SLUG_UNIQUE_KEY = 'IDX_80e0595aa5572aca26e681ee1e';
 
 const BODY_KEYS = ['category', 'quizzes'];
 const QUIZ_KEYS = ['slug', 'question', 'choices', 'explanation', 'tags'];
@@ -489,8 +487,8 @@ export function findDuplicateQuestions(
 
 /**
  * 直近24時間に登録できる問題数の上限。
- * 数えるのは quiz.author_id が AGENT_QUIZ_AUTHOR_ID（agentQuizCreate.ts）の問題で、論理削除済みも含む
- * （削除しても枠は戻らない）。管理画面から運営者が手で登録した問題も同じ author_id なので、この枠に含まれる
+ * 数えるのは登録者が AGENT_AUTHOR_ID（backend/src/quiz.ts）の問題で、論理削除済みも含む
+ * （削除しても枠は戻らない）。管理画面から運営者が手で登録した問題も同じ登録者なので、この枠に含まれる
  */
 export const AGENT_QUIZ_DAILY_LIMIT = 100;
 
@@ -506,18 +504,4 @@ export function judgeDailyLimit(
 ): DailyLimitCheck {
   if (used + requested > limit) return { allowed: false, limit, used, requested };
   return { allowed: true };
-}
-
-/**
- * 対策B。MySQL の 1062（ER_DUP_ENTRY）のうち、quiz.slug の一意キーによるものなら true。
- * MySQL 8 のメッセージは `for key 'quiz.<キー名>'`、5.7 以前は `for key '<キー名>'`
- */
-export function isQuizSlugDuplicateError(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false;
-
-  const { errno, code, sqlMessage, message } = error as Record<string, unknown>;
-  if (errno !== 1062 && code !== 'ER_DUP_ENTRY') return false;
-
-  const text = typeof sqlMessage === 'string' ? sqlMessage : typeof message === 'string' ? message : '';
-  return new RegExp(`for key '(?:quiz\\.)?${QUIZ_SLUG_UNIQUE_KEY}'$`).test(text);
 }

@@ -5,7 +5,7 @@ import {
   MicrosoftAuthError,
   getMicrosoftFailureRedirect,
   handleMicrosoftCallback,
-} from '@/lib/server/authAccount';
+} from '@/lib/server/microsoftAuth';
 import { SESSION_COOKIE_NAME, SESSION_COOKIE_OPTIONS } from '@/lib/server/session';
 
 export const runtime = 'nodejs';

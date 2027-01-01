@@ -17,8 +17,8 @@
 ウェブエンジニア向けの無料学習サイト。公開URLは https://study.ntorelabo.com 。
 
 - **教科書**（`/books`）: MDXで書いた章を Velite でビルドして表示する
-- **クイズ**（`/quiz`）: MySQL に保存した問題を出題する
-- **ログイン**: Google・Microsoft のOAuth。セッションは `session` テーブルと httpOnly cookie で管理する
+- **クイズ**（`/quiz`）: DynamoDB に保存した問題を、`backend` のAPIから読んで出題する
+- **ログイン**: Google・Microsoft のOAuth。セッションは DynamoDB と httpOnly cookie で管理する（Microsoft は移行前で、このブランチでは動かない）
 - **決済**（`/payment`）: Stripe のサブスクリプション（準備中。`STRIPE_CHECKOUT_ENABLED` で切り替える）
 
 ## 技術スタック
@@ -27,7 +27,8 @@
 - React 19 / TypeScript
 - Tailwind CSS 4、MUI、Mantine
 - Velite（`content/books` のMDX → `.velite/`）
-- MySQL 8.4（`mysql2`）
+- Hono / DynamoDB（`backend`）
+- MySQL 8.4（`mysql2`。まだ移していないキーワード検索・CSV・決済の開始・Microsoftログインだけが使う）
 - Stripe
 
 ## ローカルで動かす
@@ -43,13 +44,20 @@ Node.js 24 を使う（Dockerfile と同じ）。パッケージマネージャ�
 
 2. `.env.example` を `.env.local` にコピーして値を埋める
 
-3. MySQL を起動する。`docker-compose.yml` は1つ上のディレクトリにある
+3. DynamoDB Local とAPIを起動する。クイズの取り込みは、1つ上のディレクトリの `docker-compose.yml` で動かす `mysql` コンテナから読む
 
    ```bash
    docker compose -f ../docker-compose.yml up -d mysql
+   cd backend
+   pnpm install
+   pnpm db:up
+   pnpm import:quizzes
+   pnpm dev
    ```
 
-4. devサーバーを起動する
+   サイトは `http://127.0.0.1:8011` のAPIを読む。変えるときは環境変数 `BACKEND_URL` を指定する
+
+4. 別のターミナルで、リポジトリの直下からdevサーバーを起動する
 
    ```bash
    pnpm dev
@@ -74,8 +82,8 @@ Node.js 24 を使う（Dockerfile と同じ）。パッケージマネージャ�
 
 | パス            | 内容                                                 |
 | --------------- | ---------------------------------------------------- |
-| `src/app`       | ページと API（`src/app/api`）                        |
-| `src/proxy.ts`  | リクエストごとに実行する処理（旧 `middleware.ts`）   |
+| `src/app`       | ページと、`backend/` へまだ移していない API（`src/app/api`） |
+| `backend`       | API（Hono + DynamoDB）。`src/app/api` にない `/api/*` はここへ送る |
 | `src/lib`       | 共通処理。サーバー専用のものは `src/lib/server`      |
 | `content/books` | 教科書のMDX。1冊が1ディレクトリ                      |
 | `db/migrations` | スキーマ変更のSQL                                    |

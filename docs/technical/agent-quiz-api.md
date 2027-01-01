@@ -68,11 +68,10 @@ Bearerトークン方式にする。推測できない乱数の文字列を発�
 
 | ファイル | 役割 |
 |---|---|
-| `src/app/api/agent/quizzes/route.ts` | `GET /api/agent/quizzes` |
+| `backend/src/app.ts` | `GET /api/agent/quizzes` と回数制限 |
 | `src/lib/server/agentAuth.ts` | Bearer トークンの判定（純粋関数） |
-| `src/lib/server/agentRateLimit.ts` | 回数制限（純粋関数。時刻は引数で受け取る） |
 | `src/lib/server/agentQuizQuery.ts` | クエリの検証、カーソルの作成と解読（純粋関数） |
-| `src/lib/server/agentQuizzes.ts` | DBからの取得 |
+| `backend/src/quiz.ts` | DBからの取得 |
 | `scripts/quiz-list.mjs` | `pnpm quiz:list` |
 | `scripts/tests/agentAuth.test.mjs` ほか3件 | `pnpm test` で動くテスト |
 
@@ -168,7 +167,7 @@ pnpm quiz:list --category aws-basic --out /tmp/aws.json    # ファイルに書�
 - `--out` のファイルは、全ページの取得に成功した後にだけ書く。既存のファイルは上書きする
 - トークンは標準出力にも標準エラーにも出さない
 
-ローカルのdevサーバーで試すときは、`.env.local` に `QUIZ_AGENT_TOKEN_SHA256=` を設定し、`QUIZ_AGENT_BASE_URL=http://localhost:3000 pnpm quiz:list --category <slug>` で実行する。
+ローカルで試すときは、環境変数 `QUIZ_AGENT_TOKEN_SHA256` を付けて `backend` を起動し、`QUIZ_AGENT_BASE_URL=http://localhost:3000 pnpm quiz:list --category <slug>` で実行する。
 
 ### 一覧取得で未実装のもの
 
@@ -177,15 +176,16 @@ pnpm quiz:list --category aws-basic --out /tmp/aws.json    # ファイルに書�
 
 ## 実装済み: 作成（2026-12-19）
 
-必須の対策A・B・C・E・F・Hと、推奨のD（`GET_LOCK`）・G（slugの形式）・1日の上限を実装した。エージェント向けの作問手順は [agent-quiz-workflow.md](agent-quiz-workflow.md) に書いた。
+DynamoDB への移行で、対策B・DはMySQLのエラーとロックではなく、条件付きのトランザクションで実現している。「レビューで決まった実装上の要件」は、MySQLのときの検討の記録。
+
+必須の対策A・B・C・E・F・Hと、推奨のD・G（slugの形式）・1日の上限を実装した。エージェント向けの作問手順は [agent-quiz-workflow.md](agent-quiz-workflow.md) に書いた。
 
 | ファイル | 役割 |
 |---|---|
-| `src/app/api/agent/quizzes/route.ts` | `POST /api/agent/quizzes`（GETと同じファイル） |
-| `src/lib/server/agentQuizCreateRules.ts` | 入力検証、問題文の正規化、slug衝突の判定（対策A）、1062の判定（対策B）、1日の上限の判定。純粋関数で、CLIからも使う |
+| `backend/src/app.ts` | `POST /api/agent/quizzes`（GETと同じファイル） |
+| `src/lib/server/agentQuizCreateRules.ts` | 入力検証、問題文の正規化、slug衝突の判定（対策A）、1日の上限の判定。純粋関数で、CLIからも使う |
 | `src/lib/server/agentRequestBody.ts` | 本文をバイト数の上限付きでJSONとして読む |
-| `src/lib/server/agentQuizCreate.ts` | DBへの登録（ロック、重複確認、1日の上限の件数取得、トランザクション） |
-| `src/lib/server/quizDetail.ts` | 選択肢とタグの挿入関数を `export` しただけ。中身は変えていない |
+| `backend/src/quiz.ts` | DBへの登録 |
 | `scripts/lib/quiz-agent.mjs` | `.env.agent` の読み込みと接続先の決め方（`quiz:list` と共通） |
 | `scripts/lib/quiz-file.mjs` | 入力ファイルの検証（`sources` の形と網羅の確認、`sources` の除去） |
 | `scripts/lib/quiz-sources.mjs` | 出典のページの取得と、`quote` がページ本文にあるかの確認 |
@@ -224,7 +224,7 @@ pnpm quiz:list --category aws-basic --out /tmp/aws.json    # ファイルに書�
 |---|---|
 | 全体 | JSONオブジェクト。`category` と `quizzes` 以外のプロパティは不可。どの階層でも、未知のプロパティがあれば400 |
 | `category` | 文字列。`AGENT_CREATE_ALLOWED_CATEGORIES`（`agentQuizCreateRules.ts` の定数。今は `aws-basic` だけ）にないと403 |
-| `quizzes` | 1〜50件。1リクエストは1カテゴリー |
+| `quizzes` | 1〜30件。1リクエストは1カテゴリー |
 | `slug` | `^[a-z0-9]+(-[a-z0-9]+)*$`、100文字まで |
 | `question` | 空白だけは不可、2000文字まで |
 | `choices` | 2〜6個。`text` は空白だけ不可・500文字まで・同じ問題の中で重複不可（前後の空白を除いて比べる）。`is_correct` は `true` か `false` だけ（文字列の `"false"` は400）。正解はちょうど1つ |
@@ -234,35 +234,27 @@ pnpm quiz:list --category aws-basic --out /tmp/aws.json    # ファイルに書�
 
 - 文字数は、絵文字などのサロゲートペアも1文字と数える
 - 値は前後の空白も含めて、受け取ったまま保存する
-- `author_id` はリクエストから受け取らない。`agentQuizCreate.ts` の定数 `AGENT_QUIZ_AUTHOR_ID` を使い、登録のたびにそのユーザーが削除されていない `admin` かを確かめる。違えば500にして登録しない
+- `author_id` はリクエストから受け取らない。`backend/src/quiz.ts` の定数 `AGENT_AUTHOR_ID` を使い、登録のたびにそのユーザーが削除されていない `admin` かを確かめる。違えば500にして登録しない
 
 問題文の正規化は、前後の空白を除き、連続する空白・改行（全角スペースを含む）を半角スペース1つにする。既存問題との比較では、同じカテゴリーの論理削除されていない問題と比べる。
 
-登録処理の順番:
+登録処理の順番（`backend/src/quiz.ts` の `createAgentQuizzes`）:
 
-1. カテゴリーの存在（論理削除済みは存在しない扱い）、タグの存在、`author_id` を確かめる
-2. 同じ接続で `GET_LOCK('agent_quiz_create', 10)` を取る。10秒で取れなければ503
-3. 対策A: slugが同じ既存の問題を、削除済みの行も含めて探し、内容を比べる。比べるのはカテゴリー、問題文、解説、選択肢（順序・`text`・`is_correct`）、タグの集合で、保存されている値と完全に一致するか（正規化しない）で判定する
-4. 問題文の重複を確かめる
-5. 1日の上限を確かめる（下の「1日の上限」）
-6. 1つのトランザクションで全問の問題・選択肢・タグの紐づけをINSERTし、コミットする
-7. `RELEASE_LOCK` する（失敗した場合も含めて必ず実行する。失敗した接続はプールに戻さず破棄する）
-
-- 対策B: INSERTでMySQLの1062が起きたとき、キー名が `quiz.slug` の一意キー（`IDX_80e0595aa5572aca26e681ee1e`）なら、登録せずに3と同じ判定をやり直して返す。管理画面など、ロックを通らない登録と競合した場合に起きる。それ以外の1062は500
-- 対策C: レスポンスは、トランザクションの中で得た `insertId` から作る。コミットした後に読み直さない
+1. カテゴリーの存在（論理削除済みは存在しない扱い）、タグの存在、登録者が `admin` であることを確かめる
+2. 対策A: slugが同じ既存の問題を、削除済みの行も含めて探し、内容を比べる。比べるのはカテゴリー、問題文、解説、選択肢（順序・`text`・`is_correct`）、タグの集合で、保存されている値と完全に一致するか（正規化しない）で判定する
+3. 問題文の重複を確かめる
+4. 1日の上限を確かめる（下の「1日の上限」）
+5. 1つのトランザクションで、全問とslugの予約、登録状態の行をまとめて書く。登録状態の行は、読んだときから変わっていないことを条件にする。ほかの登録と重なって失敗したら、2からやり直す
 
 1日の上限:
 
 - 直近24時間に登録できるのは100問まで（`agentQuizCreateRules.ts` の定数 `AGENT_QUIZ_DAILY_LIMIT`）
-- 数えるのは、`quiz` テーブルで `author_id` が `AGENT_QUIZ_AUTHOR_ID` かつ `created_at >= NOW() - INTERVAL 24 HOUR` の行
-  - 論理削除済みの行も数える。削除しても枠は戻らない
-  - 管理画面から運営者が手で登録した問題も同じ `author_id` なので、この枠に含まれる
-  - 時刻はアプリではなくDBの `NOW()` を基準にする。アプリとDBの時計のずれを避けるため
+- 数えるのは、登録状態の行に残した、`AGENT_AUTHOR_ID` のユーザーが直近24時間に登録した問題
+  - 論理削除済みの問題も数える。削除しても枠は戻らない
+  - 管理画面から運営者が手で登録した問題も、この枠に含まれる
 - 「直近24時間の件数 + 今回の件数」が上限を超えたら、1問も登録せずに429を返す。一部だけ登録することはしない
-- 判定はロックの中で、slugの衝突（対策A）と問題文の重複を確かめた後、INSERTの前に行う。そのため、全問が登録済みで同じ内容の再送（`already_created`）は上限に関係なく200を返し、枠を使わない
-- 管理画面からの登録はロックを通らないので、判定とINSERTの間に手で登録されると、上限をわずかに超えることがある
+- slugの衝突（対策A）と問題文の重複を確かめた後に判定する。そのため、全問が登録済みで同じ内容の再送（`already_created`）は上限に関係なく200を返し、枠を使わない
 - `Retry-After` は付けない。いつ枠が空くかを正確に出せないため
-- `quiz.author_id` と `quiz.created_at` にはインデックスがないので、件数の取得は `quiz` テーブル全体を読む。問題数が増えて遅くなったら、インデックスの追加を検討する（スキーマの変更になる）
 
 レスポンス:
 
@@ -289,11 +281,10 @@ pnpm quiz:list --category aws-basic --out /tmp/aws.json    # ファイルに書�
 | 404 | カテゴリーが存在しない（`category_not_found`） |
 | 400 | 存在しないタグ（`validation_failed`） |
 | 500 | `author_id` が削除されていない `admin` のユーザーでない |
-| 503 | ロックが10秒で取れない（`lock_timeout`） |
+| 503 | ほかの登録と重なり、やり直しても書き込めない（`busy`） |
 | 200 / 409 | slugの衝突（対策A） |
 | 409 | 問題文の重複 |
 | 429 | 1日の上限を超える（`daily_limit_exceeded`。`Retry-After` は付けない） |
-| 409 | INSERT時の1062（対策B） |
 | 500 | DBエラーなど |
 | 201 | 登録した |
 
@@ -404,7 +395,7 @@ pnpm quiz:add /tmp/aws-new.json
 
 ### 作成で未実装・未確認のもの
 
-- `AGENT_QUIZ_AUTHOR_ID` は `3` にしている。2026-12-19に本番DBで確かめた、削除されていない唯一の `admin` のユーザー。手元のDBでは管理者のIDが違う（`5` と `9`）ため、手元で登録を試すときは一時的に定数を書き換える。運営者のアカウントが変わったら、この定数も直す
+- `AGENT_AUTHOR_ID` は `3` にしている。2026-12-19に本番DBで確かめた、削除されていない唯一の `admin` のユーザー。手元のDBでは管理者のIDが違う（`5` と `9`）ため、手元で登録を試すときは一時的に定数を書き換える。運営者のアカウントが変わったら、この定数も直す
 
 - 本番での動作確認
 - 手元では次を確かめた（2026-12-19）: 新規登録で201、同じ内容の再送で200、内容が違うslugの衝突と削除済みslugの衝突で409、空白だけが違う問題文の重複で409、文字列の `is_correct`・未知のタグ・許可外のカテゴリーで400・403、ロックが取れないときの503と1回だけの再送、回数制限の429、送信履歴の記録

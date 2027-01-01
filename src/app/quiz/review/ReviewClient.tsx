@@ -50,7 +50,7 @@ function formatDate(iso: string): string {
 }
 
 export default function ReviewClient({ isCompleted }: { isCompleted: boolean }) {
-  const { answers } = useQuizHistory();
+  const { answers, isLoaded } = useQuizHistory();
   const router = useRouter();
 
   const [quizzes, setQuizzes] = useState<ReviewQuiz[] | null>(null);
@@ -94,7 +94,7 @@ export default function ReviewClient({ isCompleted }: { isCompleted: boolean }) 
     [latestWrong],
   );
 
-  // 履歴には quizId しかないため、問題文とカテゴリは検索APIから取得する
+  // 履歴には quizId しかないため、問題文とカテゴリはAPIから取得する
   useEffect(() => {
     if (!wrongIdsKey) {
       setQuizzes([]);
@@ -260,7 +260,7 @@ export default function ReviewClient({ isCompleted }: { isCompleted: boolean }) 
       )}
 
       {/* ローディング / エラー / 空状態 / 一覧 */}
-      {quizzes === null && !fetchError ? (
+      {(quizzes === null || (!isLoaded && totalWrong === 0)) && !fetchError ? (
         <div className="flex flex-col items-center justify-center py-20 gap-4">
           <Loader2 className="size-8 animate-spin text-primary" />
           <p className="text-muted-foreground">復習リストを準備中...</p>

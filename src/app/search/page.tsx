@@ -4,26 +4,11 @@ import { ChevronRight, Search } from 'lucide-react';
 import SearchClient from './SearchClient';
 import { getAllBooks } from '@/lib/books';
 import { searchBooks } from '@/lib/searchBooks';
-import { getQuizCategories } from '@/lib/server/quizCategories';
 import { searchQuizzes as searchQuizzesFromServer } from '@/lib/server/quizSearch';
-import { getQuizTags } from '@/lib/server/quizTags';
+import { getQuizCategories, getQuizTags, type QuizTag, type QuizTagWithCount } from '@/lib/server/quizApi';
 
 import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
-
-interface Category {
-  id: number;
-  slug: string;
-  category_name: string;
-  quiz_count?: number;
-}
-
-interface Tag {
-  id: number;
-  slug: string;
-  name: string;
-  quiz_count?: number;
-}
 
 const EXCLUDED_SUGGESTED_TAG_SLUGS = new Set([
   'basic',
@@ -32,10 +17,10 @@ const EXCLUDED_SUGGESTED_TAG_SLUGS = new Set([
   'test-tag',
 ]);
 
-function buildSuggestedKeywords(tags: Tag[]): string[] {
+function buildSuggestedKeywords(tags: QuizTagWithCount[]): string[] {
   return tags
     .filter((tag) => !EXCLUDED_SUGGESTED_TAG_SLUGS.has(tag.slug))
-    .sort((a, b) => (b.quiz_count ?? 0) - (a.quiz_count ?? 0))
+    .sort((a, b) => b.quiz_count - a.quiz_count)
     .map((tag) => tag.name);
 }
 
@@ -43,20 +28,10 @@ export interface SearchQuiz {
   id: number;
   slug: string;
   question: string;
-  tags: Tag[];
+  tags: QuizTag[];
   categoryId: number;
   categorySlug: string;
   categoryName: string;
-}
-
-async function getCategories(): Promise<Category[]> {
-  const { categories } = await getQuizCategories();
-  return categories;
-}
-
-async function getTags(): Promise<Tag[]> {
-  const { tags } = await getQuizTags();
-  return tags;
 }
 
 /**
@@ -178,8 +153,8 @@ export default async function SearchPage({
   const { q } = await searchParams;
   const trimmed = q?.trim() ?? '';
   const [categories, tags, quizSearch, bookResults] = await Promise.all([
-    getCategories(),
-    getTags(),
+    getQuizCategories(),
+    getQuizTags(),
     searchQuizzes(trimmed),
     trimmed ? Promise.resolve(searchBooks(trimmed)) : Promise.resolve([]),
   ]);

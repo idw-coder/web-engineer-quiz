@@ -102,7 +102,6 @@ test('エージェント登録: 30問を1回で登録でき、同時に送って
   const results = await Promise.all(['a', 'b', 'c', 'd'].map((name) => send(`bulk-${name}`, 30)));
   assert.equal(count(results, (r) => r.kind === 'created'), 3);
   assert.equal(count(results, (r) => r.kind === 'daily_limit_exceeded'), 1);
-  assert.equal((await send('too-many', 31)).kind, 'too_many');
 });
 
 test('同時に初回ログインしても、ユーザーは1人だけ作られる', async () => {

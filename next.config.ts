@@ -1,5 +1,7 @@
 import type { NextConfig } from 'next';
 
+import { BACKEND_URL } from './src/lib/server/backendUrl';
+
 class VeliteWebpackPlugin {
   static started = false;
   /**
@@ -33,6 +35,14 @@ const nextConfig: NextConfig = {
       { source: '/books/aws-saa-c03/cost-optimized-network-and-checklist', destination: '/books/aws-saa-c03/vpc-network-security', permanent: true },
       { source: '/books/aws-saa-c03/ci-cd-and-codebuild', destination: '/books/github-actions/aws-codebuild', permanent: true },
     ];
+  },
+  // src/app/api に残っているルート（まだ移していないもの）以外は、新しいAPIに送る
+  rewrites() {
+    return {
+      beforeFiles: [],
+      afterFiles: [],
+      fallback: [{ source: '/api/:path*', destination: `${BACKEND_URL}/api/:path*` }],
+    };
   },
   webpack: (config) => {
     config.plugins.push(new VeliteWebpackPlugin());

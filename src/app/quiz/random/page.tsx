@@ -1,17 +1,10 @@
 import { Metadata } from "next";
 import RandomQuizClient from "./RandomQuizClient";
-import { getQuizCategories } from "@/lib/server/quizCategories";
+import { getQuizCategories, type QuizCategory } from "@/lib/server/quizApi";
 
-interface Category {
-  id: number;
-  slug: string;
-  category_name: string;
-}
-
-async function getCategories(): Promise<Category[]> {
+async function getCategories(): Promise<QuizCategory[]> {
   try {
-    const { categories } = await getQuizCategories();
-    return categories;
+    return await getQuizCategories();
   } catch {
     return [];
   }

@@ -11,7 +11,7 @@ import {
   judgeSlugConflicts,
 } from '../../src/lib/server/agentQuizCreateRules.ts';
 import { isTiptapDoc } from '../../src/lib/quizContent.ts';
-import { QUIZ_TABLE, TransactFailed, type TransactStep, allocateIds, backoff, db, queryAll, transact } from './db.ts';
+import { QUIZ_TABLE, TransactFailed, type TransactStep, allocateIds, backoff, batchGet, db, queryAll, transact } from './db.ts';
 
 export interface Choice { id: number; choice_text: string; is_correct: boolean; display_order?: number }
 export interface Tag { id: number; slug: string; name: string }
@@ -49,8 +49,6 @@ export class QuizError extends Error {
 }
 
 const MAX_ATTEMPTS = 10;
-/** TransactWriteItems は100操作まで。1問3操作 + 登録状態1操作なので33問が限界。余裕を見て30問にする */
-export const AGENT_MAX_QUIZZES = 30;
 export const AGENT_AUTHOR_ID = 3;
 const RECENT_COMPACT_AT = 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -145,11 +143,26 @@ export async function getQuiz(id: number) {
   };
 }
 
-export async function getCategoryQuizzes(categoryId: number) {
+/** 全角・半角と大文字・小文字の違いを無視して比べる */
+const normalize = (text: string) => text.normalize('NFKC').toLowerCase();
+
+export async function getCategoryQuizzes(categoryId: number, { q, tagSlug }: { q?: string; tagSlug?: string } = {}) {
   const [, rows, tags] = await Promise.all([assertCategory(categoryId), queryPk<Listing>(`CATQUIZ#${categoryId}`), getTags()]);
   return rows.map(({ id, slug, question, createdAt, updatedAt, tagIds }) => ({
     id, slug, question, createdAt, updatedAt, tags: resolveTags(tagIds, tags),
-  }));
+  })).filter((quiz) => (!q || normalize(quiz.question).includes(normalize(q)))
+    && (!tagSlug || quiz.tags.some((tag) => tag.slug.toLowerCase() === tagSlug.toLowerCase())));
+}
+
+/** 復習ページ用。番号で問題をまとめて引く。削除済みの問題は返さない */
+export async function getQuizzesByIds(ids: number[]) {
+  const [quizzes, categories] = await Promise.all([
+    batchGet<QuizItem>(QUIZ_TABLE, [...new Set(ids)].map(keys.quiz)), getCategories(),
+  ]);
+  return quizzes.filter((quiz) => !quiz.deletedAt).sort((a, b) => a.id - b.id).map((quiz) => {
+    const category = categories.find((candidate) => candidate.id === quiz.categoryId);
+    return { id: quiz.id, question: quiz.question, category_slug: category?.slug ?? null, category_name: category?.category_name ?? null };
+  });
 }
 
 export const NOT_EXISTS = 'attribute_not_exists(pk)';
@@ -287,7 +300,6 @@ export async function deleteQuiz(id: number): Promise<void> {
 }
 
 export type AgentOutcome =
-  | { kind: 'too_many'; max: number }
   | { kind: 'category_not_found' }
   | { kind: 'unknown_tags'; errors: ReturnType<typeof findUnknownTagErrors> }
   | { kind: 'already_created'; quizzes: AgentQuizRef[] }
@@ -311,7 +323,6 @@ async function findBySlugs(slugs: string[], tags: Tag[]): Promise<ExistingQuizFo
 
 /** 判定の順番と結果は今の createAgentQuizzes と同じ。判定の関数も今のものをそのまま使う */
 export async function createAgentQuizzes(input: AgentQuizCreateInput): Promise<AgentOutcome> {
-  if (input.quizzes.length > AGENT_MAX_QUIZZES) return { kind: 'too_many', max: AGENT_MAX_QUIZZES };
   const [categories, tags] = await Promise.all([getCategories(), getTags()]);
   const category = categories.find((candidate) => candidate.slug.toLowerCase() === input.category.toLowerCase());
   if (!category) return { kind: 'category_not_found' };

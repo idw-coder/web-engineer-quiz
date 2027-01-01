@@ -1,42 +1,29 @@
 import { MetadataRoute } from "next";
 import { unstable_cache } from "next/cache";
 import { getAllBooks, getChaptersByBook, getCheatsheetChapters } from "@/lib/books";
-import { getQuizCategoryQuizzes } from "@/lib/server/quizCategoryQuizzes";
-import { getQuizCategories } from "@/lib/server/quizCategories";
+import { getCategoryQuizzes, getQuizCategories, type QuizCategory, type QuizListItem } from "@/lib/server/quizApi";
 
 import { SITE_URL } from '@/lib/site';
 
-// DBへ直接アクセスするため、ビルド時プリレンダの対象から外す。
-// 静的化されるとビルド環境（DB到達不可）の結果が固定され、クイズURLが永久に欠落する。
+// クイズをAPIから読むため、ビルド時プリレンダの対象から外す。
+// 静的化されるとビルド環境（APIに届かない）の結果が固定され、クイズURLが永久に欠落する。
 export const dynamic = 'force-dynamic';
 
-interface Category {
-  id: number;
-  slug: string;
-  category_name: string;
-}
-
-interface Quiz {
-  id: number;
-  slug: string;
-  question: string;
-}
-
 interface CategoryWithQuizzes {
-  category: Category;
-  quizzes: Quiz[];
+  category: QuizCategory;
+  quizzes: QuizListItem[];
 }
 
 // 例外はキャッシュさせたくないので、try/catchはキャッシュの外側に置く。
 // 途中で失敗した場合に部分的なsitemapを配信しないよう、全カテゴリ分をまとめて取得する。
 const fetchQuizzesByCategory = unstable_cache(
   async (): Promise<CategoryWithQuizzes[]> => {
-    const { categories } = await getQuizCategories();
+    const categories = await getQuizCategories();
 
     return Promise.all(
       categories.map(async (category) => ({
         category,
-        quizzes: (await getQuizCategoryQuizzes(category.id)).quizzes,
+        quizzes: await getCategoryQuizzes(category.id),
       }))
     );
   },

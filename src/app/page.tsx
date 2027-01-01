@@ -5,8 +5,7 @@ import { NewsList } from '@/components/news-list';
 import { Button } from '@/components/ui/button';
 import { getAllBooks, getChaptersByBook, isNewBook } from '@/lib/books';
 import { getTodayInTokyo } from '@/lib/content-date';
-import { getQuizCategories } from '@/lib/server/quizCategories';
-import { getQuizCategoryQuizzes } from '@/lib/server/quizCategoryQuizzes';
+import { getQuizCategories } from '@/lib/server/quizApi';
 import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
 import {
@@ -42,25 +41,18 @@ import { unstable_cache } from 'next/cache';
 import Image from 'next/image';
 import Link from 'next/link';
 
-// DBへ直接アクセスするため、ビルド時プリレンダの対象から外す。
-// 静的化されるとビルド環境（DB到達不可）の結果がHTMLに焼き込まれてしまう。
+// 問題数をAPIから読むため、ビルド時プリレンダの対象から外す。
+// 静的化されるとビルド環境（APIに届かない）の結果がHTMLに焼き込まれてしまう。
 export const dynamic = 'force-dynamic';
 
 // 例外はキャッシュさせたくないので、try/catchはキャッシュの外側に置く。
 const fetchQuizCountsBySlugs = unstable_cache(
   async (slugs: string[]): Promise<Record<string, number>> => {
-    const { categories } = await getQuizCategories();
+    const categories = await getQuizCategories();
 
-    const counts = await Promise.all(
-      slugs.map(async (slug) => {
-        const cat = categories.find((c) => c.slug === slug);
-        if (!cat) return { slug, count: 0 };
-        const { quizzes } = await getQuizCategoryQuizzes(cat.id);
-        return { slug, count: quizzes.length };
-      }),
+    return Object.fromEntries(
+      slugs.map((slug) => [slug, categories.find((c) => c.slug === slug)?.quiz_count ?? 0]),
     );
-
-    return Object.fromEntries(counts.map(({ slug, count }) => [slug, count]));
   },
   ['home-quiz-counts'],
   { revalidate: 3600 },

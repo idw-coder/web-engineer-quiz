@@ -1,5 +1,5 @@
 import Stripe from 'stripe';
-import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import type { RowDataPacket } from 'mysql2/promise';
 
 import type { AuthUser } from '@/lib/server/auth';
 import { getMysqlPool } from '@/lib/server/mysql';
@@ -10,27 +10,6 @@ interface PaymentUserRow extends RowDataPacket {
   email: string;
   stripeCustomerId: string | null;
 }
-
-interface PaymentRow extends RowDataPacket {
-  id: number | string;
-  userId: number | string;
-  stripeSessionId: string;
-  stripePaymentIntentId: string | null;
-  status: string;
-  amount: number;
-  currency: string;
-  description: string | null;
-  createdAt: Date | string;
-  updatedAt: Date | string;
-}
-
-interface CountRow extends RowDataPacket {
-  total: number;
-}
-
-type StripeInvoiceWithPaymentIntent = Stripe.Invoice & {
-  payment_intent?: string | Stripe.PaymentIntent | null;
-};
 
 export interface PaymentResult {
   body: unknown;
@@ -91,32 +70,6 @@ export function getPaymentConfig(user: AuthUser | null) {
 
 function getFrontendUrl(): string {
   return process.env.FRONTEND_URL || 'http://localhost:3000';
-}
-
-function toIsoString(value: Date | string): string {
-  if (value instanceof Date) {
-    return value.toISOString();
-  }
-
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toISOString();
-}
-
-function mapPayment(row: PaymentRow) {
-  return {
-    id: String(row.id),
-    userId: String(row.userId),
-    stripeSessionId: row.stripeSessionId,
-    ...(row.stripePaymentIntentId
-      ? { stripePaymentIntentId: row.stripePaymentIntentId }
-      : {}),
-    status: row.status,
-    amount: row.amount,
-    currency: row.currency,
-    ...(row.description ? { description: row.description } : {}),
-    createdAt: toIsoString(row.createdAt),
-    updatedAt: toIsoString(row.updatedAt),
-  };
 }
 
 async function getUser(userId: number): Promise<PaymentUserRow> {
@@ -245,81 +198,6 @@ async function createPortalSessionInDb(userId: number): Promise<PaymentResult> {
   };
 }
 
-async function getPaymentHistoryFromDb(userId: number, requestUrl: string): Promise<PaymentResult> {
-  const url = new URL(requestUrl);
-  const page = Math.max(1, Number.parseInt(url.searchParams.get('page') || '1', 10) || 1);
-  const limit = Math.min(
-    100,
-    Math.max(1, Number.parseInt(url.searchParams.get('limit') || '20', 10) || 20),
-  );
-  const offset = (page - 1) * limit;
-
-  const [rows] = await getMysqlPool().query<PaymentRow[]>(
-    `
-      SELECT id, userId, stripeSessionId, stripePaymentIntentId, status, amount, currency,
-             description, createdAt, updatedAt
-      FROM payment
-      WHERE userId = ?
-      ORDER BY createdAt DESC
-      LIMIT ? OFFSET ?
-    `,
-    [userId, limit, offset],
-  );
-
-  const [countRows] = await getMysqlPool().query<CountRow[]>(
-    `
-      SELECT COUNT(*) AS total
-      FROM payment
-      WHERE userId = ?
-    `,
-    [userId],
-  );
-
-  const total = Number(countRows[0]?.total ?? 0);
-
-  return {
-    body: {
-      payments: rows.map(mapPayment),
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
-    },
-    status: 200,
-    source: 'db',
-  };
-}
-
-async function getPaymentStatusFromDb(
-  userId: number,
-  sessionId: string,
-): Promise<PaymentResult> {
-  const [rows] = await getMysqlPool().query<PaymentRow[]>(
-    `
-      SELECT id, userId, stripeSessionId, stripePaymentIntentId, status, amount, currency,
-             description, createdAt, updatedAt
-      FROM payment
-      WHERE stripeSessionId = ?
-        AND userId = ?
-      LIMIT 1
-    `,
-    [sessionId, userId],
-  );
-
-  const payment = rows[0];
-  if (!payment) {
-    throw new PaymentError('決済情報が見つかりません', 404);
-  }
-
-  return {
-    body: { payment: mapPayment(payment) },
-    status: 200,
-    source: 'db',
-  };
-}
-
 export async function createSubscriptionSession(
   user: AuthUser,
   payload: unknown,
@@ -342,152 +220,5 @@ export async function createPortalSession(
     if (error instanceof PaymentError) throw error;
     console.error('Failed to create portal session in DB.', error);
     throw error;
-  }
-}
-
-export async function getPaymentHistory(
-  userId: number,
-  requestUrl: string,
-): Promise<PaymentResult> {
-  try {
-    return await getPaymentHistoryFromDb(userId, requestUrl);
-  } catch (error) {
-    console.error('Failed to fetch payment history from DB.', error);
-    throw error;
-  }
-}
-
-export async function getPaymentStatus(
-  userId: number,
-  sessionId: string,
-): Promise<PaymentResult> {
-  try {
-    return await getPaymentStatusFromDb(userId, sessionId);
-  } catch (error) {
-    if (error instanceof PaymentError) throw error;
-    console.error('Failed to fetch payment status from DB.', error);
-    throw error;
-  }
-}
-
-export async function handleStripeWebhook(rawBody: string, signature: string | null) {
-  if (!signature || !process.env.STRIPE_WEBHOOK_SECRET) {
-    throw new Error('Stripe webhook signature is not configured');
-  }
-
-  const event = getStripe().webhooks.constructEvent(
-    rawBody,
-    signature,
-    process.env.STRIPE_WEBHOOK_SECRET,
-  );
-
-  await processStripeEvent(event);
-
-  return { received: true };
-}
-
-async function processStripeEvent(event: Stripe.Event): Promise<void> {
-  switch (event.type) {
-    case 'checkout.session.completed': {
-      const session = event.data.object as Stripe.Checkout.Session;
-
-      await getMysqlPool().query(
-        `
-          UPDATE payment
-          SET status = 'completed',
-              amount = ?,
-              currency = ?,
-              stripePaymentIntentId = ?,
-              updatedAt = NOW()
-          WHERE stripeSessionId = ?
-        `,
-        [
-          session.amount_total ?? 0,
-          session.currency ?? 'jpy',
-          typeof session.payment_intent === 'string' ? session.payment_intent : null,
-          session.id,
-        ],
-      );
-      break;
-    }
-
-    case 'checkout.session.expired': {
-      const session = event.data.object as Stripe.Checkout.Session;
-
-      await getMysqlPool().query(
-        `
-          UPDATE payment
-          SET status = 'expired',
-              updatedAt = NOW()
-          WHERE stripeSessionId = ?
-        `,
-        [session.id],
-      );
-      break;
-    }
-
-    case 'payment_intent.payment_failed': {
-      const paymentIntent = event.data.object as Stripe.PaymentIntent;
-
-      await getMysqlPool().query(
-        `
-          UPDATE payment
-          SET status = 'failed',
-              updatedAt = NOW()
-          WHERE stripePaymentIntentId = ?
-        `,
-        [paymentIntent.id],
-      );
-      break;
-    }
-
-    case 'invoice.payment_succeeded': {
-      const invoice = event.data.object as StripeInvoiceWithPaymentIntent;
-
-      if (invoice.billing_reason === 'subscription_create') {
-        break;
-      }
-
-      const customerId = typeof invoice.customer === 'string' ? invoice.customer : null;
-      if (!customerId) {
-        break;
-      }
-
-      const [users] = await getMysqlPool().query<PaymentUserRow[]>(
-        `
-          SELECT id, name, email, stripeCustomerId
-          FROM \`user\`
-          WHERE stripeCustomerId = ?
-            AND deletedAt IS NULL
-          LIMIT 1
-        `,
-        [customerId],
-      );
-
-      const user = users[0];
-      if (!user) {
-        break;
-      }
-
-      await getMysqlPool().query<ResultSetHeader>(
-        `
-          INSERT IGNORE INTO payment
-            (userId, stripeSessionId, stripePaymentIntentId, status, amount, currency,
-             description, createdAt, updatedAt)
-          VALUES (?, ?, ?, 'completed', ?, ?, 'subscription_renewal', NOW(), NOW())
-        `,
-        [
-          user.id,
-          `inv_${invoice.id}`,
-          typeof invoice.payment_intent === 'string' ? invoice.payment_intent : null,
-          invoice.amount_paid ?? 0,
-          invoice.currency ?? 'jpy',
-        ],
-      );
-      break;
-    }
-
-    default:
-      break;
   }
 }

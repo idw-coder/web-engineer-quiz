@@ -38,7 +38,6 @@ export interface QuizSearchParams {
   q?: string;
   categoryId?: string;
   tagSlug?: string;
-  ids?: string;
 }
 
 export interface QuizSearchResult {
@@ -53,17 +52,6 @@ export class QuizSearchParamsError extends Error {
   }
 }
 
-function parseIds(ids: string | undefined): number[] | null {
-  if (!ids) return null;
-
-  const idList = ids.split(',').map((value) => Number(value.trim()));
-  if (idList.length === 0 || idList.some((value) => !Number.isFinite(value))) {
-    throw new QuizSearchParamsError('Invalid ids');
-  }
-
-  return idList;
-}
-
 function parseCategoryId(categoryId: string | undefined): number | null {
   if (!categoryId) return null;
 
@@ -76,7 +64,6 @@ function parseCategoryId(categoryId: string | undefined): number | null {
 }
 
 async function getSearchFromDb(params: QuizSearchParams): Promise<QuizSearchItem[]> {
-  const idList = parseIds(params.ids);
   const categoryId = parseCategoryId(params.categoryId);
   const joinValues: Array<number | string> = [];
   const conditionValues: Array<number | string> = [];
@@ -84,11 +71,6 @@ async function getSearchFromDb(params: QuizSearchParams): Promise<QuizSearchItem
     'LEFT JOIN quiz_category category ON category.id = quiz.category_id',
   ];
   const conditions: string[] = ['quiz.deleted_at IS NULL'];
-
-  if (idList) {
-    conditions.push(`quiz.id IN (${idList.map(() => '?').join(', ')})`);
-    conditionValues.push(...idList);
-  }
 
   if (categoryId !== null) {
     conditions.push('quiz.category_id = ?');

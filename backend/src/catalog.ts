@@ -154,11 +154,13 @@ export async function createTag(input: { slug?: string; name?: string }): Promis
   return { id, slug, name };
 }
 
-export async function updateTag(id: number, input: { slug?: string; name?: string }): Promise<void> {
-  await withRetry(async () => {
+export async function updateTag(id: number, input: { slug?: string; name?: string }): Promise<Tag> {
+  return withRetry(async () => {
     const current = await getItem<Tag>(keys.tag(id));
     if (!current) throw new QuizError('tag_not_found');
-    await transact(replaceSteps('tag', current, { id, slug: current.slug, ...defined({ slug: input.slug, name: input.name }) } as Tag));
+    const changes = defined({ slug: input.slug, name: input.name });
+    await transact(replaceSteps('tag', current, { id, slug: current.slug, ...changes } as Tag));
+    return { id, slug: current.slug, name: current.name, ...changes };
   });
 }
 

@@ -13,10 +13,7 @@ interface QuizTag {
   id: number;
   slug: string;
   name: string;
-}
-
-interface QuizTagDetail extends QuizTag {
-  quizCount: number;
+  quiz_count?: number;
 }
 
 interface BulkImportResult {
@@ -177,7 +174,7 @@ export default function QuizTagManagePage() {
           name: editName.trim(),
         },
       });
-      setTags((prev) => prev.map((t) => (t.id === id ? tag : t)));
+      setTags((prev) => prev.map((t) => (t.id === id ? { ...t, ...tag } : t)));
       cancelEdit();
     } catch (e: unknown) {
       const msg = (e as { response?: { data?: { error?: string } } })
@@ -193,10 +190,7 @@ export default function QuizTagManagePage() {
     setDeletingId(tag.id);
 
     try {
-      const tagDetail = await fetchNextApiJson<QuizTagDetail>(
-        `/api/quiz/tags/${tag.id}`,
-      );
-      const quizCount = tagDetail.quizCount ?? 0;
+      const quizCount = tag.quiz_count ?? 0;
       const confirmed =
         quizCount > 0
           ? confirm(
@@ -207,7 +201,7 @@ export default function QuizTagManagePage() {
 
       if (!confirmed) return;
 
-      await fetchNextApiJson<{ message: string; deletedId: number; detachedCount: number }>(
+      await fetchNextApiJson(
         `/api/quiz/tags/${tag.id}`,
         {
           method: "DELETE",

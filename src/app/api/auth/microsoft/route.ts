@@ -5,7 +5,7 @@ import {
   MicrosoftAuthError,
   createMicrosoftAuthorization,
   getMicrosoftFailureRedirect,
-} from '@/lib/server/authAccount';
+} from '@/lib/server/microsoftAuth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

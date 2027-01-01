@@ -25,7 +25,7 @@ import {
 } from './lib/quiz-agent.mjs';
 import { checkSourcesOfFile, formatSourceCheck } from './lib/quiz-sources.mjs';
 
-/** サーバーのロック待ち（GET_LOCK 10秒）や InnoDB の行ロック待ち（既定50秒）より長くする */
+/** サーバーが、ほかの登録と重なってやり直す時間より長くする */
 export const REQUEST_TIMEOUT_MS = 70_000;
 export const RETRY_DELAY_MS = 3_000;
 export const MAX_ATTEMPTS = 2;

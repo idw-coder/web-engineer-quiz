@@ -4,6 +4,9 @@ import { before, test } from 'node:test';
 import { DeleteCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import Stripe from 'stripe';
 
+// @ts-expect-error 型定義のない .mjs
+import { classifyResponse } from '../../scripts/quiz-add.mjs';
+
 delete process.env.DYNAMODB;
 process.env.TABLE_PREFIX = `test-admin-${Date.now()}`;
 const agentToken = 'qz_test';
@@ -151,6 +154,36 @@ test('HTTP: 権限と入力の確認', async () => {
   assert.equal(me.role, 'admin');
 });
 
+test('HTTP: 問題一覧を問題文とタグで絞り込める。タグの変更は、変更後のタグを返す', async () => {
+  const tag = await catalog.createTag({ slug: 'filter', name: 'Filter' });
+  const first = await quiz.createQuiz(3, { category_id: categoryId, slug: 'filter-1', question: 'Ｓ３の保存先', choices, tags: ['filter'] });
+  const second = await quiz.createQuiz(3, { category_id: categoryId, slug: 'filter-2', question: 's3の保存先の料金', choices });
+  const ids = async (query: string) => (await (await request(`/quiz/category/${categoryId}/quizzes?${query}`)).json() as { id: number }[]).map((row) => row.id);
+  assert.deepEqual(await ids(`q=${encodeURIComponent('S3の保存先')}`), [first.id, second.id]);
+  assert.deepEqual(await ids(`q=${encodeURIComponent('S3の保存先')}&tagSlug=FILTER`), [first.id]);
+  assert.deepEqual(await ids('tagSlug=none'), []);
+  const response = await request(`/quiz/tags/${tag.id}`, { method: 'PUT', token: adminToken, body: JSON.stringify({ name: 'Renamed' }) });
+  assert.deepEqual(await response.json(), { id: tag.id, slug: 'filter', name: 'Renamed' });
+});
+
+test('HTTP: 復習ページ用に、番号で問題をまとめて引ける。100問を超えても返し、削除済みとない番号は返さない', async () => {
+  const create = (slug: string) => quiz.createQuiz(3, { category_id: categoryId, slug, question: slug, choices });
+  const kept = await create('ids-1');
+  const deleted = await create('ids-2');
+  const last = await create('ids-3');
+  await quiz.deleteQuiz(deleted.id);
+  const missing = Array.from({ length: 150 }, (_, i) => 900_000 + i);
+  const response = await request(`/quiz/search?ids=${[last.id, ...missing, deleted.id, kept.id, kept.id].join(',')}`);
+  assert.equal(response.status, 200);
+  const category = (await quiz.getCategories()).find((row) => row.id === categoryId)!;
+  assert.deepEqual(await response.json(), [kept, last].map(({ id, question }) => ({
+    id, question, category_slug: category.slug, category_name: category.category_name,
+  })));
+  for (const ids of ['', 'a', '1,', '0', '1.5', Array(1001).fill(1).join(',')]) {
+    assert.equal((await request(`/quiz/search?ids=${ids}`)).status, 400);
+  }
+});
+
 test('運営者の登録記録が増えたら、24時間より古い分を消す', async () => {
   const old = Array.from({ length: 1000 }, (_, id) => ({ id, at: '2026-01-01T00:00:00.000Z' }));
   const { QUIZ_TABLE } = await import('../src/db.ts');
@@ -223,6 +256,23 @@ test('HTTP: エージェント登録の認証と、1分10回の制限', async ()
   const body = JSON.stringify({ category: 'aws-basic', quizzes: [{ slug: 'http-agent', question: 'Agent?', explanation: 'E', tags: [], choices: [{ text: 'A', is_correct: true }, { text: 'B', is_correct: false }] }] });
   const send = (token: string) => request('/agent/quizzes', { method: 'POST', body, headers: { authorization: `Bearer ${token}` } });
   assert.equal((await send('wrong')).status, 401);
+  const post = async (quizzes: object[]) => {
+    const response = await request('/agent/quizzes', { method: 'POST', body: JSON.stringify({ category: 'aws-basic', quizzes }), headers: { authorization: `Bearer ${agentToken}` } });
+    return [response.status, await response.json()] as const;
+  };
+  const [item] = JSON.parse(body).quizzes;
+  // pnpm quiz:add と同じ判定で、応答の形を確かめる
+  const shape = { ...item, slug: 'shape', question: 'Shape?' };
+  const created = await post([shape]);
+  assert.deepEqual([created[0], classifyResponse(...created)], [201, 'success']);
+  const again = await post([shape]);
+  assert.deepEqual([again[0], classifyResponse(...again)], [200, 'success']);
+  const conflict = await post([{ ...shape, question: 'Other?' }]) as unknown as [number, { error: string }];
+  assert.deepEqual([conflict[0], conflict[1].error], [409, 'slug_conflict']);
+  const unknownTag = await post([{ ...shape, slug: 'shape-2', question: 'Tag?', tags: ['no-such-tag'] }]) as unknown as [number, { error: string; errors: unknown[] }];
+  assert.deepEqual([unknownTag[0], unknownTag[1].error, unknownTag[1].errors.length], [400, 'validation_failed', 1]);
+  const tooMany = await post(Array.from({ length: 31 }, (_, i) => ({ ...shape, slug: `many-${i}`, question: `Many ${i}` }))) as unknown as [number, { error: string }];
+  assert.deepEqual([tooMany[0], tooMany[1].error], [400, 'validation_failed']);
   // 1分の境目をまたぐと数え直しになるので、2分に収まる21回を送り、制限が一度は出ることを確かめる
   const statuses = [];
   for (let i = 0; i < 21; i++) statuses.push((await send(agentToken)).status);

@@ -4,9 +4,7 @@ import { getBookTheme } from '@/lib/book-theme';
 import { getBookForCategory, getChaptersByBook } from '@/lib/books';
 import { getCategoryTheme } from '@/lib/categoryTheme';
 import { resolveQuizOrigin } from '@/lib/quizOrigin';
-import { getQuizCategories } from '@/lib/server/quizCategories';
-import { getQuizCategoryQuizzes } from '@/lib/server/quizCategoryQuizzes';
-import { getQuizTagsByCategory } from '@/lib/server/quizCategoryTags';
+import { getCategoryQuizzes, getQuizCategories } from '@/lib/server/quizApi';
 import {
   ArrowLeft,
   BookOpenCheck,
@@ -54,7 +52,7 @@ interface Category {
  * 「見つからない」(null) と「取得できなかった」(throw) は利用者への説明が違う。
  */
 async function getCategory(categorySlug: string): Promise<Category | null> {
-  const { categories } = await getQuizCategories();
+  const categories = await getQuizCategories();
   return categories.find((c) => c.slug === categorySlug) || null;
 }
 
@@ -68,22 +66,17 @@ async function getQuizzes(
   tagSlug?: string,
 ): Promise<{ quizzes: Quiz[]; failed: boolean }> {
   try {
-    const { quizzes } = await getQuizCategoryQuizzes(categoryId, { q, tagSlug });
-    return { quizzes, failed: false };
+    return { quizzes: await getCategoryQuizzes(categoryId, { q, tagSlug }), failed: false };
   } catch (error) {
     console.error('Failed to fetch quizzes:', error);
     return { quizzes: [], failed: true };
   }
 }
 
-async function getTagsByCategory(categoryId: number): Promise<Tag[]> {
-  try {
-    const { tags } = await getQuizTagsByCategory(categoryId);
-    return tags;
-  } catch (error) {
-    console.error('Failed to fetch tags:', error);
-    return [];
-  }
+/** 一覧の問題に付いているタグを、重複なく slug 順に並べる */
+function collectTags(quizzes: Quiz[]): Tag[] {
+  const tags = new Map(quizzes.flatMap((quiz) => quiz.tags).map((tag) => [tag.id, tag]));
+  return [...tags.values()].sort((a, b) => (a.slug < b.slug ? -1 : 1));
 }
 
 export async function generateMetadata({
@@ -216,15 +209,15 @@ export default async function CategoryQuizPage({
 
   // 一覧の検索（q・tagSlug）で絞っていても、演習の進捗と出題はカテゴリー全体の問題で行う
   const isFiltered = Boolean(q || tagSlug);
-  const [{ quizzes, failed: quizzesFailed }, tags, allQuizzesResult] = await Promise.all([
+  const [{ quizzes, failed: quizzesFailed }, allQuizzesResult] = await Promise.all([
     getQuizzes(category.id, q, tagSlug),
-    getTagsByCategory(category.id),
     isFiltered ? getQuizzes(category.id) : null,
   ]);
   const { quizzes: practiceQuizzes, failed: practiceQuizzesFailed } = allQuizzesResult ?? {
     quizzes,
     failed: quizzesFailed,
   };
+  const tags = collectTags(practiceQuizzes);
 
   // 取得に失敗したときに 0 と出すと「問題が無いカテゴリ」に見えてしまう。
   // 一覧で絞り込んでいてもカテゴリー全体の問題数を出す（絞り込み後の件数は一覧の「該当件数」に出る）

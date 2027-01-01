@@ -1,5 +1,5 @@
 import { CreateTableCommand, DynamoDBClient, ResourceInUseException, TransactionCanceledException } from '@aws-sdk/client-dynamodb';
-import { BatchWriteCommand, DynamoDBDocumentClient, QueryCommand, TransactWriteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { BatchGetCommand, BatchWriteCommand, DynamoDBDocumentClient, QueryCommand, TransactWriteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import type { BatchWriteCommandInput, QueryCommandInput, TransactWriteCommandInput } from '@aws-sdk/lib-dynamodb';
 
 // 手元では DynamoDB Local に接続し、AWS の認証情報は読まない。DYNAMODB=aws を付けたときだけ、手元からも AWS に接続する
@@ -63,6 +63,22 @@ export async function queryAll<T>(input: QueryCommandInput): Promise<T[]> {
     items.push(...((page.Items ?? []) as T[]));
     ExclusiveStartKey = page.LastEvaluatedKey;
   } while (ExclusiveStartKey);
+  return items;
+}
+
+/** 100件ずつキーで読む。ない行は返さない。混雑で読めなかった分は、残りがなくなるまで読み直す */
+export async function batchGet<T>(table: string, keys: Record<string, unknown>[]): Promise<T[]> {
+  const items: T[] = [];
+  for (let i = 0; i < keys.length; i += 100) {
+    let rest = keys.slice(i, i + 100);
+    for (let attempt = 0; rest.length > 0; attempt++) {
+      if (attempt >= 8) throw new Error(`BatchGet left ${rest.length} items`);
+      if (attempt > 0) await backoff(attempt);
+      const result = await db.send(new BatchGetCommand({ RequestItems: { [table]: { Keys: rest } } }));
+      items.push(...((result.Responses?.[table] ?? []) as T[]));
+      rest = result.UnprocessedKeys?.[table]?.Keys ?? [];
+    }
+  }
   return items;
 }
 

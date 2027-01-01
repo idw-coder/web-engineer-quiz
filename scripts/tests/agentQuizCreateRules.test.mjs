@@ -8,7 +8,6 @@ import {
   findDuplicateQuestions,
   findUnknownTagErrors,
   isAgentCreateCategoryAllowed,
-  isQuizSlugDuplicateError,
   judgeDailyLimit,
   judgeSlugConflicts,
   normalizeQuestionText,
@@ -78,12 +77,12 @@ test('検証: category と quizzes は必須', () => {
   assert.deepEqual(fields(validate(body([quiz()], { category: 1 }))), [[null, 'category']]);
 });
 
-test('検証: quizzes は1〜50件', () => {
+test('検証: quizzes は1〜30件', () => {
   assert.deepEqual(fields(validate(body([]))), [[null, 'quizzes']]);
   const many = (n) =>
     Array.from({ length: n }, (_, i) => quiz({ slug: `aws-q-${i}`, question: `問題${i}` }));
-  assert.equal(validate(body(many(50))).ok, true);
-  assert.deepEqual(fields(validate(body(many(51)))), [[null, 'quizzes']]);
+  assert.equal(validate(body(many(30))).ok, true);
+  assert.deepEqual(fields(validate(body(many(31)))), [[null, 'quizzes']]);
   assert.deepEqual(fields(validate(body('not array'))), [[null, 'quizzes']]);
 });
 
@@ -370,25 +369,4 @@ test('1日の上限: 超えるなら上限・使用数・今回の件数を返�
 test('1日の上限: 上限は引数で変えられる', () => {
   assert.deepEqual(judgeDailyLimit(3, 2, 5), { allowed: true });
   assert.deepEqual(judgeDailyLimit(3, 3, 5), { allowed: false, limit: 5, used: 3, requested: 3 });
-});
-
-test('1062: quiz.slug の一意キーだけを slug の衝突と判定する', () => {
-  const dup = (sqlMessage) => ({ code: 'ER_DUP_ENTRY', errno: 1062, sqlMessage, message: sqlMessage });
-
-  // MySQL 8 の形式と、5.7 以前の形式
-  assert.equal(isQuizSlugDuplicateError(dup("Duplicate entry 'aws-x' for key 'quiz.IDX_80e0595aa5572aca26e681ee1e'")), true);
-  assert.equal(isQuizSlugDuplicateError(dup("Duplicate entry 'aws-x' for key 'IDX_80e0595aa5572aca26e681ee1e'")), true);
-
-  // タグの重複（quiz_tagging）や別のテーブルの一意キーは対象外
-  assert.equal(isQuizSlugDuplicateError(dup("Duplicate entry '5-3' for key 'quiz_tagging.IDX_3ed9e5fe091dd9027336d9ce00'")), false);
-  assert.equal(isQuizSlugDuplicateError(dup("Duplicate entry 'aws' for key 'quiz_category.IDX_b130831eb4f86dea4f85445a4a'")), false);
-  assert.equal(isQuizSlugDuplicateError(dup("Duplicate entry 'x' for key 'other.IDX_80e0595aa5572aca26e681ee1e'")), false);
-
-  // 1062 以外
-  assert.equal(
-    isQuizSlugDuplicateError({ code: 'ER_LOCK_WAIT_TIMEOUT', errno: 1205, sqlMessage: "for key 'quiz.IDX_80e0595aa5572aca26e681ee1e'" }),
-    false,
-  );
-  assert.equal(isQuizSlugDuplicateError(new Error('boom')), false);
-  assert.equal(isQuizSlugDuplicateError(null), false);
 });

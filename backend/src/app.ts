@@ -6,7 +6,7 @@ import { validator } from 'hono/validator';
 import Stripe from 'stripe';
 
 import { verifyAgentAuthorization } from '../../src/lib/server/agentAuth.ts';
-import { AGENT_QUIZ_CREATE_MAX_BODY_BYTES, isAgentCreateCategoryAllowed, validateAgentQuizCreateBody } from '../../src/lib/server/agentQuizCreateRules.ts';
+import { AGENT_CREATE_ALLOWED_CATEGORIES, AGENT_QUIZ_CREATE_MAX_BODY_BYTES, isAgentCreateCategoryAllowed, validateAgentQuizCreateBody } from '../../src/lib/server/agentQuizCreateRules.ts';
 import { encodeAgentQuizCursor, parseAgentQuizListQuery } from '../../src/lib/server/agentQuizQuery.ts';
 import { readJsonBodyWithLimit } from '../../src/lib/server/agentRequestBody.ts';
 import { createCategory, createTag, deleteCategory, deleteTag, getCategoriesWithCount, getCategoryWithCount, getTagsWithCount, updateCategory, updateTag } from './catalog.ts';
@@ -14,7 +14,7 @@ import { getConfig } from './config.ts';
 import { consumeRate } from './db.ts';
 import { fetchGoogleProfile, getGoogleUrl } from './google.ts';
 import { getPayment, getPayments, processStripeEvent } from './payment.ts';
-import { AGENT_AUTHOR_ID, type QuizInput, QuizError, createAgentQuizzes, createQuiz, deleteQuiz, getCategories, getCategoryQuizzes, getQuiz, listAgentQuizzes, updateQuiz } from './quiz.ts';
+import { AGENT_AUTHOR_ID, type QuizInput, QuizError, createAgentQuizzes, createQuiz, deleteQuiz, getCategories, getCategoryQuizzes, getQuiz, getQuizzesByIds, listAgentQuizzes, updateQuiz } from './quiz.ts';
 import { type Answer, type User, SESSION_SECONDS, UserError, addAnswer, createSession, deleteSession, deleteUser, findOrCreateGoogleUser, findSessionUser, getAnswers, getUser, getUsers, syncAnswers, updateUser } from './user.ts';
 
 type LoginUser = NonNullable<Awaited<ReturnType<typeof findSessionUser>>>;
@@ -127,6 +127,9 @@ const auth = new Hono<Env>()
     return c.json({ message: 'Logged out' });
   });
 
+/** 誰でも呼べるので、1回で読む数を抑える。復習の対象は多くても全問題数なので、それより多めにしてある */
+const MAX_SEARCH_IDS = 1000;
+
 const quiz = new Hono<Env>()
   .get('/categories', async (c) => c.json(await getCategoriesWithCount()))
   .post('/categories', require('editor'), fields({ slug: 'string', category_name: 'string', description: 'string', thumbnail_path: 'string', display_order: 'number' }), async (c) =>
@@ -142,11 +145,15 @@ const quiz = new Hono<Env>()
   .get('/tags', async (c) => c.json(await getTagsWithCount()))
   .post('/tags', require('editor'), fields({ slug: 'string', name: 'string' }), async (c) => c.json(await createTag(c.req.valid('json')), 201))
   .put('/tags/:id{[0-9]+}', require('editor'), fields({ slug: 'string', name: 'string' }), async (c) => {
-    await updateTag(id(c.req.param('id')), c.req.valid('json'));
-    return c.json({ message: 'Tag updated' });
+    return c.json(await updateTag(id(c.req.param('id')), c.req.valid('json')));
   })
   .delete('/tags/:id{[0-9]+}', require('editor'), async (c) => c.json(await deleteTag(id(c.req.param('id')))))
-  .get('/category/:id{[0-9]+}/quizzes', async (c) => c.json(await getCategoryQuizzes(id(c.req.param('id')))))
+  .get('/category/:id{[0-9]+}/quizzes', async (c) => c.json(await getCategoryQuizzes(id(c.req.param('id')), c.req.query())))
+  .get('/search', async (c) => {
+    const ids = (c.req.query('ids') ?? '').split(',');
+    if (ids.length > MAX_SEARCH_IDS || ids.some((value) => !/^[1-9][0-9]{0,9}$/.test(value))) return c.json({ error: 'Invalid ids' }, 400);
+    return c.json(await getQuizzesByIds(ids.map(Number)));
+  })
   .get('/history', require('user'), async (c) => c.json(await getAnswers(c.get('user').userId)))
   .post('/history', require('user'), answerBody, async (c) => {
     const added = await addAnswer(c.get('user').userId, c.req.valid('json'));
@@ -224,14 +231,15 @@ const machine = new Hono()
     if (!body.ok) return c.json({ error: body.error }, body.status);
     const validation = validateAgentQuizCreateBody(body.value);
     if (!validation.ok) return c.json({ error: 'validation_failed', errors: validation.errors }, 400);
-    if (!isAgentCreateCategoryAllowed(validation.value.category)) return c.json({ error: 'category_not_allowed' }, 403);
+    if (!isAgentCreateCategoryAllowed(validation.value.category)) return c.json({ error: 'category_not_allowed', allowed_categories: AGENT_CREATE_ALLOWED_CATEGORIES }, 403);
     // 登録者が有効な admin かの確認は createAgentQuizzes の呼び出し前に行う
     const author = await getUser(AGENT_AUTHOR_ID).catch(() => null);
     if (author?.role !== 'admin') throw new Error('Agent author is not an active admin');
-    const outcome = await createAgentQuizzes(validation.value);
-    const status = { created: 201, already_created: 200, category_not_found: 404, unknown_tags: 400, too_many: 400, slug_conflict: 409, duplicate_question: 409, daily_limit_exceeded: 429 } as const;
-    console.info(JSON.stringify({ event: 'agent_quiz_create', result: outcome.kind, count: validation.value.quizzes.length }));
-    return c.json(outcome, status[outcome.kind]);
+    const { kind, ...detail } = await createAgentQuizzes(validation.value);
+    const status = { created: 201, already_created: 200, category_not_found: 404, unknown_tags: 400, slug_conflict: 409, duplicate_question: 409, daily_limit_exceeded: 429 } as const;
+    console.info(JSON.stringify({ event: 'agent_quiz_create', result: kind, count: validation.value.quizzes.length }));
+    if (kind === 'created' || kind === 'already_created') return c.json({ status: kind, ...detail }, status[kind]);
+    return c.json({ error: kind === 'unknown_tags' ? 'validation_failed' : kind, ...detail }, status[kind]);
   });
 
 const QUIZ_STATUS = { not_found: 404, category_not_found: 404, tag_not_found: 400, invalid: 400, slug_conflict: 409, busy: 503 } as const;

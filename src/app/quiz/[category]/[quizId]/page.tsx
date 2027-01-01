@@ -5,12 +5,7 @@ import { ArrowLeft, HelpCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { getCategoryTheme } from '@/lib/categoryTheme';
-import {
-  getQuizDetail,
-  QuizDetailNotFoundError,
-  QuizDetailParamsError,
-} from '@/lib/server/quizDetail';
-import { getQuizCategoryQuizzes, type QuizCategoryQuiz } from '@/lib/server/quizCategoryQuizzes';
+import { getCategoryQuizzes, getQuizDetail, type QuizChoice, type QuizDetail, type QuizListItem, type QuizTag } from '@/lib/server/quizApi';
 import { extractBookChapterLinks } from '@/lib/quiz-book-links';
 import { toPlainText } from '@/lib/quizContent';
 import { getBookForCategory, getChaptersByBook } from '@/lib/books';
@@ -19,29 +14,6 @@ import { resolveQuizOrigin } from '@/lib/quizOrigin';
 import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
 import QuizInteraction from './QuizInteraction';
-
-interface Choice {
-  id: number;
-  choice_text: string;
-  is_correct: boolean;
-  display_order?: number;
-}
-
-interface QuizTag {
-  id: number;
-  slug: string;
-  name: string;
-}
-
-interface QuizDetail {
-  id: number;
-  slug: string;
-  category_id: number;
-  question: string;
-  explanation?: string;
-  choices: Choice[];
-  tags?: QuizTag[];
-}
 
 interface RelatedQuizSummary {
   id: number;
@@ -60,7 +32,7 @@ interface RelatedBookSummary {
   chapterCount: number;
 }
 
-function shuffleChoices(choices: readonly Choice[]): Choice[] {
+function shuffleChoices(choices: readonly QuizChoice[]): QuizChoice[] {
   const shuffled = [...choices];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -69,37 +41,22 @@ function shuffleChoices(choices: readonly Choice[]): Choice[] {
   return shuffled;
 }
 
-/** 問題を取得する。存在しないIDや不正なIDは null。DB障害などは例外のまま投げる。 */
-async function findQuiz(quizId: string): Promise<QuizDetail | null> {
-  try {
-    const { quiz } = await getQuizDetail(quizId);
-    return quiz;
-  } catch (error) {
-    if (error instanceof QuizDetailNotFoundError || error instanceof QuizDetailParamsError) {
-      return null;
-    }
-
-    throw error;
-  }
-}
-
 async function getQuiz(quizId: string): Promise<QuizDetail> {
-  const quiz = await findQuiz(quizId);
+  const quiz = await getQuizDetail(quizId);
   if (!quiz) notFound();
   return quiz;
 }
 
-async function getCategoryQuizzes(categoryId: number): Promise<QuizCategoryQuiz[]> {
+async function getRelatedQuizzes(categoryId: number): Promise<QuizListItem[]> {
   try {
-    const { quizzes } = await getQuizCategoryQuizzes(categoryId);
-    return quizzes;
+    return await getCategoryQuizzes(categoryId);
   } catch (error) {
     console.error('Failed to fetch category quizzes:', error);
     return [];
   }
 }
 
-function toRelatedQuizSummary(quiz: QuizCategoryQuiz): RelatedQuizSummary {
+function toRelatedQuizSummary(quiz: QuizListItem): RelatedQuizSummary {
   return {
     id: quiz.id,
     question: quiz.question,
@@ -107,7 +64,7 @@ function toRelatedQuizSummary(quiz: QuizCategoryQuiz): RelatedQuizSummary {
   };
 }
 
-function buildFollowupData(quiz: QuizDetail, categoryQuizzes: QuizCategoryQuiz[]) {
+function buildFollowupData(quiz: QuizDetail, categoryQuizzes: QuizListItem[]) {
   const otherQuizzes = categoryQuizzes.filter((q) => q.id !== quiz.id);
   const usedQuizIds = new Set<number>();
 
@@ -307,7 +264,7 @@ export async function generateMetadata({
   const { category, quizId } = await params;
   // ここで notFound() を呼ぶと title がサイト共通のものになる。
   // 404 はページ本体の notFound() が返すので、メタデータは title だけ返す。
-  const quiz = await findQuiz(quizId);
+  const quiz = await getQuizDetail(quizId);
   if (!quiz) {
     return { title: 'クイズが見つかりません' };
   }
