@@ -10,9 +10,9 @@ export interface Payment {
   amount: number; currency: string; description?: string; createdAt: string; updatedAt: string;
 }
 
-const paymentKey = (stripeSessionId: string) => ({ pk: `PAYMENT#${stripeSessionId}`, sk: 'PAYMENT' });
-const historyKey = (payment: Payment) => ({ pk: `USERPAYMENT#${payment.userId}`, sk: `${payment.createdAt}#${payment.stripeSessionId}` });
-const intentKey = (intentId: string) => ({ pk: `INTENT#${intentId}`, sk: 'INTENT' });
+export const paymentKey = (stripeSessionId: string) => ({ pk: `PAYMENT#${stripeSessionId}`, sk: 'PAYMENT' });
+export const historyKey = (payment: Pick<Payment, 'userId' | 'createdAt' | 'stripeSessionId'>) => ({ pk: `USERPAYMENT#${payment.userId}`, sk: `${payment.createdAt}#${payment.stripeSessionId}` });
+export const intentKey = (intentId: string) => ({ pk: `INTENT#${intentId}`, sk: 'INTENT' });
 
 /**
  * 決済を1件追加する。同じ stripeSessionId があれば何もしない（false）。

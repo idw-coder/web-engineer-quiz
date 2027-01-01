@@ -6,6 +6,7 @@
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "import:quizzes": "tsx scripts/import-quizzes.ts",
+    "import:users": "tsx scripts/import-users.ts",
     "dev": "tsx src/server.ts",
     "test": "node --import tsx --test test/*.test.ts",
     "test:aws": "DYNAMODB=aws TABLE_PREFIX=quiz-verify tsx --test test/prototype.test.ts",

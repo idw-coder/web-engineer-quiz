@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process';
 
+import type { UserSource } from './user-items.ts';
+
 /** ローカルの mysql コンテナから JSON で読む（SELECT だけ）。パスワードはコンテナ内の環境変数を使い、ここには出さない */
 export function select<T>(sql: string): T[] {
   const out = execFileSync('docker', ['exec', '-i', 'mysql', 'sh', '-c',
@@ -20,4 +22,15 @@ export const readAll = () => ({
   tags: select<{ id: number; slug: string; name: string }>(`SELECT JSON_OBJECT('id',id,'slug',slug,'name',name) FROM quiz_tag ORDER BY id;`),
   taggings: select<{ quiz_id: number; quiz_tag_id: number }>(`SELECT JSON_OBJECT('quiz_id',quiz_id,'quiz_tag_id',quiz_tag_id) FROM quiz_tagging ORDER BY id;`),
   categories: select<{ id: number; slug: string; category_name: string; description: string | null; display_order: number | null; deleted_at: string | null }>(`SELECT JSON_OBJECT('id',id,'slug',slug,'category_name',category_name,'description',description,'display_order',display_order,'deleted_at',${iso('deleted_at')}) FROM quiz_category ORDER BY id;`),
+});
+
+/** 個人情報を含む。画面やログに出さないこと */
+export const readUsers = (): UserSource => ({
+  users: select(`SELECT JSON_OBJECT('id',id,'name',name,'email',email,'googleId',googleId,'microsoftId',microsoftId,'stripeCustomerId',stripeCustomerId,'createdAt',${iso('createdAt')},'updatedAt',${iso('updatedAt')},'deletedAt',${iso('deletedAt')}) FROM user ORDER BY id;`),
+  meta: select(`SELECT JSON_OBJECT('userId',userId,'metaKey',metaKey,'metaValue',metaValue) FROM user_meta;`),
+  sessions: select(`SELECT JSON_OBJECT('id',id,'userId',userId,'expiresAt',${iso('expiresAt')}) FROM session;`),
+  answers: select(`SELECT JSON_OBJECT('userId',user_id,'quizId',quiz_id,'categoryId',category_id,'isCorrect',is_correct,'answeredAt',${iso('answered_at')}) FROM quiz_answers;`),
+  payments: select(`SELECT JSON_OBJECT('userId',userId,'stripeSessionId',stripeSessionId,'stripePaymentIntentId',stripePaymentIntentId,'status',status,'amount',amount,'currency',currency,'description',description,'createdAt',${iso('createdAt')},'updatedAt',${iso('updatedAt')}) FROM payment;`),
+  // 次の番号は最大24時間前の値が返ることがあるので、保存された値を使わせない
+  nextUserId: select<{ next: number }>(`SET information_schema_stats_expiry = 0; SELECT JSON_OBJECT('next',COALESCE(AUTO_INCREMENT,1)) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'user';`)[0]!.next,
 });

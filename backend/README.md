@@ -18,6 +18,7 @@ pnpm install
 pnpm db:up            # DynamoDB Local
 pnpm test
 pnpm import:quizzes   # ローカルの mysql コンテナからクイズだけを読み、全問を照合する
+pnpm import:users     # ユーザー、回答履歴、決済も移して照合する（個人情報を含むので、AWS には書き込まない）
 pnpm dev              # http://127.0.0.1:8011/api
 pnpm db:down
 ```
@@ -60,6 +61,16 @@ terraform -chdir=infra destroy                   # 終わったら消す。デ�
 - Google ログインも試すときは、Google の OAuth 設定に `<site_url>/api/auth/google/callback` を追加する
 - 費用の通知は、AWSアカウントにすでにある予算（アカウント全体が対象）を使う。Terraform では作らない
 - 状態ファイル `infra/terraform.tfstate` は手元にだけ置き、Git に入れない。なくすと `destroy` で消せなくなる
+
+## ユーザーのデータの移行
+
+`pnpm import:users` で、ユーザー、権限、ログイン状態、回答履歴、決済を `user` テーブルに移す。書いたあとにテーブル全体を MySQL の内容と比べ、失敗したときは空のテーブルからやり直す。期限の切れたログインと、ユーザーのいない回答は移さない。
+
+本番で移す前に、次の準備が要る。
+
+- 今は AWS への書き込みを止めてあるので、固定した書き込みの量（毎秒10）に合わせた速さで書くように直してから外す
+- 本番の MySQL と Next.js のコンテナの時刻が、どちらも UTC であることを確かめる（`docker exec nextjs date +%Z`）。回答の日時は、時差の情報なしで保存されているため。開発用の MySQL には、Mac から保存した日本時間の回答が少し混ざっていて、9時間ずれて移る
+- 移している間に変わらないよう、サイトへの書き込みを止める
 
 ## 問題数の保存
 
