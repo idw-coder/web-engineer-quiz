@@ -4,8 +4,7 @@ import { ChevronRight, Search } from 'lucide-react';
 import SearchClient from './SearchClient';
 import { getAllBooks } from '@/lib/books';
 import { searchBooks } from '@/lib/searchBooks';
-import { searchQuizzes as searchQuizzesFromServer } from '@/lib/server/quizSearch';
-import { getQuizCategories, getQuizTags, type QuizTag, type QuizTagWithCount } from '@/lib/server/quizApi';
+import { getQuizCategories, getQuizTags, searchQuizzes as searchQuizzesFromServer, type QuizTag, type QuizTagWithCount } from '@/lib/server/quizApi';
 
 import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
@@ -42,7 +41,7 @@ async function searchQuizzes(q: string): Promise<{ quizzes: SearchQuiz[]; failed
   if (!q.trim()) return { quizzes: [], failed: false };
 
   try {
-    const { quizzes } = await searchQuizzesFromServer({ q });
+    const quizzes = await searchQuizzesFromServer(q);
     return {
       quizzes: quizzes.map((quiz) => ({
         id: quiz.id,
@@ -50,8 +49,8 @@ async function searchQuizzes(q: string): Promise<{ quizzes: SearchQuiz[]; failed
         question: quiz.question,
         tags: quiz.tags,
         categoryId: quiz.category_id,
-        categorySlug: quiz.category_slug ?? '',
-        categoryName: quiz.category_name ?? '',
+        categorySlug: quiz.category_slug,
+        categoryName: quiz.category_name,
       })),
       failed: false,
     };

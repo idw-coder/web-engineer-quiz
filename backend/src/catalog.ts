@@ -1,13 +1,13 @@
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import { PutCommand } from '@aws-sdk/lib-dynamodb';
 
-import { QUIZ_TABLE, type TransactStep, allocateIds, db, transact } from './db.ts';
+import { QUIZ_TABLE, type TransactStep, allocateIds, db, isThrottled, transact } from './db.ts';
 import {
   type Category, type Listing, NOT_EXISTS, type QuizInput, QuizError, type QuizItem, type Tag,
   createQuiz, del, getCategories, getItem, getTags, invalidateCounts, keys, put, queryPk, updateQuiz, withRetry,
 } from './quiz.ts';
 
-/** 全カテゴリーの一覧用の行。全問を読むので、読み込みの量が大きい（418問で約30） */
+/** 全カテゴリーの一覧用の行。全問を読むので、読み込みの量が大きい（418問で約50） */
 async function getAllListings() {
   const categories = await getCategories();
   return (await Promise.all(categories.map((category) => queryPk<Listing>(`CATQUIZ#${category.id}`)))).flat();
@@ -16,7 +16,6 @@ async function getAllListings() {
 interface Counts { categories: Record<string, number>; tags: Record<string, number> }
 export const COUNTS_TTL_MS = 5 * 60_000;
 const COUNTS_RETRY_MS = 60_000;
-const THROTTLED = new Set(['ProvisionedThroughputExceededException', 'ThrottlingException', 'RequestLimitExceeded']);
 
 /** 削除済みのカテゴリーとクイズは数えない（今のMySQL版は、削除済みのクイズも数えている） */
 async function countQuizzes(): Promise<Counts> {
@@ -43,7 +42,7 @@ export async function getCounts(now = Date.now()): Promise<Counts> {
   try {
     counts = await countQuizzes();
   } catch (error) {
-    if (!old || !(error instanceof Error) || !THROTTLED.has(error.name)) throw error;
+    if (!old || !isThrottled(error)) throw error;
     // 読み込みの上限を超えたら、古い数を1分だけ使う。続けて数え直すと、クイズの表示まで断られるため
     counts = old;
     at = now - COUNTS_TTL_MS + COUNTS_RETRY_MS;

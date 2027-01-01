@@ -2,27 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { getAllBooks } from '@/lib/books';
 import { searchBooks } from '@/lib/searchBooks';
-import { getQuizCategories } from '@/lib/server/quizApi';
-import { searchQuizzes } from '@/lib/server/quizSearch';
+import { getQuizCategories, searchQuizzes } from '@/lib/server/quizApi';
 
 export const runtime = 'nodejs';
-
-interface Tag {
-  id: number;
-  slug: string;
-  name: string;
-  quiz_count?: number;
-}
-
-interface ApiQuiz {
-  id: number;
-  slug: string;
-  question: string;
-  tags: Tag[];
-  category_id: number;
-  category_slug: string | null;
-  category_name: string | null;
-}
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -39,22 +21,23 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  const [quizSearchResult, bookResults] = await Promise.all([
-    searchQuizzes({ q }),
-    Promise.resolve(searchBooks(q)),
-  ]);
-  const quizResults = quizSearchResult.quizzes as ApiQuiz[];
+  // クイズの検索だけが失敗したときも、教科書の結果は返す
+  const quizzes = await searchQuizzes(q).catch((error: unknown) => {
+    console.error('[site-search] Failed to search quizzes:', error);
+    return null;
+  });
 
   return NextResponse.json({
-    bookResults: bookResults.slice(0, 8),
-    quizResults: quizResults.slice(0, 8).map((quiz) => ({
+    bookResults: searchBooks(q).slice(0, 8),
+    quizSearchFailed: quizzes === null,
+    quizResults: (quizzes ?? []).slice(0, 8).map((quiz) => ({
       id: quiz.id,
       slug: quiz.slug,
       question: quiz.question,
       categoryId: quiz.category_id,
-      categorySlug: quiz.category_slug ?? '',
-      categoryName: quiz.category_name ?? '',
-      tags: quiz.tags ?? [],
+      categorySlug: quiz.category_slug,
+      categoryName: quiz.category_name,
+      tags: quiz.tags,
     })),
   });
 }

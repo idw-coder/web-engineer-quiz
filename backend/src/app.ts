@@ -15,6 +15,7 @@ import { consumeRate } from './db.ts';
 import { fetchGoogleProfile, getGoogleUrl } from './google.ts';
 import { getPayment, getPayments, processStripeEvent } from './payment.ts';
 import { AGENT_AUTHOR_ID, type QuizInput, QuizError, createAgentQuizzes, createQuiz, deleteQuiz, getCategories, getCategoryQuizzes, getQuiz, getQuizzesByIds, listAgentQuizzes, updateQuiz } from './quiz.ts';
+import { searchQuizzes } from './search.ts';
 import { type Answer, type User, SESSION_SECONDS, UserError, addAnswer, createSession, deleteSession, deleteUser, findOrCreateGoogleUser, findSessionUser, getAnswers, getUser, getUsers, syncAnswers, updateUser } from './user.ts';
 
 type LoginUser = NonNullable<Awaited<ReturnType<typeof findSessionUser>>>;
@@ -129,6 +130,7 @@ const auth = new Hono<Env>()
 
 /** 誰でも呼べるので、1回で読む数を抑える。復習の対象は多くても全問題数なので、それより多めにしてある */
 const MAX_SEARCH_IDS = 1000;
+const MAX_SEARCH_LENGTH = 100;
 
 const quiz = new Hono<Env>()
   .get('/categories', async (c) => c.json(await getCategoriesWithCount()))
@@ -150,6 +152,11 @@ const quiz = new Hono<Env>()
   .delete('/tags/:id{[0-9]+}', require('editor'), async (c) => c.json(await deleteTag(id(c.req.param('id')))))
   .get('/category/:id{[0-9]+}/quizzes', async (c) => c.json(await getCategoryQuizzes(id(c.req.param('id')), c.req.query())))
   .get('/search', async (c) => {
+    const q = c.req.query('q')?.trim();
+    if (q !== undefined) {
+      if (c.req.query('ids') !== undefined || q === '' || q.length > MAX_SEARCH_LENGTH) return c.json({ error: 'Invalid q' }, 400);
+      return c.json(await searchQuizzes(q));
+    }
     const ids = (c.req.query('ids') ?? '').split(',');
     if (ids.length > MAX_SEARCH_IDS || ids.some((value) => !/^[1-9][0-9]{0,9}$/.test(value))) return c.json({ error: 'Invalid ids' }, 400);
     return c.json(await getQuizzesByIds(ids.map(Number)));

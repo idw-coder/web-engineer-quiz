@@ -179,6 +179,9 @@ test('HTTP: 復習ページ用に、番号で問題をまとめて引ける。10
   assert.deepEqual(await response.json(), [kept, last].map(({ id, question }) => ({
     id, question, category_slug: category.slug, category_name: category.category_name,
   })));
+  for (const query of ['q=', 'q=%20', `q=${'a'.repeat(101)}`, 'q=a&ids=1', '']) {
+    assert.equal((await request(`/quiz/search?${query}`)).status, 400);
+  }
   for (const ids of ['', 'a', '1,', '0', '1.5', Array(1001).fill(1).join(',')]) {
     assert.equal((await request(`/quiz/search?ids=${ids}`)).status, 400);
   }

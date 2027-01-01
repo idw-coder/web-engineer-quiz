@@ -28,6 +28,16 @@ export interface QuizListItem {
   tags: QuizTag[];
 }
 
+export interface QuizSearchItem {
+  id: number;
+  slug: string;
+  category_id: number;
+  category_slug: string;
+  category_name: string;
+  question: string;
+  tags: QuizTag[];
+}
+
 export interface QuizChoice {
   id: number;
   choice_text: string;
@@ -65,6 +75,10 @@ export async function getCategoryQuizzes(
   if (filter.tagSlug) params.set('tagSlug', filter.tagSlug);
   return readJson(await request(`/category/${categoryId}/quizzes?${params}`));
 }
+
+/** 問題文と解説文から探す。APIが受け付けるのは100文字までなので、長い検索語は先頭だけを使う */
+export const searchQuizzes = async (q: string) =>
+  readJson<QuizSearchItem[]>(await request(`/search?${new URLSearchParams({ q: q.slice(0, 100) })}`));
 
 /** 存在しないIDや不正なIDは null。それ以外の失敗は例外のまま投げる */
 export async function getQuizDetail(quizId: string): Promise<QuizDetail | null> {

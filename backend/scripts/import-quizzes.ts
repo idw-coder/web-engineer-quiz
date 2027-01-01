@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { gzipSync } from 'node:zlib';
 import { PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 
 import { QUIZ_TABLE, batchWrite, createTables, db, onAws } from '../src/db.ts';
-import { AGENT_AUTHOR_ID, type QuizItem, getCategories, getCategoryQuizzes, getQuiz, invalidateCounts, keys, toListing } from '../src/quiz.ts';
+import { AGENT_AUTHOR_ID, type QuizItem, getCategories, getCategoryQuizzes, getQuiz, invalidateCounts, keys, queryPk, toListing } from '../src/quiz.ts';
 import { readAll, toIso } from './mysql.ts';
 
 const source = readAll();
@@ -68,6 +66,8 @@ for (const category of categories) {
     (await getCategoryQuizzes(category.id)).map(({ id, tags }) => ({ id, tags })),
     live.filter((quiz) => quiz.categoryId === category.id).map((quiz) => ({ id: quiz.id, tags: tagsOf(quiz) })),
   );
+  // 検索に使う解説文も含めて、一覧の行を比べる
+  assert.deepEqual(await queryPk(`CATQUIZ#${category.id}`), live.filter((quiz) => quiz.categoryId === category.id).map(toListing));
 }
 console.log(`一致: クイズ ${live.length} 問、カテゴリー ${categories.length} 件。最大ID ${maxId}`);
 
@@ -77,13 +77,3 @@ const capacity = async (pk: string) => {
 };
 const biggest = categories.map((category) => ({ id: category.id, slug: category.slug, count: live.filter((quiz) => quiz.categoryId === category.id).length })).sort((a, b) => b.count - a.count)[0]!;
 console.log('読み取り量 一番多いカテゴリー', biggest.slug, await capacity(`CATQUIZ#${biggest.id}`), 'タグ', await capacity('TAG'));
-
-// 検索用JSON
-const full = live.map((quiz) => ({ id: quiz.id, c: quiz.categoryId, q: quiz.question, t: tagsOf(quiz).map((tag) => tag.slug), e: quiz.explanation ?? '' }));
-const light = full.map(({ e: _, ...rest }) => rest);
-mkdirSync('data', { recursive: true });
-for (const [name, data] of Object.entries({ 'search-light': light, 'search-full': full })) {
-  const json = JSON.stringify(data);
-  writeFileSync(`data/${name}.json`, json);
-  console.log(`${name}.json ${(Buffer.byteLength(json) / 1024).toFixed(0)}KB gzip ${(gzipSync(json).length / 1024).toFixed(0)}KB`);
-}

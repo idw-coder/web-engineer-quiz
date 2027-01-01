@@ -10,7 +10,7 @@ import {
   judgeDailyLimit,
   judgeSlugConflicts,
 } from '../../src/lib/server/agentQuizCreateRules.ts';
-import { isTiptapDoc } from '../../src/lib/quizContent.ts';
+import { isTiptapDoc, toPlainText } from '../../src/lib/quizContent.ts';
 import { QUIZ_TABLE, TransactFailed, type TransactStep, allocateIds, backoff, batchGet, db, queryAll, transact } from './db.ts';
 
 export interface Choice { id: number; choice_text: string; is_correct: boolean; display_order?: number }
@@ -66,10 +66,12 @@ export const keys = {
   counts: { pk: 'COUNTS', sk: 'COUNTS' },
 };
 
+/** 一覧の行。解説文は検索（search.ts）のためだけに持つ */
 export const toListing = (quiz: QuizItem) => ({
   ...keys.listing(quiz.categoryId, quiz.id),
   id: quiz.id, slug: quiz.slug, question: quiz.question, tagIds: quiz.tagIds,
   createdAt: quiz.createdAt, updatedAt: quiz.updatedAt,
+  explanationText: toPlainText(quiz.explanation),
 });
 export type Listing = ReturnType<typeof toListing>;
 
@@ -77,9 +79,10 @@ export async function getItem<T>(Key: { pk: string; sk: string }): Promise<T | u
   return (await db.send(new GetCommand({ TableName: QUIZ_TABLE, Key, ConsistentRead: true }))).Item as T | undefined;
 }
 
-export function queryPk<T>(pk: string): Promise<T[]> {
+/** 結果整合（ConsistentRead: false）なら、読み込みの量が半分で済む */
+export function queryPk<T>(pk: string, ConsistentRead = true): Promise<T[]> {
   return queryAll<T>({
-    TableName: QUIZ_TABLE, ConsistentRead: true,
+    TableName: QUIZ_TABLE, ConsistentRead,
     KeyConditionExpression: 'pk = :pk', ExpressionAttributeValues: { ':pk': pk },
   });
 }
@@ -108,7 +111,7 @@ async function assertCategory(id: number): Promise<void> {
   if (!category || category.deletedAt) throw new QuizError('category_not_found');
 }
 
-function resolveTags(tagIds: number[], tags: Tag[]): Tag[] {
+export function resolveTags(tagIds: number[], tags: Tag[]): Tag[] {
   return tags
     .filter((tag) => tagIds.includes(tag.id))
     .map(({ id, slug, name }) => ({ id, slug, name }))
@@ -144,7 +147,7 @@ export async function getQuiz(id: number) {
 }
 
 /** 全角・半角と大文字・小文字の違いを無視して比べる */
-const normalize = (text: string) => text.normalize('NFKC').toLowerCase();
+export const normalize = (text: string) => text.normalize('NFKC').toLowerCase();
 
 export async function getCategoryQuizzes(categoryId: number, { q, tagSlug }: { q?: string; tagSlug?: string } = {}) {
   const [, rows, tags] = await Promise.all([assertCategory(categoryId), queryPk<Listing>(`CATQUIZ#${categoryId}`), getTags()]);

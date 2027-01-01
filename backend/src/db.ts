@@ -82,6 +82,10 @@ export async function batchGet<T>(table: string, keys: Record<string, unknown>[]
   return items;
 }
 
+const THROTTLED = new Set(['ProvisionedThroughputExceededException', 'ThrottlingException', 'RequestLimitExceeded']);
+/** 固定した読み書きの量を超えて断られたか */
+export const isThrottled = (error: unknown): boolean => error instanceof Error && THROTTLED.has(error.name);
+
 type TransactOperation = NonNullable<TransactWriteCommandInput['TransactItems']>[number];
 export interface TransactStep { label: string; op: TransactOperation }
 

@@ -28,7 +28,7 @@
 - Tailwind CSS 4、MUI、Mantine
 - Velite（`content/books` のMDX → `.velite/`）
 - Hono / DynamoDB（`backend`）
-- MySQL 8.4（`mysql2`。まだ移していないキーワード検索・CSV・決済の開始・Microsoftログインだけが使う）
+- MySQL 8.4（`mysql2`。まだ移していないCSV・決済の開始・Microsoftログインだけが使う）
 - Stripe
 
 ## ローカルで動かす

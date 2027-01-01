@@ -69,6 +69,8 @@ interface BootstrapResponse {
 interface SearchResponse {
   bookResults: SearchBookResult[];
   quizResults: SearchQuizResult[];
+  /** クイズの検索だけが失敗し、教科書の結果だけを返したとき true */
+  quizSearchFailed?: boolean;
 }
 
 interface HeaderSearchProps {
@@ -271,6 +273,7 @@ export default function HeaderSearch({ books, className }: HeaderSearchProps) {
             bookResults: data.bookResults ?? [],
             quizResults: data.quizResults ?? [],
           });
+          setSearchError(Boolean(data.quizSearchFailed));
           setActiveIndex(0);
           setSearching(false);
         })
@@ -448,6 +451,11 @@ export default function HeaderSearch({ books, className }: HeaderSearchProps) {
                   <>
                     {hasResults && (
                       <div className="space-y-4">
+                        {searchError && (
+                          <p role="status" className="px-3 text-xs font-medium text-ink-muted">
+                            クイズの検索に失敗したため、教科書の結果のみ表示しています
+                          </p>
+                        )}
                         {bookCandidates.length > 0 && (
                           <div>
                             <p className="mb-1 flex items-center gap-1.5 px-3 text-xs font-black text-ink-muted">
