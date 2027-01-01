@@ -81,6 +81,34 @@ RDSのDBクラスターと、クラスターに属さないDBインスタンス�
 
 ---
 
+## サービスロール
+
+CloudFormationは、標準では、スタックを操作した人の権限でリソースを作ります。**サービスロール**を指定すると、代わりにそのIAMロールの権限を使います。
+
+<Figure
+  src="/images/aws-saa-c03-cloudformation-service-role.drawio.svg"
+  alt="エンジニアがサービスロールを指定してCloudFormationを実行し、CloudFormationがサービスロールの権限でEC2、S3、RDSを作成・変更・削除する図。エンジニアがEC2、S3、RDSを直接操作することは許可しない"
+  width={662}
+  height={322}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+| 権限を付ける相手 | 付ける権限 |
+|---|---|
+| エンジニア | CloudFormationの操作と、`iam:PassRole` |
+| サービスロール | EC2、S3、RDSなど、スタックで扱うリソースの操作 |
+
+直接の操作ができないのは、エンジニアのIAMポリシーでEC2、S3、RDSの操作を許可していないためです。
+
+`iam:PassRole` は、AWSのサービスにIAMロールを渡すことを許可する権限です。対象は、渡してよいロールだけに絞ります。
+
+<Marker>「リソースを直接操作させず、CloudFormationからだけ作らせたい」という要件なら、本人にはCloudFormationの操作と `iam:PassRole` だけを許可し、リソースの権限はサービスロールに付けます。</Marker>
+
+指定したサービスロールは、スタックの作成後に外せません。そのスタックを操作できるほかの利用者も、`iam:PassRole` なしでこのロールを使えるので、ロールの権限は必要な分だけにします。設定はAWS公式の[CloudFormationのサービスロール](https://docs.aws.amazon.com/ja_jp/AWSCloudFormation/latest/UserGuide/using-iam-servicerole.html)で確認できます。
+
+---
+
 ## Change Set
 
 **Change Set**は、スタックを更新する前に、どのリソースが追加・変更・削除されるかを確認する機能です。

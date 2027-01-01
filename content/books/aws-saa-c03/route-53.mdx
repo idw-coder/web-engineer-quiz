@@ -10,12 +10,21 @@ order: 6
 
 ## ホストゾーン
 
-ホストゾーンは、1つのドメインとそのサブドメインのレコードをまとめて管理する単位です。
+ホストゾーンは、1つのドメインとそのサブドメインのレコードをまとめて管理する単位です。パブリックとプライベートの違いは、どこからの問い合わせに答えるかです。
 
 | 種類 | 応答する相手 |
 |---|---|
 | パブリックホストゾーン | インターネット |
 | プライベートホストゾーン | 関連付けたVPCの中。オンプレミスから引くには、後述のインバウンドエンドポイントを使う |
+
+<Figure
+  src="/images/aws-saa-c03-route-53-hosted-zones.drawio.svg"
+  alt="インターネットの利用者がwww.example.comを問い合わせると、パブリックホストゾーンが公開用のALBを返す。VPC内のEC2がdb.example.internalを問い合わせると、プライベートホストゾーンが10.0.1.20を返す。インターネットの利用者がdb.example.internalを問い合わせても、プライベートホストゾーンは答えない"
+  width={662}
+  height={374}
+  maxWidth="662px"
+  maxHeight="none"
+/>
 
 プライベートホストゾーンを使うVPCでは、`enableDnsHostnames` と `enableDnsSupport` を有効にします。同じドメイン名でパブリックとプライベートの両方を作ると、社内と社外で違う応答を返せます（スプリットビューDNS）。
 
@@ -25,7 +34,7 @@ order: 6
 
 | | エイリアスレコード | CNAMEレコード |
 |---|---|---|
-| 向き先 | ELB、CloudFront、S3の静的ウェブサイトなど特定のAWSリソースか、同じホストゾーンのレコード | 任意のDNS名 |
+| 向き先 | ELB、CloudFront、API Gateway、S3の静的ウェブサイトなど特定のAWSリソースか、同じホストゾーンのレコード | 任意のDNS名 |
 | `example.com` のようなドメインの頂点（Zone Apex） | 作れる | 作れない |
 | クエリ料金 | AWSリソース向けは無料 | かかる |
 
@@ -75,6 +84,16 @@ S3の静的ウェブサイトに向けるときは、レコード名とバケッ
 <Marker>「近いリージョンへ送りながら、一部の通信を別のリージョンへ移したい」という要件なら、地理的近接性ルーティングでバイアスを変えます。</Marker>
 
 仕様はAWS公式の[地理的近接性ルーティング](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/routing-policy-geoproximity.html)、[位置情報ルーティング](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/routing-policy-geo.html)、[レイテンシーに基づくルーティング](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/routing-policy-latency.html)で確認できます。
+
+### Traffic Flow
+
+**Traffic Flow**は、加重、レイテンシー、フェイルオーバーなど複数のルーティングポリシーを組み合わせた設定を、画面上のツリー（ビジュアルエディタ）で作る機能です。
+
+作った設定は**トラフィックポリシー**として保存します。ドメイン名を指定して適用すると、必要なレコードがまとめて作られます。変更はバージョンとして残るので、前のバージョンにも戻せます。
+
+<Marker>複数のルーティングポリシーを組み合わせた複雑な設定なら、Traffic Flowのビジュアルエディタを使います。</Marker>レコードを作れるのは、パブリックホストゾーンだけです。
+
+仕様はAWS公式の[Traffic Flow](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/traffic-flow.html)で確認できます。
 
 ---
 

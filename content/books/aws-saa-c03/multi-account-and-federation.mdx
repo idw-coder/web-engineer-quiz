@@ -198,7 +198,7 @@ AWS公式の[IAM Identity Centerとは](https://docs.aws.amazon.com/ja_jp/single
 <Figure
   src="/images/aws-saa-c03-id-federation-options.drawio.svg"
   alt="5つの選択肢の流れを比べた図。IAM Identity Centerは社内のIdPからSAML 2.0で認証結果を受け取り、複数アカウントのIAMロールにつなぐ。SAML 2.0フェデレーションとOIDCフェデレーションはAWS STSが、Amazon CognitoはCognitoが認証結果を受け取る。カスタムIDブローカーは自社開発のブローカーがAWS STSを呼び出す"
-  caption="カスタムIDブローカーは、AssumeRoleを使う場合の流れ"
+  caption="カスタムIDブローカーは、AssumeRoleを使う場合の流れ。Amazon CognitoもSTSで一時認証情報を得るが、図では省略"
   width={662}
   height={684}
   maxWidth="662px"

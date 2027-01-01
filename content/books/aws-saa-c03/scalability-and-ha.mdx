@@ -88,6 +88,19 @@ ALBは、リスナールールの条件に合うリクエストを、指定し�
 
 設定の詳細はAWS公式の[HTTPSリスナーの作成](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/application/create-https-listener.html)と[ALBの証明書](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/application/https-listener-certificates.html)で確認できます。
 
+### NLBのSecurity Group
+
+NLBにもSecurity Groupを付けられます。特定のIPアドレスからだけ、EC2で動くSFTPサーバー（TCP 22番）に接続させるなら、次のように設定します。
+
+| 設定する場所 | 許可する送信元 |
+|---|---|
+| NLBのSecurity Group | 接続を許可するクライアントのIPアドレス |
+| EC2のSecurity Group | NLBのSecurity Group |
+
+<Marker>クライアントのIPアドレスはNLB側で絞り、EC2側ではNLBのSecurity Groupだけを許可します。</Marker>NLBがクライアントのIPアドレスを保持したままEC2へ送る設定でも、この方法で許可できます。
+
+Security Groupは、NLBを作るときに付けます。付けずに作ったNLBには、後から付けられません（[NLBのSecurity Group](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/network/load-balancer-security-groups.html)）。
+
 ### Gateway Load Balancer
 
 **Gateway Load Balancer**（GWLB）は、ファイアウォールや侵入検知・防御システムなどの仮想アプライアンスへ通信を振り分けるロードバランサーです。ネットワーク層（レイヤー3）で動き、すべてのポートのIPパケットを受け取ります。

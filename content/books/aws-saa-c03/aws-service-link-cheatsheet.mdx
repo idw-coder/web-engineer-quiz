@@ -41,6 +41,7 @@ chapterLabel: '付録'
 | AWS Security Hub / Security Hub CSPM | 複数のサービス・アカウントの検出結果を集約。セキュリティ標準の評価はCSPMが担当 | [AWS Security Hub](/books/aws-saa-c03/application-security#aws-security-hub) |
 | AWS Secrets Manager | パスワードやAPIキーなどのシークレットを保管・ローテーション | [Secrets Manager](/books/aws-saa-c03/application-security#secrets-manager) |
 | AWS Key Management Service（KMS） | 暗号鍵を作成・管理し、暗号化を制御 | [AWS KMS](/books/aws-saa-c03/data-security#aws-kms) |
+| AWS Encryption SDK | データキーを使った暗号化をアプリケーションに組み込むライブラリ | [データキー](/books/aws-saa-c03/data-security#データキー) |
 | AWS CloudHSM | 利用者専用のHSMで暗号鍵を保管・使用 | [AWS CloudHSM](/books/aws-saa-c03/data-security#aws-cloudhsm) |
 | AWS Certificate Manager（ACM） | AWS統合サービスで使うTLS証明書を発行・更新 | [転送中の暗号化とACM証明書の更新](/books/aws-saa-c03/data-security#転送中の暗号化とacm証明書の更新) |
 | AWS Artifact | AWSのコンプライアンスレポートや契約文書を取得 | [AWS Artifact](/books/aws-saa-c03/data-security#aws-artifact) |
@@ -71,6 +72,7 @@ chapterLabel: '付録'
 | Gateway Load Balancer | 仮想アプライアンスへ通信を振り分ける | [Gateway Load Balancer](/books/aws-saa-c03/scalability-and-ha#gateway-load-balancer) |
 | Amazon Route 53 | DNS、ルーティング、ヘルスチェックを提供 | [Route 53](/books/aws-saa-c03/route-53) |
 | 地理的近接性ルーティング | 距離で送り先を決め、バイアスで範囲を調整 | [地理的近接性ルーティング](/books/aws-saa-c03/route-53#地理的近接性ルーティング) |
+| Route 53 Traffic Flow | 複数のルーティングポリシーの組み合わせを、画面上のツリーで設定 | [Traffic Flow](/books/aws-saa-c03/route-53#traffic-flow) |
 | Route 53 VPC Resolver | VPCとオンプレミスの間でDNSクエリを転送 | [Route 53 VPC Resolver](/books/aws-saa-c03/route-53#route-53-vpc-resolver) |
 | Amazon CloudFront | CDNとしてコンテンツをエッジから配信・キャッシュ | [Amazon CloudFront](/books/aws-saa-c03/network-performance#amazon-cloudfront) |
 | CloudFrontのOAC | S3へのアクセスをCloudFront経由だけに限定 | [CloudFrontのオリジンアクセスコントロール](/books/aws-saa-c03/network-performance#cloudfrontのオリジンアクセスコントロールoac) |
@@ -128,6 +130,7 @@ chapterLabel: '付録'
 | Amazon Elastic Block Store（EBS） | EC2で使う永続ブロックストレージ | [Amazon EBS](/books/aws-saa-c03/ebs-volumes#amazon-ebs) |
 | DeleteOnTermination | EC2の終了時にEBSボリュームも削除するかを決める設定 | [DeleteOnTermination](/books/aws-saa-c03/ebs-volumes#deleteontermination) |
 | EBS Elastic Volumes（ModifyVolume） | EC2にアタッチしたまま、サイズ・タイプ・性能を変更 | [Elastic Volumes](/books/aws-saa-c03/ebs-volumes#elastic-volumes) |
+| EBSのRAID 0 | 複数のボリュームに分けて書き込み、IOPSとスループットを増やす構成 | [RAID 0](/books/aws-saa-c03/ebs-volumes#raid-0) |
 | Amazon Data Lifecycle Manager（DLM） | EBSスナップショットとAMIの作成・保持・削除を自動化 | [Amazon Data Lifecycle Manager](/books/aws-saa-c03/ebs-volumes#amazon-data-lifecycle-manager) |
 | Amazon Elastic File System（EFS） | 複数のLinux環境で共有できるファイルストレージ | [Amazon EFS](/books/aws-saa-c03/efs-and-fsx#amazon-efs) |
 | Amazon FSx | Windows、Lustre、ONTAP、OpenZFS向けファイルストレージ | [Amazon FSx](/books/aws-saa-c03/efs-and-fsx#amazon-fsx) |
@@ -163,6 +166,7 @@ chapterLabel: '付録'
 | 書き込みスルー | DBへの書き込みのたびにキャッシュも更新 | [書き込みスルー](/books/aws-saa-c03/database-selection#書き込みスルー) |
 | Amazon DocumentDB | MongoDB互換APIを持つドキュメントDB | [Amazon DocumentDB](/books/aws-saa-c03/database-selection#amazon-documentdb) |
 | Amazon Neptune | グラフデータベース | [Amazon Neptune](/books/aws-saa-c03/database-selection#amazon-neptune) |
+| ベクトル検索 | S3 VectorsやOpenSearch Serviceなどで、意味の近い文章や画像を探す | [ベクトル検索](/books/aws-saa-c03/database-selection#ベクトル検索) |
 | Amazon Redshift | データウェアハウス | [Amazon Redshift](/books/aws-saa-c03/database-selection#amazon-redshift) |
 | RedshiftのゼロETL統合 | AuroraやDynamoDBなどのデータをRedshiftへ自動で複製 | [ゼロETL統合](/books/aws-saa-c03/database-selection#ゼロetl統合) |
 | Redshiftの拡張VPCルーティング | COPYとUNLOADの通信を必ずVPCに通す | [Redshiftの拡張VPCルーティング](/books/aws-saa-c03/database-selection#redshiftの拡張vpcルーティング) |
@@ -177,6 +181,7 @@ chapterLabel: '付録'
 |---|---|---|
 | Amazon API Gateway | REST・HTTP・WebSocket APIの入口を管理 | [Amazon API Gateway](/books/aws-saa-c03/decoupled-architecture#amazon-api-gateway) |
 | API Gatewayのステージ | デプロイしたAPIをdevやprodなどの名前で公開 | [API Gatewayのステージ](/books/aws-saa-c03/decoupled-architecture#api-gatewayのステージ) |
+| API Gatewayのカスタムドメイン | 既定のURLの代わりに、自分のドメインでAPIを公開 | [API Gatewayのカスタムドメイン](/books/aws-saa-c03/decoupled-architecture#api-gatewayのカスタムドメイン) |
 | API GatewayのCanaryリリース | リクエストの一部だけを新しいデプロイに送る | [API GatewayのCanaryリリース](/books/aws-saa-c03/decoupled-architecture#api-gatewayのcanaryリリース) |
 | Lambdaオーソライザー | API Gatewayの呼び出しを許可するかをLambda関数で判定 | [Lambdaオーソライザー](/books/aws-saa-c03/decoupled-architecture#lambdaオーソライザー) |
 | AWS AppSync | 複数のデータソースにつなげるGraphQL APIを提供 | [AWS AppSync](/books/aws-saa-c03/decoupled-architecture#aws-appsync) |
@@ -252,6 +257,7 @@ IaC（Infrastructure as Code）は、AWS構成をコードで定義し、同じ�
 | AWS CloudFormation | テンプレートからAWSリソースをスタックとして管理 | [AWS CloudFormation](/books/aws-saa-c03/infrastructure-as-code-and-operations#aws-cloudformation) |
 | AWS Cloud Development Kit（CDK） | プログラミング言語からCloudFormationテンプレートを生成 | [AWS CDK](/books/aws-saa-c03/infrastructure-as-code-and-operations#aws-cdk) |
 | AWS SAM | サーバーレス構成を短く書けるCloudFormationの拡張 | [AWS SAM](/books/aws-saa-c03/infrastructure-as-code-and-operations#aws-sam) |
+| CloudFormationのサービスロール | CloudFormationがリソースを作るときに使うIAMロール | [サービスロール](/books/aws-saa-c03/infrastructure-as-code-and-operations#サービスロール) |
 | CloudFormation StackSets | 複数アカウント・複数リージョンへスタックを展開 | [StackSets](/books/aws-saa-c03/infrastructure-as-code-and-operations#stacksets) |
 | AWS Service Catalog | 承認済みの構成を利用者がセルフサービスで起動 | [AWS Service Catalog](/books/aws-saa-c03/infrastructure-as-code-and-operations#aws-service-catalog) |
 | AWS Systems Manager Automation | 運用作業やAWS Configの修復をランブックで実行 | [Systems Manager Automation](/books/aws-saa-c03/infrastructure-as-code-and-operations#systems-manager-automation) |

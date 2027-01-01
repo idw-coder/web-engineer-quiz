@@ -108,7 +108,7 @@ AWS公式の[サブネットの設定](https://docs.aws.amazon.com/ja_jp/vpc/lat
 
 ## Security Group
 
-Security Groupは、EC2、ALB、RDSなどのENI（VPC内の仮想ネットワークインターフェイス）に付けるファイアウォールです。
+Security Groupは、EC2、ALB、NLB、RDSなどのENI（VPC内の仮想ネットワークインターフェイス）に付けるファイアウォールです。
 
 - 書けるのは**許可ルールだけ**。許可していない通信は通らない
 - **ステートフル**。許可した通信への応答は、反対方向のルールに関係なく通る
@@ -123,6 +123,8 @@ Security Groupは、EC2、ALB、RDSなどのENI（VPC内の仮想ネットワー
   maxWidth="662px"
   maxHeight="none"
 />
+
+<Marker>ロードバランサーの後ろにあるEC2では、送信元にロードバランサーのSecurity Groupを指定します。</Marker>こうすると、ロードバランサーを通らずにEC2へ直接届く通信は許可されません。ALBでも[NLB](/books/aws-saa-c03/scalability-and-ha#nlbのsecurity-group)でも同じです。
 
 送信元をSecurity Groupで指定すると、EC2のIPアドレスが変わっても、RDS側のルールを書き換えずに済みます。
 
