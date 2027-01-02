@@ -29,7 +29,7 @@ const zenMaruGothic = Zen_Maru_Gothic({
 import GoogleAdSense, { HideAdsForEntry } from '@/components/GoogleAdSense';
 import HeaderNav from '@/components/HeaderNav';
 import HeaderSearch from '@/components/HeaderSearch';
-import { getAllBooks } from '@/lib/books';
+import { getAllBooks, getBookMenuGroups } from '@/lib/books';
 import { SITE_URL } from '@/lib/site';
 import theme from '@/theme';
 
@@ -77,7 +77,6 @@ export default function RootLayout({
     bookSlug: book.bookSlug,
     title: book.title,
     description: book.description,
-    coverImage: book.coverImage,
   }));
 
   return (
@@ -130,7 +129,7 @@ export default function RootLayout({
                   className="min-w-0 flex-1 justify-end md:mx-4 md:justify-center"
                 />
                 <Suspense>
-                  <HeaderNav books={headerBooks} />
+                  <HeaderNav bookGroups={getBookMenuGroups()} />
                 </Suspense>
               </div>
             </header>

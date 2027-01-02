@@ -45,7 +45,7 @@ coverImage: '/images/books/nextjs-cover.png' # 任意。設定すると一覧カ
 `publishedAt` は `YYYY-MM-DD` 形式で指定する。公開日から1か月以内は、トップページと `/books` のカードにNEWバッジが自動表示される。
 `coverImage` を省略した場合は、テーマごとのデフォルトアイコン背景を表示する。
 
-一覧カードの表紙全面に、書名入りの画像を出すこともできる。700×1000pxのWebPを `public/images/books/book-cover-<bookSlug>.webp` に置き、`src/lib/book-theme.ts` のその本のテーマに `fullCover` を指定する。編集元のSVGは `docs/books/covers/` にある（フォントはmacOSのヒラギノ角ゴとMenlo）。ヘッダーのメニューには引き続き `coverImage` を使う。
+一覧カードの表紙全面に、書名入りの画像を出すこともできる。700×1000pxのWebPを `public/images/books/book-cover-<bookSlug>.webp` に置き、`src/lib/book-theme.ts` のその本のテーマに `fullCover` を指定する。編集元のSVGは `docs/books/covers/` にある（フォントはmacOSのヒラギノ角ゴとMenlo）。チートシート一覧には、引き続き `coverImage` を使う。
 
 #### 表紙に技術のロゴを使ってよいか
 
@@ -900,6 +900,8 @@ export const BOOK_ORDER = [
 ```
 
 トップページの教科書欄は6冊。`PINNED_BOOK_SLUGS` の4冊を固定で出し、残りの2冊は公開日が新しい順に選ぶ。`HIDDEN_FROM_TOP_SLUGS` の本は、公開日が新しくてもトップページには出さない。
+
+ヘッダーの「教科書」メニューは分野ごとに並ぶ。同じファイルの `BOOK_MENU_GROUPS` に、新しい本のスラッグとメニュー用の短い書名を追加する。追加しない本は「その他」に出る。
 
 ### 3. 公開日とNEWバッジ（`content/books/{bookSlug}/index.yaml`）
 

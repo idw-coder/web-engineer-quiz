@@ -1,4 +1,5 @@
 import type { Book, Chapter } from '#site/content';
+import { getBookShortTitle } from '@/lib/book-seo';
 import { isWithinOneMonth } from '@/lib/content-date';
 import booksData from '../../.velite/books.json';
 import chaptersData from '../../.velite/chapters.json';
@@ -108,6 +109,92 @@ export function getFeaturedBooks() {
     )
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   return [...pinned, ...newest].slice(0, 6);
+}
+
+/**
+ * ヘッダーの「教科書」メニューの分野分け。label はメニュー用の短い書名で、検索結果の題名には影響しない。
+ * 新しい本を追加した際はここにエントリを追加すること（無い本は「その他」に出る）
+ */
+const BOOK_MENU_GROUPS: { label: string; books: Record<string, string> }[] = [
+  {
+    label: '言語',
+    books: { javascript: 'JavaScript', typescript: 'TypeScript', csharp: 'C#' },
+  },
+  {
+    label: 'フロントエンド',
+    books: {
+      'html-basics': 'HTML',
+      'css-basics': 'CSS',
+      'tailwind-css': 'Tailwind CSS',
+      'react-learning': 'React',
+      'next-js': 'Next.js',
+      mui: 'MUI',
+    },
+  },
+  {
+    label: 'バックエンド',
+    books: {
+      'node-js': 'Node.js',
+      fastify: 'Fastify',
+      'http-and-web-api': 'HTTP & Web API',
+      zod: 'Zod',
+    },
+  },
+  {
+    label: 'データベース',
+    books: { 'sql-basics': 'DBスペシャリスト', mysql: 'MySQL', sqlite: 'SQLite' },
+  },
+  {
+    label: 'クラウド・開発環境',
+    books: {
+      'aws-saa-c03': 'AWS SAA-C03',
+      'azure-az-900': 'Azure AZ-900',
+      docker: 'Docker',
+      'git-basic': 'Git',
+      'github-actions': 'GitHub Actions',
+      vim: 'Vim',
+      wsl: 'WSL',
+    },
+  },
+  {
+    label: '設計・テスト',
+    books: {
+      'system-design': 'システム設計',
+      'unit-testing': 'ユニットテスト',
+      'integration-and-e2e-testing': '結合テスト・E2E',
+    },
+  },
+  {
+    label: '基礎・AI',
+    books: {
+      'cs-basics': 'CS基礎',
+      'coding-test': 'コーディングテスト',
+      'ai-agent-development': 'AIエージェント開発',
+    },
+  },
+];
+
+export interface BookMenuGroup {
+  label: string;
+  books: { bookSlug: string; label: string }[];
+}
+
+/** ヘッダーの「教科書」メニュー用に、全書籍を分野ごとに返す。使用箇所: src/app/layout.tsx */
+export function getBookMenuGroups(): BookMenuGroup[] {
+  const groups = BOOK_MENU_GROUPS.map((group) => ({
+    label: group.label,
+    books: Object.entries(group.books)
+      .filter(([bookSlug]) => getBook(bookSlug))
+      .map(([bookSlug, label]) => ({ bookSlug, label })),
+  }));
+  const grouped = new Set(groups.flatMap((group) => group.books.map((book) => book.bookSlug)));
+  const others = getAllBooks()
+    .filter((book) => !grouped.has(book.bookSlug))
+    .map((book) => ({
+      bookSlug: book.bookSlug,
+      label: getBookShortTitle(book.bookSlug, book.title),
+    }));
+  return [...groups, { label: 'その他', books: others }].filter((group) => group.books.length > 0);
 }
 
 /** bookSlug に一致する書籍を1件返す。見つからなければ undefined */

@@ -1,6 +1,6 @@
 'use client';
 
-import { getBookTheme } from '@/lib/book-theme';
+import type { BookMenuGroup } from '@/lib/books';
 import { fetchNextApiJson } from '@/lib/nextApiClient';
 import { cn } from '@/lib/utils';
 import { identicon } from '@dicebear/collection';
@@ -8,53 +8,29 @@ import { createAvatar } from '@dicebear/core';
 import { Button, IconButton } from '@mui/material';
 import {
   ArrowRight,
-  Atom,
   Bell,
-  Blocks,
   BookOpen,
   Bookmark,
-  Bot,
-  Braces,
   ChevronDown,
-  Cpu,
   CreditCard,
-  Database,
-  FileCode2,
-  FlaskConical,
-  GitBranch,
-  Globe,
-  Globe2,
-  Hash,
   Library,
   LogIn,
   Menu,
   NotebookTabs,
-  Paintbrush,
   RotateCcw,
   Search,
   Shield,
-  Terminal,
-  TestTube2,
   User as UserIcon,
-  Wind,
   Wrench,
   X,
-  type LucideIcon,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
-
-interface HeaderBook {
-  bookSlug: string;
-  title: string;
-  description: string;
-  coverImage?: string;
-}
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 interface HeaderNavProps {
-  books: HeaderBook[];
+  bookGroups: BookMenuGroup[];
 }
 
 interface MeResponse {
@@ -66,34 +42,23 @@ interface MeResponse {
   role?: string;
 }
 
-const bookIconMap: Record<string, LucideIcon> = {
-  BookOpen,
-  Blocks,
-  Braces,
-  FileCode2,
-  Atom,
-  Paintbrush,
-  Wind,
-  Cpu,
-  Globe,
-  GitBranch,
-  FlaskConical,
-  Globe2,
-  TestTube2,
-  Database,
-  Hash,
-  Bot,
-  Terminal,
-};
+type DropdownId = 'quiz' | 'books';
 
-export default function HeaderNav({ books }: HeaderNavProps) {
+// ポインターが横切っただけで開いたり切り替わったりしないように待つ時間。
+// 閉じるまでと切り替えの500msは、NN/gの指針に合わせた
+const HOVER_OPEN_MS = 200;
+const HOVER_SWITCH_MS = 500;
+const HOVER_CLOSE_MS = 500;
+
+export default function HeaderNav({ bookGroups }: HeaderNavProps) {
   const [open, setOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [showTech, setShowTech] = useState(false);
-  const [quizMenuOpen, setQuizMenuOpen] = useState(false);
-  const [booksMenuOpen, setBooksMenuOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<DropdownId | null>(null);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const pendingHoverId = useRef<DropdownId | null>(null);
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -105,7 +70,9 @@ export default function HeaderNav({ books }: HeaderNavProps) {
   }, [searchParams]);
 
   useEffect(() => {
+    clearTimeout(hoverTimer.current);
     setOpen(false);
+    setOpenDropdown(null);
 
     // 以前のログイン方式で localStorage に保存していた JWT（最大7日有効）とユーザー情報の控えを消す。
     // もう使わないのに残すと、XSS で盗まれる危険（JWT）や古い role（控え）だけが残るため
@@ -169,9 +136,47 @@ export default function HeaderNav({ books }: HeaderNavProps) {
     );
   const iconClass = 'size-4 text-ink-muted shrink-0';
   const closeMenu = () => {
+    clearTimeout(hoverTimer.current);
     setOpen(false);
-    setBooksMenuOpen(false);
+    setOpenDropdown(null);
   };
+
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
+
+  // 開いているメニューの中にフォーカスがある間は、マウスの動きで閉じたり切り替えたりしない
+  const setDropdownByHover = (next: DropdownId | null) => {
+    setOpenDropdown((current) => {
+      const panelRoot = document.activeElement?.closest('[data-nav-dropdown]');
+      const focusedId = panelRoot?.getAttribute('data-nav-dropdown');
+      return current && focusedId === current ? current : next;
+    });
+  };
+
+  const handleHoverStart = (id: DropdownId) => {
+    clearTimeout(hoverTimer.current);
+    if (openDropdown === id) return;
+    pendingHoverId.current = id;
+    hoverTimer.current = setTimeout(
+      () => setDropdownByHover(id),
+      openDropdown ? HOVER_SWITCH_MS : HOVER_OPEN_MS,
+    );
+  };
+
+  const handleHoverEnd = () => {
+    clearTimeout(hoverTimer.current);
+    pendingHoverId.current = null;
+    hoverTimer.current = setTimeout(() => setDropdownByHover(null), HOVER_CLOSE_MS);
+  };
+
+  const handleOpenChange = (id: DropdownId, next: boolean) => {
+    // 閉じる側は、別のメニューの表示や予約中のタイマーに触らない
+    if (!next && openDropdown !== id && pendingHoverId.current !== id) return;
+    clearTimeout(hoverTimer.current);
+    pendingHoverId.current = null;
+    setOpenDropdown((current) => (next ? id : current === id ? null : current));
+  };
+
+  const bookCount = bookGroups.reduce((total, group) => total + group.books.length, 0);
 
   return (
     <div className="lg:static">
@@ -193,197 +198,125 @@ export default function HeaderNav({ books }: HeaderNavProps) {
           ${open ? 'block' : 'hidden lg:flex'}
         `}
       >
-        <div
-          className="relative"
-          onPointerEnter={() => setQuizMenuOpen(true)}
-          onPointerLeave={() => setQuizMenuOpen(false)}
-          onMouseEnter={() => setQuizMenuOpen(true)}
-          onMouseLeave={() => setQuizMenuOpen(false)}
-          onFocus={() => setQuizMenuOpen(true)}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) {
-              setQuizMenuOpen(false);
-            }
-          }}
-        >
-          <Link
-            href="/#categories"
-            className={linkClass(pathname === '/' || pathname.startsWith('/quiz'))}
-            onClick={closeMenu}
-            aria-haspopup="menu"
-          >
-            <BookOpen className={iconClass} />
-            クイズ
-            <ChevronDown
+        <NavDropdown
+          id="quiz"
+          open={openDropdown === 'quiz'}
+          onHoverStart={handleHoverStart}
+          onHoverEnd={handleHoverEnd}
+          onOpenChange={handleOpenChange}
+          label="クイズ"
+          panelClassName="left-1/2 w-56 -translate-x-1/2"
+          trigger={
+            <Link
+              href="/#categories"
               className={cn(
-                'hidden size-3.5 text-muted-foreground transition-transform lg:block',
-                quizMenuOpen && 'rotate-180',
+                linkClass(pathname === '/' || pathname.startsWith('/quiz')),
+                'lg:pr-1',
               )}
-            />
-          </Link>
-
-          <div
-            className={cn(
-              'hidden lg:block',
-              'absolute left-1/2 top-full z-50 w-56 -translate-x-1/2 pt-2',
-              'transition duration-150 ease-out',
-              quizMenuOpen
-                ? 'visible pointer-events-auto opacity-100'
-                : 'invisible pointer-events-none opacity-0',
-            )}
-            role="menu"
-          >
-            <div className="overflow-hidden rounded-[18px] border border-cream-line bg-cream-soft shadow-[0_24px_60px_rgba(35,35,35,0.14)]">
-              <div className="p-1.5">
-                <Link
-                  href="/#categories"
-                  role="menuitem"
-                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-ink-body transition-colors hover:bg-cream-deep hover:text-brand-blue"
-                  onClick={closeMenu}
-                >
-                  <BookOpen className="size-4 text-brand-blue" />
-                  クイズ一覧
-                </Link>
-                <Link
-                  href="/quiz/bookmarks"
-                  role="menuitem"
-                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-ink-body transition-colors hover:bg-[#fff2cd] hover:text-[#b06f00]"
-                  onClick={closeMenu}
-                >
-                  <Bookmark className="size-4 text-[#f3bf55]" />
-                  ブックマーク
-                </Link>
-                <Link
-                  href="/quiz/review"
-                  role="menuitem"
-                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-ink-body transition-colors hover:bg-rose-50 hover:text-rose-600"
-                  onClick={closeMenu}
-                >
-                  <RotateCcw className="size-4 text-rose-500" />
-                  復習
-                </Link>
-                <Link
-                  href="/search"
-                  role="menuitem"
-                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-ink-body transition-colors hover:bg-cream-deep hover:text-brand-blue"
-                  onClick={closeMenu}
-                >
-                  <Search className="size-4 text-brand-red" />
-                  問題を検索
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div
-          className="relative"
-          onPointerEnter={() => setBooksMenuOpen(true)}
-          onPointerLeave={() => setBooksMenuOpen(false)}
-          onMouseEnter={() => setBooksMenuOpen(true)}
-          onMouseLeave={() => setBooksMenuOpen(false)}
-          onFocus={() => setBooksMenuOpen(true)}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) {
-              setBooksMenuOpen(false);
-            }
-          }}
-        >
-          <Link
-            href="/books"
-            className={linkClass(pathname.startsWith('/books'))}
-            onClick={closeMenu}
-            aria-haspopup="menu"
-          >
-            <Library className={iconClass} />
-            教科書
-            <ChevronDown
-              className={cn(
-                'hidden size-3.5 text-muted-foreground transition-transform lg:block',
-                booksMenuOpen && 'rotate-180',
-              )}
-            />
-          </Link>
-
-          {books.length > 0 && (
-            <div
-              className={cn(
-                'hidden lg:block',
-                'absolute left-1/2 top-full z-50 w-[34rem] -translate-x-1/2 pt-2',
-                'transition duration-150 ease-out',
-                booksMenuOpen
-                  ? 'visible pointer-events-auto opacity-100'
-                  : 'invisible pointer-events-none opacity-0',
-              )}
-              role="menu"
+              onClick={closeMenu}
             >
-              <div className="overflow-hidden rounded-[22px] border border-cream-line bg-cream-soft shadow-[0_24px_60px_rgba(35,35,35,0.14)]">
-                <div className="flex items-center justify-between border-b border-cream-line bg-cream-deep/55 px-4 py-3">
-                  <div>
-                    <p className="text-sm font-black text-ink">教科書へ直接移動</p>
-                    <p className="mt-0.5 text-xs font-bold text-ink-muted">
-                      読みたい分野を選べます
-                    </p>
-                  </div>
-                  <Link
-                    href="/books"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-brand-blue px-3 py-1.5 text-xs font-black text-white shadow-[3px_3px_0_var(--color-brand-lime)] transition-transform hover:-translate-y-0.5"
-                    onClick={closeMenu}
-                  >
-                    一覧
-                    <ArrowRight className="size-3.5" />
-                  </Link>
-                </div>
-
-                <div className="grid max-h-[28rem] grid-cols-2 gap-1 overflow-y-auto p-2">
-                  {books.map((book) => {
-                    const theme = getBookTheme(book.bookSlug);
-                    const FallbackIcon = bookIconMap[theme.iconName] ?? BookOpen;
-
+              <BookOpen className={iconClass} />
+              クイズ
+            </Link>
+          }
+        >
+          <div className="p-1.5">
+            <Link
+              href="/#categories"
+              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-ink-body transition-colors hover:bg-cream-deep hover:text-brand-blue"
+              onClick={closeMenu}
+            >
+              <BookOpen className="size-4 text-brand-blue" />
+              クイズ一覧
+            </Link>
+            <Link
+              href="/quiz/bookmarks"
+              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-ink-body transition-colors hover:bg-[#fff2cd] hover:text-[#b06f00]"
+              onClick={closeMenu}
+            >
+              <Bookmark className="size-4 text-[#f3bf55]" />
+              ブックマーク
+            </Link>
+            <Link
+              href="/quiz/review"
+              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-ink-body transition-colors hover:bg-rose-50 hover:text-rose-600"
+              onClick={closeMenu}
+            >
+              <RotateCcw className="size-4 text-rose-500" />
+              復習
+            </Link>
+            <Link
+              href="/search"
+              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-ink-body transition-colors hover:bg-cream-deep hover:text-brand-blue"
+              onClick={closeMenu}
+            >
+              <Search className="size-4 text-brand-red" />
+              問題を検索
+            </Link>
+          </div>
+        </NavDropdown>
+        <NavDropdown
+          id="books"
+          open={openDropdown === 'books'}
+          onHoverStart={handleHoverStart}
+          onHoverEnd={handleHoverEnd}
+          onOpenChange={handleOpenChange}
+          label="教科書"
+          // トリガー中心だと画面端からはみ出すので、ヘッダーの右端に揃える
+          className="lg:static"
+          panelClassName="right-6 w-[46rem] max-w-[calc(100vw-3rem)]"
+          trigger={
+            <Link
+              href="/books"
+              className={cn(linkClass(pathname.startsWith('/books')), 'lg:pr-1')}
+              onClick={closeMenu}
+            >
+              <Library className={iconClass} />
+              教科書
+            </Link>
+          }
+        >
+          <div className="columns-4 gap-4 px-4 pb-3 pt-4">
+            {bookGroups.map((group) => (
+              <section key={group.label} className="mb-4 break-inside-avoid">
+                <h2 className="px-2 pb-1 text-xs font-bold text-ink-muted">{group.label}</h2>
+                <ul>
+                  {group.books.map((book) => {
+                    const href = `/books/${book.bookSlug}`;
+                    const isCurrent = pathname === href || pathname.startsWith(`${href}/`);
                     return (
-                      <Link
-                        key={book.bookSlug}
-                        href={`/books/${book.bookSlug}`}
-                        role="menuitem"
-                        className="flex min-w-0 items-center gap-3 rounded-2xl px-2.5 py-2 text-ink transition-colors hover:bg-cream-deep hover:text-brand-blue focus:bg-cream-deep focus:outline-none"
-                        onClick={closeMenu}
-                      >
-                        <span
+                      <li key={book.bookSlug}>
+                        <Link
+                          href={href}
+                          aria-current={pathname === href ? 'page' : isCurrent ? 'true' : undefined}
                           className={cn(
-                            'relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ink/10 bg-white',
-                            theme.iconBg,
+                            'block rounded-md px-2 py-1.5 text-sm font-semibold transition-colors hover:bg-cream-deep hover:text-brand-blue',
+                            isCurrent
+                              ? 'text-brand-blue underline underline-offset-4'
+                              : 'text-ink',
                           )}
+                          onClick={closeMenu}
                         >
-                          {book.coverImage ? (
-                            <Image
-                              src={book.coverImage}
-                              alt=""
-                              fill
-                              sizes="48px"
-                              className="object-contain p-1.5"
-                            />
-                          ) : (
-                            <FallbackIcon
-                              className={cn('size-6', theme.iconText)}
-                              strokeWidth={1.8}
-                            />
-                          )}
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-semibold text-inherit">
-                            {book.title}
-                          </span>
-                          <span className="mt-0.5 block line-clamp-1 text-xs font-medium text-ink-muted">
-                            {book.description}
-                          </span>
-                        </span>
-                      </Link>
+                          {book.label}
+                        </Link>
+                      </li>
                     );
                   })}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
+                </ul>
+              </section>
+            ))}
+          </div>
+          <div className="border-t border-cream-line px-4 py-2">
+            <Link
+              href="/books"
+              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-bold text-brand-blue hover:underline"
+              onClick={closeMenu}
+            >
+              教科書一覧（全{bookCount}冊）
+              <ArrowRight className="size-3.5" />
+            </Link>
+          </div>
+        </NavDropdown>
         <Link
           href="/cheatsheets"
           className={linkClass(pathname.startsWith('/cheatsheets'))}
@@ -463,6 +396,119 @@ export default function HeaderNav({ books }: HeaderNavProps) {
           </>
         )}
       </nav>
+    </div>
+  );
+}
+
+interface NavDropdownProps {
+  id: DropdownId;
+  label: string;
+  open: boolean;
+  onHoverStart: (id: DropdownId) => void;
+  onHoverEnd: () => void;
+  onOpenChange: (id: DropdownId, open: boolean) => void;
+  trigger: ReactNode;
+  className?: string;
+  panelClassName: string;
+  children: ReactNode;
+}
+
+/**
+ * PC幅だけで開くメニュー。マウスはホバー、キーボードとタッチは矢印ボタンで開く。
+ * リンクへのフォーカスでは開かない（Tabで通過するたびに全項目を通ることになるため）。
+ */
+function NavDropdown({
+  id,
+  label,
+  open,
+  onHoverStart,
+  onHoverEnd,
+  onOpenChange,
+  trigger,
+  className,
+  panelClassName,
+  children,
+}: NavDropdownProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const openedAt = useRef(0);
+  const isMouseOver = useRef(false);
+  const panelId = `header-${id}-menu`;
+
+  useEffect(() => {
+    if (open) openedAt.current = Date.now();
+  }, [open]);
+
+  useEffect(() => {
+    // ホバーで開くのを待っている間も、Escで取り消せるように常に登録する
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (open && rootRef.current?.contains(document.activeElement)) buttonRef.current?.focus();
+      onOpenChange(id, false);
+    };
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) onOpenChange(id, false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  });
+
+  return (
+    <div
+      ref={rootRef}
+      data-nav-dropdown={id}
+      className={cn('relative lg:flex lg:items-center', className)}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== 'mouse') return;
+        isMouseOver.current = true;
+        onHoverStart(id);
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType !== 'mouse') return;
+        isMouseOver.current = false;
+        onHoverEnd();
+      }}
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+          onOpenChange(id, false);
+        }
+      }}
+    >
+      {trigger}
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={`${label}のメニュー`}
+        aria-expanded={open}
+        aria-controls={panelId}
+        className="hidden size-7 items-center justify-center rounded-md text-ink-muted hover:text-brand-blue lg:flex"
+        onClick={(event) => {
+          // ホバーで開いた直後のクリックは、開くつもりのクリックなので閉じない。
+          // キーボード操作（detail が0）とタッチは対象外
+          const isMouseClick = isMouseOver.current && event.detail > 0;
+          const justOpened =
+            open && isMouseClick && Date.now() - openedAt.current < HOVER_SWITCH_MS;
+          onOpenChange(id, !open || justOpened);
+        }}
+      >
+        <ChevronDown className={cn('size-3.5 transition-transform', open && 'rotate-180')} />
+      </button>
+      <div
+        id={panelId}
+        className={cn(
+          'absolute top-full z-50 hidden pt-2 transition duration-100 ease-out lg:block',
+          open ? 'visible opacity-100' : 'invisible opacity-0',
+          panelClassName,
+        )}
+      >
+        <div className="max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-[18px] border border-cream-line bg-cream-soft shadow-[0_24px_60px_rgba(35,35,35,0.14)]">
+          {children}
+        </div>
+      </div>
     </div>
   );
 }
