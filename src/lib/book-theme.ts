@@ -127,6 +127,7 @@ const bookThemeMap: Record<string, BookTheme> = {
     badgeBg: 'bg-cyan-50',
     badgeText: 'text-cyan-700',
     iconName: 'Atom',
+    fullCover: '/images/books/book-cover-react-learning.webp',
   },
   mui: {
     cardBg: 'bg-sky-50',

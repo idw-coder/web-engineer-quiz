@@ -899,6 +899,8 @@ export const BOOK_ORDER = [
 ] as const;
 ```
 
+トップページの教科書欄は6冊。`PINNED_BOOK_SLUGS` の4冊を固定で出し、残りの2冊は公開日が新しい順に選ぶ。`HIDDEN_FROM_TOP_SLUGS` の本は、公開日が新しくてもトップページには出さない。
+
 ### 3. 公開日とNEWバッジ（`content/books/{bookSlug}/index.yaml`）
 
 `index.yaml` の `publishedAt` に公開日を `YYYY-MM-DD` 形式で設定する。公開日から1か月以内は、トップページと `/books` のカードにNEWバッジ（赤いパルスアニメーション付き）が自動表示される。期限後に手動で外す作業は不要。

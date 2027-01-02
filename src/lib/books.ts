@@ -88,17 +88,24 @@ export function getAllBooks() {
   return sortBooks(books);
 }
 
-/** トップページの1段目に固定で出す書籍 */
-const PINNED_BOOK_SLUGS = ['aws-saa-c03', 'javascript', 'typescript'];
+/** トップページに固定で出す書籍（この順で先頭から並ぶ） */
+const PINNED_BOOK_SLUGS = ['aws-saa-c03', 'javascript', 'typescript', 'react-learning'];
 
-/** トップページ用の6冊。固定の3冊に、公開日が新しい3冊（同日なら BOOK_ORDER 順）を続ける。 */
+/** 公開日が新しくてもトップページには出さない書籍 */
+const HIDDEN_FROM_TOP_SLUGS = ['wsl'];
+
+/** トップページ用の6冊。固定の4冊に、公開日が新しい2冊（同日なら BOOK_ORDER 順）を続ける。 */
 export function getFeaturedBooks() {
   const allBooks = getAllBooks();
   const pinned = PINNED_BOOK_SLUGS.flatMap(
     (slug) => allBooks.find((book) => book.bookSlug === slug) ?? [],
   );
   const newest = allBooks
-    .filter((book) => !PINNED_BOOK_SLUGS.includes(book.bookSlug))
+    .filter(
+      (book) =>
+        !PINNED_BOOK_SLUGS.includes(book.bookSlug) &&
+        !HIDDEN_FROM_TOP_SLUGS.includes(book.bookSlug),
+    )
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   return [...pinned, ...newest].slice(0, 6);
 }
