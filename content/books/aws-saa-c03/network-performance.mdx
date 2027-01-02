@@ -56,7 +56,16 @@ CloudFrontとAWS WAFの条件は、AWS公式の[コンテンツの地理的配�
 
 ## AWS Global Accelerator
 
-**AWS Global Accelerator** は、Anycast（同じIPアドレスを複数拠点で広告する方式）の固定IPアドレスをグローバルな入口として公開し、AWSグローバルネットワークを使って正常なリージョナルエンドポイントへTCP・UDP通信を送ります。DNS名ではなく固定IPが必要なクライアントや、非HTTPワークロードも候補です。
+**AWS Global Accelerator** は、Anycast（同じIPアドレスを複数拠点で広告する方式）の固定IPアドレスをグローバルな入口として公開し、AWSグローバルネットワークを使ってTCP・UDP通信をリージョン内のリソースへ送ります。DNS名ではなく固定IPが必要なクライアントや、非HTTPワークロードも候補です。
+
+アクセラレーターは、Global Acceleratorで作る通信の入口です。次の2種類があります。
+
+| 種類 | エンドポイント | 送り先の決まり方 |
+|---|---|---|
+| 標準 | ALB、NLB、EC2、Elastic IP | 利用者の場所やヘルスチェックの結果などをもとに、正常なエンドポイントへ送る |
+| カスタムルーティング | VPCのサブネット | 受け付けたポートごとに、送り先のEC2のIPアドレスとポートが決まっている |
+
+複数リージョンのNLBへの通信を速くしたいなら、標準を選びます。カスタムルーティングは、同じ対戦に参加するゲームの利用者を特定のEC2へ接続させる場合などに使い、[ALBやNLBには送れません](https://docs.aws.amazon.com/ja_jp/global-accelerator/latest/dg/about-custom-routing-endpoints.html)。
 
 入口とエンドポイントの仕様は、AWS公式の[AWS Global Acceleratorとは](https://docs.aws.amazon.com/ja_jp/global-accelerator/latest/dg/what-is-global-accelerator.html)で確認できます。
 
@@ -190,6 +199,7 @@ Gateway VPC Endpointはルートテーブルの経路で、Interface VPC Endpoin
 | 静的・動的なHTTPコンテンツをエッジで配信し、オリジン負荷を減らしたい | CloudFront | CDNキャッシュとエッジ配信を使える |
 | 特定の国からのアクセスを拒否したい | CloudFrontの地理的制限 | 国の許可リスト・拒否リストをディストリビューションに設定できる |
 | 一部の地域で遅延が増えてもよいので、CloudFrontの配信料金を下げたい | CloudFrontの料金クラス | 配信に使うエッジロケーションの地域を限定できる |
+| 複数リージョンのNLBへのTCP・UDP通信のレイテンシーを下げたい | Global Acceleratorの標準アクセラレーター | NLBをエンドポイントにでき、利用者に近い正常なリージョンへ送る |
 | TCP・UDPアプリケーションへ固定グローバルIPで接続したい | Global Accelerator | Anycast IPからAWSグローバルネットワークへ入れる |
 | DNSで利用者を低遅延なAWSリージョンへ誘導したい | [Route 53のレイテンシールーティング](/books/aws-saa-c03/route-53#ルーティングポリシー) | DNS応答で低遅延なリージョンを選べる |
 | HTTPのパスやホスト名でターゲットを振り分けたい | ALB | レイヤー7のルーティングを使える |
