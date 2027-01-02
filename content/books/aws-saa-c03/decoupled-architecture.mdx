@@ -124,6 +124,16 @@ API Gatewayは、APIを呼び出してよい相手かどうかを確認できま
 
 APIの種類ごとの対応は、AWS公式の[REST APIとHTTP APIの比較](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/http-api-vs-rest.html)で確認できます。
 
+### Cognitoオーソライザー
+
+**Cognitoオーソライザー**は、Cognito User Poolsのトークンを検証し、有効なリクエストだけをバックエンドへ通す、REST APIの機能です。
+
+1. 利用者がUser Poolにログインし、アプリがトークン（JWT）を受け取る
+2. アプリが、トークンをリクエストのヘッダー（通常は `Authorization`）に付けてAPIを呼び出す
+3. API Gatewayがトークンを検証し、有効ならバックエンドを呼び出す
+
+<Marker>REST APIで、Cognitoで認証した利用者だけに許可するなら、検証のコードを書かずに済むCognitoオーソライザーを選びます</Marker>（[CognitoユーザープールによるREST APIのアクセス制御](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/apigateway-integrate-with-cognito.html)）。
+
 ### Lambdaオーソライザー
 
 **Lambdaオーソライザー**は、API Gatewayがバックエンドを呼び出す前に、Lambda関数でアクセスを許可するかを判定する機能です。

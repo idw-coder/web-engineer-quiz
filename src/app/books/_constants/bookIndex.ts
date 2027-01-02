@@ -179,6 +179,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'API Gatewayのステージ', chapter: 'decoupled-architecture', heading: 'API Gatewayのステージ' },
         { label: 'API Gatewayのカスタムドメイン', chapter: 'decoupled-architecture', heading: 'API Gatewayのカスタムドメイン' },
         { label: 'API GatewayのCanaryリリース', chapter: 'decoupled-architecture', heading: 'API GatewayのCanaryリリース' },
+        { label: 'Cognitoオーソライザー', chapter: 'decoupled-architecture', heading: 'Cognitoオーソライザー' },
         { label: 'Lambdaオーソライザー', chapter: 'decoupled-architecture', heading: 'Lambdaオーソライザー' },
         { label: 'AppSync', chapter: 'decoupled-architecture', heading: 'AWS AppSync' },
       ],
