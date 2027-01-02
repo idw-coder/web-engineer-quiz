@@ -9,6 +9,9 @@ import { getQuizCategories, getQuizTags, searchQuizzes as searchQuizzesFromServe
 import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
 
+// 開くたびにDBを読む。ビルド時には読まない
+export const dynamic = 'force-dynamic';
+
 const EXCLUDED_SUGGESTED_TAG_SLUGS = new Set([
   'basic',
   'convenience',

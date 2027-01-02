@@ -68,10 +68,10 @@ Bearerトークン方式にする。推測できない乱数の文字列を発�
 
 | ファイル | 役割 |
 |---|---|
-| `backend/src/app.ts` | `GET /api/agent/quizzes` と回数制限 |
+| `src/lib/server/api.ts` | `GET /api/agent/quizzes` と回数制限 |
 | `src/lib/server/agentAuth.ts` | Bearer トークンの判定（純粋関数） |
 | `src/lib/server/agentQuizQuery.ts` | クエリの検証、カーソルの作成と解読（純粋関数） |
-| `backend/src/quiz.ts` | DBからの取得 |
+| `src/lib/server/quiz.ts` | DBからの取得 |
 | `scripts/quiz-list.mjs` | `pnpm quiz:list` |
 | `scripts/tests/agentAuth.test.mjs` ほか3件 | `pnpm test` で動くテスト |
 
@@ -167,7 +167,7 @@ pnpm quiz:list --category aws-basic --out /tmp/aws.json    # ファイルに書�
 - `--out` のファイルは、全ページの取得に成功した後にだけ書く。既存のファイルは上書きする
 - トークンは標準出力にも標準エラーにも出さない
 
-ローカルで試すときは、環境変数 `QUIZ_AGENT_TOKEN_SHA256` を付けて `backend` を起動し、`QUIZ_AGENT_BASE_URL=http://localhost:3000 pnpm quiz:list --category <slug>` で実行する。
+ローカルで試すときは、環境変数 `QUIZ_AGENT_TOKEN_SHA256` を付けてdevサーバーを起動し、`QUIZ_AGENT_BASE_URL=http://localhost:3000 pnpm quiz:list --category <slug>` で実行する。
 
 ### 一覧取得で未実装のもの
 
@@ -182,10 +182,10 @@ DynamoDB への移行で、対策B・DはMySQLのエラーとロックではな�
 
 | ファイル | 役割 |
 |---|---|
-| `backend/src/app.ts` | `POST /api/agent/quizzes`（GETと同じファイル） |
+| `src/lib/server/api.ts` | `POST /api/agent/quizzes`（GETと同じファイル） |
 | `src/lib/server/agentQuizCreateRules.ts` | 入力検証、問題文の正規化、slug衝突の判定（対策A）、1日の上限の判定。純粋関数で、CLIからも使う |
 | `src/lib/server/agentRequestBody.ts` | 本文をバイト数の上限付きでJSONとして読む |
-| `backend/src/quiz.ts` | DBへの登録 |
+| `src/lib/server/quiz.ts` | DBへの登録 |
 | `scripts/lib/quiz-agent.mjs` | `.env.agent` の読み込みと接続先の決め方（`quiz:list` と共通） |
 | `scripts/lib/quiz-file.mjs` | 入力ファイルの検証（`sources` の形と網羅の確認、`sources` の除去） |
 | `scripts/lib/quiz-sources.mjs` | 出典のページの取得と、`quote` がページ本文にあるかの確認 |
@@ -234,11 +234,11 @@ DynamoDB への移行で、対策B・DはMySQLのエラーとロックではな�
 
 - 文字数は、絵文字などのサロゲートペアも1文字と数える
 - 値は前後の空白も含めて、受け取ったまま保存する
-- `author_id` はリクエストから受け取らない。`backend/src/quiz.ts` の定数 `AGENT_AUTHOR_ID` を使い、登録のたびにそのユーザーが削除されていない `admin` かを確かめる。違えば500にして登録しない
+- `author_id` はリクエストから受け取らない。`src/lib/server/quiz.ts` の定数 `AGENT_AUTHOR_ID` を使い、登録のたびにそのユーザーが削除されていない `admin` かを確かめる。違えば500にして登録しない
 
 問題文の正規化は、前後の空白を除き、連続する空白・改行（全角スペースを含む）を半角スペース1つにする。既存問題との比較では、同じカテゴリーの論理削除されていない問題と比べる。
 
-登録処理の順番（`backend/src/quiz.ts` の `createAgentQuizzes`）:
+登録処理の順番（`src/lib/server/quiz.ts` の `createAgentQuizzes`）:
 
 1. カテゴリーの存在（論理削除済みは存在しない扱い）、タグの存在、登録者が `admin` であることを確かめる
 2. 対策A: slugが同じ既存の問題を、削除済みの行も含めて探し、内容を比べる。比べるのはカテゴリー、問題文、解説、選択肢（順序・`text`・`is_correct`）、タグの集合で、保存されている値と完全に一致するか（正規化しない）で判定する

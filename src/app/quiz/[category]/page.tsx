@@ -25,6 +25,9 @@ import { getSectionTags } from './sectionTagMap';
 import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
 
+// 開くたびにDBを読む。ビルド時には読まない
+export const dynamic = 'force-dynamic';
+
 export interface Tag {
   id: number;
   slug: string;

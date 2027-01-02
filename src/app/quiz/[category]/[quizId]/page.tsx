@@ -15,6 +15,9 @@ import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
 import QuizInteraction from './QuizInteraction';
 
+// 開くたびにDBを読む。ビルド時には読まない
+export const dynamic = 'force-dynamic';
+
 interface RelatedQuizSummary {
   id: number;
   question: string;

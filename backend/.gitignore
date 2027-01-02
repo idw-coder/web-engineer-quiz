@@ -1,9 +1,0 @@
-node_modules/
-data/
-dist/
-# 状態ファイルには設定の値がそのまま入る
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfvars
-*.tfplan

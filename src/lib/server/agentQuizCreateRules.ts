@@ -487,7 +487,7 @@ export function findDuplicateQuestions(
 
 /**
  * 直近24時間に登録できる問題数の上限。
- * 数えるのは登録者が AGENT_AUTHOR_ID（backend/src/quiz.ts）の問題で、論理削除済みも含む
+ * 数えるのは登録者が AGENT_AUTHOR_ID（quiz.ts）の問題で、論理削除済みも含む
  * （削除しても枠は戻らない）。管理画面から運営者が手で登録した問題も同じ登録者なので、この枠に含まれる
  */
 export const AGENT_QUIZ_DAILY_LIMIT = 100;

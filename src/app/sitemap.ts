@@ -5,8 +5,8 @@ import { getCategoryQuizzes, getQuizCategories, type QuizCategory, type QuizList
 
 import { SITE_URL } from '@/lib/site';
 
-// クイズをAPIから読むため、ビルド時プリレンダの対象から外す。
-// 静的化されるとビルド環境（APIに届かない）の結果が固定され、クイズURLが永久に欠落する。
+// クイズをDBから読むため、ビルド時プリレンダの対象から外す。
+// 静的化されるとビルド環境（DBに届かない）の結果が固定され、クイズURLが永久に欠落する。
 export const dynamic = 'force-dynamic';
 
 interface CategoryWithQuizzes {

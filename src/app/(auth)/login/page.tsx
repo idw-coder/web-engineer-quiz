@@ -9,7 +9,7 @@ import {
   CardContent,
 } from "@/components/ui/card";
 
-// ログインのコールバックが失敗したとき /login?error=... に戻ってくる。値は backend/src/app.ts
+// ログインのコールバックが失敗したとき /login?error=... に戻ってくる。値は src/lib/server/api.ts
 const LOGIN_ERROR_MESSAGES: Record<string, string> = {
   google: "Googleでのログインに失敗しました。もう一度お試しください。",
 };

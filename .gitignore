@@ -50,3 +50,10 @@ next-env.d.ts
 # 手元用のDBメモ（ER図など）
 /docs/db/
 /docs/private/
+
+# Terraform。状態ファイルには設定の値がそのまま入る
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan

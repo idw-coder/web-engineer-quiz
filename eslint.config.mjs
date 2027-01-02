@@ -22,8 +22,6 @@ const eslintConfig = defineConfig([
     'out/**',
     'build/**',
     'next-env.d.ts',
-    // 依存もtsconfigも別に持つ、AWS移行用のAPI
-    'backend/**',
     // 他セッションの git worktree とそのビルド成果物が入る
     '.claude/**',
   ]),

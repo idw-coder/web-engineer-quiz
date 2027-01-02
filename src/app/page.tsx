@@ -41,8 +41,8 @@ import { unstable_cache } from 'next/cache';
 import Image from 'next/image';
 import Link from 'next/link';
 
-// 問題数をAPIから読むため、ビルド時プリレンダの対象から外す。
-// 静的化されるとビルド環境（APIに届かない）の結果がHTMLに焼き込まれてしまう。
+// 問題数をDBから読むため、ビルド時プリレンダの対象から外す。
+// 静的化されるとビルド環境（DBに届かない）の結果がHTMLに焼き込まれてしまう。
 export const dynamic = 'force-dynamic';
 
 // 例外はキャッシュさせたくないので、try/catchはキャッシュの外側に置く。

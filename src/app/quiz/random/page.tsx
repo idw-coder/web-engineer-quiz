@@ -2,6 +2,9 @@ import { Metadata } from "next";
 import RandomQuizClient from "./RandomQuizClient";
 import { getQuizCategories, type QuizCategory } from "@/lib/server/quizApi";
 
+// 開くたびにDBを読む。ビルド時には読まない
+export const dynamic = "force-dynamic";
+
 async function getCategories(): Promise<QuizCategory[]> {
   try {
     return await getQuizCategories();
