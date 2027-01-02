@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { before, test } from 'node:test';
-import { PutCommand } from '@aws-sdk/lib-dynamodb';
 
 import type { UserSource } from '../scripts/dynamodb/user-items.mts';
 
 delete process.env.DYNAMODB;
 process.env.TABLE_PREFIX = `test-import-${Date.now()}`;
-const { USER_TABLE, batchWrite, createTables, db } = await import('@/lib/server/db');
+const { USER_TABLE, batchWrite, createTables } = await import('@/lib/server/db');
 const payment = await import('@/lib/server/payment');
 const user = await import('@/lib/server/user');
 const { toUserItems } = await import('../scripts/dynamodb/user-items.mts');
+const { parseMode, syncTable } = await import('../scripts/dynamodb/sync.mts');
 
 // 人物はすべて架空
 const at = '2026-03-01T01:02:03.456789Z';
@@ -41,8 +41,19 @@ before(async () => {
   await createTables();
   const { items, counter, skipped } = toUserItems(source());
   assert.deepEqual(skipped, { sessions: 1, answers: 1 });
-  await batchWrite(USER_TABLE, items.map((Item) => ({ PutRequest: { Item } })));
-  await db.send(new PutCommand({ TableName: USER_TABLE, Item: counter }));
+  const sync = (rows: typeof items, final: boolean) => syncTable(USER_TABLE, rows, [counter], { final, unitsPerSecond: 10 });
+  // 予行のあとに、変わった行、増えた行、余分な行があっても、本番の実行で同じ内容になる
+  await sync(items.slice(1), false);
+  assert.equal(await user.getItem({ pk: 'COUNTER', sk: 'USER' }), undefined);
+  await batchWrite(USER_TABLE, [{ ...items[1]!, userId: 77 }, { pk: 'USER#1', sk: 'ANSWER#extra' }].map((Item) => ({ PutRequest: { Item } })));
+  await sync(items, true);
+  // アプリが使い始めたテーブルは上書きしない
+  await assert.rejects(sync([], false), /移行済み/);
+});
+
+test('AWS では、予行か本番かを選ばないと実行しない', () => {
+  assert.deepEqual([parseMode([], false), parseMode(['--rehearse'], true), parseMode(['--final'], true)], [{ final: true }, { final: false }, { final: true }]);
+  for (const args of [[], ['--finall'], ['--rehearse', '--final']]) assert.throws(() => parseMode(args, true), /--rehearse/);
 });
 
 test('移したユーザーは、同じGoogleアカウントとログイン状態で使える', async () => {

@@ -1,9 +1,15 @@
 import { execFileSync } from 'node:child_process';
 
+import { onAws } from '@/lib/server/db';
+import { ImportError } from './sync.mts';
 import type { UserSource } from './user-items.mts';
 
-/** ローカルの mysql コンテナから JSON で読む（SELECT だけ）。パスワードはコンテナ内の環境変数を使い、ここには出さない */
+/**
+ * mysql コンテナから JSON で読む（SELECT だけ）。パスワードはコンテナ内の環境変数を使い、ここには出さない。
+ * docker は DOCKER_HOST=ssh://… があれば、そのサーバーのコンテナにつながる
+ */
 export function select<T>(sql: string): T[] {
+  if (onAws && !process.env.DOCKER_HOST?.startsWith('ssh://')) throw new ImportError('開発用の MySQL を本番のテーブルに書かないよう、DOCKER_HOST=ssh://<本番のサーバー> を付ける');
   const out = execFileSync('docker', ['exec', '-i', 'mysql', 'sh', '-c',
     'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u"$MYSQL_USER" --default-character-set=utf8mb4 -N --raw myapp',
   ], { input: `SET time_zone='+00:00'; SET TRANSACTION READ ONLY; ${sql}`, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -21,7 +27,7 @@ export const readAll = () => ({
   choices: select<ChoiceRow>(`SELECT JSON_OBJECT('id',id,'quiz_id',quiz_id,'choice_text',choice_text,'is_correct',is_correct,'display_order',display_order) FROM quiz_choice ORDER BY quiz_id, COALESCE(display_order,0), id;`),
   tags: select<{ id: number; slug: string; name: string }>(`SELECT JSON_OBJECT('id',id,'slug',slug,'name',name) FROM quiz_tag ORDER BY id;`),
   taggings: select<{ quiz_id: number; quiz_tag_id: number }>(`SELECT JSON_OBJECT('quiz_id',quiz_id,'quiz_tag_id',quiz_tag_id) FROM quiz_tagging ORDER BY id;`),
-  categories: select<{ id: number; slug: string; category_name: string; description: string | null; display_order: number | null; deleted_at: string | null }>(`SELECT JSON_OBJECT('id',id,'slug',slug,'category_name',category_name,'description',description,'display_order',display_order,'deleted_at',${iso('deleted_at')}) FROM quiz_category ORDER BY id;`),
+  categories: select<{ id: number; slug: string; category_name: string; description: string | null; display_order: number | null; thumbnail_path: string | null; author_id: number | null; deleted_at: string | null }>(`SELECT JSON_OBJECT('id',id,'slug',slug,'category_name',category_name,'description',description,'display_order',display_order,'thumbnail_path',thumbnail_path,'author_id',author_id,'deleted_at',${iso('deleted_at')}) FROM quiz_category ORDER BY id;`),
 });
 
 /** 個人情報を含む。画面やログに出さないこと */

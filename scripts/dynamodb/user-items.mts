@@ -1,6 +1,7 @@
 import { intentKey, historyKey, paymentKey, type Payment } from '@/lib/server/payment';
 import { type Answer, type User, keys } from '@/lib/server/user';
 import { toIso } from './mysql.mts';
+import { ImportError, type Item } from './sync.mts';
 
 export interface UserSource {
   users: { id: number; name: string; email: string; googleId: string | null; microsoftId: string | null; stripeCustomerId: string | null; createdAt: string; updatedAt: string; deletedAt: string | null }[];
@@ -10,10 +11,7 @@ export interface UserSource {
   payments: { userId: number; stripeSessionId: string; stripePaymentIntentId: string | null; status: string; amount: number; currency: string; description: string | null; createdAt: string; updatedAt: string }[];
   nextUserId: number;
 }
-export type Item = { pk: string; sk: string } & Record<string, unknown>;
 
-/** メッセージには、メールなどの個人情報を入れない */
-export class ImportError extends Error {}
 function check(rows: unknown[], message: string): void {
   if (rows.length > 0) throw new ImportError(`${message}: ${rows.length} 件`);
 }

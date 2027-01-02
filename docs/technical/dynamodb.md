@@ -13,7 +13,7 @@
 pnpm db:up            # DynamoDB Local
 pnpm test:api
 pnpm import:quizzes   # ローカルの mysql コンテナからクイズだけを読み、全問を照合する
-pnpm import:users     # ユーザー、回答履歴、決済も移して照合する（個人情報を含むので、AWS には書き込まない）
+pnpm import:users     # ユーザー、回答履歴、決済も移して照合する
 pnpm db:down
 ```
 
@@ -32,20 +32,17 @@ export AWS_PROFILE=<作成できる権限のあるプロファイル>
 terraform -chdir=infra init
 terraform -chdir=infra plan -out=prod.tfplan   # 変わるものの一覧。まだ何も変えない
 terraform -chdir=infra apply prod.tfplan
-DYNAMODB=aws TABLE_PREFIX=quiz-prod pnpm import:quizzes   # 本番のテーブルに書き込む
 ```
 
 状態ファイル `infra/terraform.tfstate` は手元にだけ置き、Git に入れない。なくすと、Terraform で変更も削除もできなくなる。
 
-## ユーザーのデータの移行
+## MySQL からのデータの移行
 
-`pnpm import:users` で、ユーザー、権限、ログイン状態、回答履歴、決済を `user` テーブルに移す。書いたあとにテーブル全体を MySQL の内容と比べ、失敗したときは空のテーブルからやり直す。期限の切れたログインと、ユーザーのいない回答は移さない。
+`pnpm import:quizzes` と `pnpm import:users` は、テーブルの中身を MySQL と同じにし、全部の行を照合する。違う行だけを書き、余分な行は消すので、途中で失敗してもやり直せる。期限の切れたログインと、ユーザーのいない回答は移さない。
 
-本番で移す前に、次の準備が要る。
+番号の行（`COUNTER`）があるテーブルは、移行済みとして上書きしない。手元でやり直すときは、`pnpm db:down` と `pnpm db:up` でデータを消す。
 
-- 今は AWS への書き込みを止めてあるので、固定した書き込みの量（毎秒10）に合わせた速さで書くように直してから外す
-- 本番の MySQL と Next.js のコンテナの時刻が、どちらも UTC であることを確かめる（`docker exec nextjs date +%Z`）。回答の日時は、時差の情報なしで保存されているため。開発用の MySQL には、Mac から保存した日本時間の回答が少し混ざっていて、9時間ずれて移る
-- 移している間に変わらないよう、サイトへの書き込みを止める
+AWS に書くときは、`--rehearse`（番号の行を書かない予行）か `--final` を付け、`DOCKER_HOST=ssh://…` で本番のサーバーの MySQL を読む。手順は [本番を DynamoDB に切り替える手順](../operations/dynamodb-cutover.md)。
 
 ## 問題一覧の使い回し
 
@@ -56,8 +53,6 @@ DYNAMODB=aws TABLE_PREFIX=quiz-prod pnpm import:quizzes   # 本番のテーブ�
 ## キーワード検索
 
 `GET /api/quiz/search?q=` は、問題文と解説文から探す。DynamoDB には文章の中の言葉を探す機能がないので、一覧の行に解説文の文字だけを持たせ、メモリの中で探す（`src/lib/server/search.ts`）。
-
-2027-01-01 より前に取り込んだテーブルの一覧の行には解説文がないので、`pnpm import:quizzes` で取り込み直してから使う。
 
 ## ログイン
 
