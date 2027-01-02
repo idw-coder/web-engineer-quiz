@@ -25,7 +25,7 @@ import { getSectionTags } from './sectionTagMap';
 import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
 
-// 開くたびにDBを読む。ビルド時には読まない
+// ビルド時にはDBを読まない。問題一覧は listings.ts が5分使い回す
 export const dynamic = 'force-dynamic';
 
 export interface Tag {

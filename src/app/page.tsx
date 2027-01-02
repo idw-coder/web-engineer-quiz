@@ -37,7 +37,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { Metadata } from 'next';
-import { unstable_cache } from 'next/cache';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -45,22 +44,10 @@ import Link from 'next/link';
 // 静的化されるとビルド環境（DBに届かない）の結果がHTMLに焼き込まれてしまう。
 export const dynamic = 'force-dynamic';
 
-// 例外はキャッシュさせたくないので、try/catchはキャッシュの外側に置く。
-const fetchQuizCountsBySlugs = unstable_cache(
-  async (slugs: string[]): Promise<Record<string, number>> => {
-    const categories = await getQuizCategories();
-
-    return Object.fromEntries(
-      slugs.map((slug) => [slug, categories.find((c) => c.slug === slug)?.quiz_count ?? 0]),
-    );
-  },
-  ['home-quiz-counts'],
-  { revalidate: 3600 },
-);
-
 async function getQuizCountsBySlugs(slugs: string[]): Promise<Record<string, number>> {
   try {
-    return await fetchQuizCountsBySlugs(slugs);
+    const categories = await getQuizCategories();
+    return Object.fromEntries(slugs.map((slug) => [slug, categories.find((c) => c.slug === slug)?.quiz_count ?? 0]));
   } catch (error) {
     // 失敗時はトップの問題数表示ごと消える。ログはこの1行だけが手がかりになる。
     console.error('[home] Failed to fetch quiz counts; hiding quiz stats.', error);

@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import RandomQuizClient from "./RandomQuizClient";
 import { getQuizCategories, type QuizCategory } from "@/lib/server/quizApi";
 
-// 開くたびにDBを読む。ビルド時には読まない
+// ビルド時にはDBを読まない。問題一覧は listings.ts が5分使い回す
 export const dynamic = "force-dynamic";
 
 async function getCategories(): Promise<QuizCategory[]> {

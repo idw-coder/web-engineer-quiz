@@ -1,12 +1,16 @@
 import { cache } from 'react';
 
-import { getCategoriesWithCount, getTagsWithCount } from './catalog';
+import { getCategoriesWithCount, getCategoriesWithListings, getTagsWithCount } from './catalog';
 import * as quiz from './quiz';
 import * as search from './search';
 
 /** ページから読むための入り口。generateMetadata とページが同じデータを読むので、1回の表示の中で使い回す */
 export const getQuizCategories = cache(getCategoriesWithCount);
 export const getQuizTags = cache(getTagsWithCount);
+
+/** sitemap 用。カテゴリーの slug と、その問題の番号 */
+export const getQuizIdsByCategory = async () =>
+  (await getCategoriesWithListings()).map(({ category, rows }) => ({ slug: category.slug, quizIds: rows.map((row) => row.id) }));
 
 const getFilteredQuizzes = cache((categoryId: number, q?: string, tagSlug?: string) => quiz.getCategoryQuizzes(categoryId, { q, tagSlug }));
 export const getCategoryQuizzes = (categoryId: number, { q, tagSlug }: { q?: string; tagSlug?: string } = {}) => getFilteredQuizzes(categoryId, q, tagSlug);

@@ -10,7 +10,7 @@ import { AGENT_CREATE_ALLOWED_CATEGORIES, AGENT_QUIZ_CREATE_MAX_BODY_BYTES, isAg
 import { encodeAgentQuizCursor, parseAgentQuizListQuery } from './agentQuizQuery';
 import { readJsonBodyWithLimit } from './agentRequestBody';
 import { createCategory, createTag, deleteCategory, deleteTag, getCategoriesWithCount, getCategoryWithCount, getTagsWithCount, updateCategory, updateTag } from './catalog';
-import { consumeRate } from './db';
+import { consumeRate, isThrottled } from './db';
 import { getFrontendUrl } from './frontendUrl';
 import { fetchGoogleProfile, getGoogleUrl } from './google';
 import { createCheckout, createPortal, getPayment, getPaymentConfig, getPayments, processStripeEvent } from './payment';
@@ -279,5 +279,6 @@ app.onError((error, c) => {
   if (error instanceof QuizError) return c.json({ error: error.message }, QUIZ_STATUS[error.kind]);
   if (error instanceof UserError) return c.json({ error: error.message }, error.status);
   console.error(error);
+  if (isThrottled(error)) return c.json({ error: 'busy' }, 503);
   return c.json({ error: 'Internal Server Error' }, 500);
 });

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 
 import { QUIZ_TABLE, batchWrite, createTables, db, onAws } from '@/lib/server/db';
-import { AGENT_AUTHOR_ID, type QuizItem, getCategories, getCategoryQuizzes, getQuiz, invalidateCounts, keys, queryPk, toListing } from '@/lib/server/quiz';
+import { AGENT_AUTHOR_ID, type QuizItem, getCategories, getCategoryQuizzes, getQuiz, keys, queryPk, toListing } from '@/lib/server/quiz';
+import { invalidateListings } from '@/lib/server/listings';
 import { readAll, toIso } from './mysql.mts';
 
 const source = readAll();
@@ -49,7 +50,6 @@ const maxId = Math.max(...quizzes.map((quiz) => quiz.id));
 for (const [sk, value] of [['QUIZ', maxId], ['CATEGORY', Math.max(...source.categories.map(({ id }) => id))], ['TAG', Math.max(...source.tags.map(({ id }) => id))]] as const) {
   await db.send(new PutCommand({ TableName: QUIZ_TABLE, Item: { pk: 'COUNTER', sk, value } }));
 }
-await invalidateCounts();
 
 // MySQL から組み立てた期待値と、DynamoDB から読んだ結果を全問で比べる
 const tagsOf = (quiz: QuizItem) => source.tags.filter((tag) => quiz.tagIds.includes(tag.id)).sort((a, b) => (a.slug < b.slug ? -1 : 1));
@@ -62,6 +62,7 @@ for (const quiz of live) {
 }
 const categories = await getCategories();
 for (const category of categories) {
+  invalidateListings(category.id); // 書いた直後の内容と比べるので、強い整合で読む
   assert.deepEqual(
     (await getCategoryQuizzes(category.id)).map(({ id, tags }) => ({ id, tags })),
     live.filter((quiz) => quiz.categoryId === category.id).map((quiz) => ({ id: quiz.id, tags: tagsOf(quiz) })),

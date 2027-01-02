@@ -1,4 +1,4 @@
-import { GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand } from '@aws-sdk/lib-dynamodb';
 
 import {
   type AgentQuizCreateInput,
@@ -12,6 +12,7 @@ import {
 } from './agentQuizCreateRules';
 import { isTiptapDoc, toPlainText } from '@/lib/quizContent';
 import { QUIZ_TABLE, TransactFailed, type TransactStep, allocateIds, backoff, batchGet, db, queryAll, transact } from './db';
+import { getListings, invalidateListings } from './listings';
 
 export interface Choice { id: number; choice_text: string; is_correct: boolean; display_order?: number }
 export interface Tag { id: number; slug: string; name: string }
@@ -63,7 +64,6 @@ export const keys = {
   categorySlug: (slug: string) => ({ pk: `CATEGORYSLUG#${slug.toLowerCase()}`, sk: 'SLUG' }),
   tagSlug: (slug: string) => ({ pk: `TAGSLUG#${slug.toLowerCase()}`, sk: 'SLUG' }),
   agentState: { pk: 'AGENT', sk: 'STATE' },
-  counts: { pk: 'COUNTS', sk: 'COUNTS' },
 };
 
 /** 一覧の行。解説文は検索（search.ts）のためだけに持つ */
@@ -79,28 +79,11 @@ export async function getItem<T>(Key: { pk: string; sk: string }): Promise<T | u
   return (await db.send(new GetCommand({ TableName: QUIZ_TABLE, Key, ConsistentRead: true }))).Item as T | undefined;
 }
 
-/** 結果整合（ConsistentRead: false）なら、読み込みの量が半分で済む */
-export function queryPk<T>(pk: string, ConsistentRead = true): Promise<T[]> {
+export function queryPk<T>(pk: string): Promise<T[]> {
   return queryAll<T>({
-    TableName: QUIZ_TABLE, ConsistentRead,
+    TableName: QUIZ_TABLE, ConsistentRead: true,
     KeyConditionExpression: 'pk = :pk', ExpressionAttributeValues: { ':pk': pk },
   });
-}
-
-/**
- * 保存してある問題数（catalog.ts の getCounts）を無効にし、次に読まれたときに数え直させる。
- * 失敗してもクイズの保存は成功しているので、エラーにしない。その場合も期限が切れれば数え直される
- */
-export async function invalidateCounts(): Promise<void> {
-  try {
-    await db.send(new UpdateCommand({
-      TableName: QUIZ_TABLE, Key: keys.counts,
-      UpdateExpression: 'ADD version :one REMOVE #at',
-      ExpressionAttributeNames: { '#at': 'at' }, ExpressionAttributeValues: { ':one': 1 },
-    }));
-  } catch (error) {
-    console.error('Failed to invalidate quiz counts', error);
-  }
 }
 
 export const getTags = () => queryPk<Tag>('TAG');
@@ -150,7 +133,7 @@ export async function getQuiz(id: number) {
 export const normalize = (text: string) => text.normalize('NFKC').toLowerCase();
 
 export async function getCategoryQuizzes(categoryId: number, { q, tagSlug }: { q?: string; tagSlug?: string } = {}) {
-  const [, rows, tags] = await Promise.all([assertCategory(categoryId), queryPk<Listing>(`CATQUIZ#${categoryId}`), getTags()]);
+  const [, rows, tags] = await Promise.all([assertCategory(categoryId), getListings(categoryId), getTags()]);
   return rows.map(({ id, slug, question, createdAt, updatedAt, tagIds }) => ({
     id, slug, question, createdAt, updatedAt, tags: resolveTags(tagIds, tags),
   })).filter((quiz) => (!q || normalize(quiz.question).includes(normalize(q)))
@@ -257,7 +240,7 @@ export async function createQuiz(authorId: number, input: QuizInput) {
     });
     await transact(steps);
   });
-  await invalidateCounts();
+  invalidateListings(input.category_id);
   return getQuiz(id);
 }
 
@@ -265,7 +248,7 @@ export async function updateQuiz(id: number, input: Partial<QuizInput>) {
   const tagIds = input.tags ? toTagIds(input.tags, await getTags()) : undefined;
   if (input.category_id != null) await assertCategory(input.category_id);
 
-  await withRetry(async () => {
+  const changed = await withRetry(async () => {
     const current = await getItem<QuizItem>(keys.quiz(id));
     if (!current || current.deletedAt) throw new QuizError('not_found');
     const next: QuizItem = {
@@ -284,22 +267,24 @@ export async function updateQuiz(id: number, input: Partial<QuizInput>) {
       steps.push(put('slug', { ...keys.slug(next.slug), quizId: id }, NOT_EXISTS), del('oldSlug', keys.slug(current.slug)));
     }
     await transact(steps);
+    return [current.categoryId, next.categoryId];
   });
-  await invalidateCounts();
+  changed.forEach(invalidateListings);
   return getQuiz(id);
 }
 
 /** 論理削除。slug の予約は残すので、削除したクイズの slug は再利用できない（今のDBの一意キーと同じ） */
 export async function deleteQuiz(id: number): Promise<void> {
-  await withRetry(async () => {
+  const categoryId = await withRetry(async () => {
     const current = await getItem<QuizItem>(keys.quiz(id));
     if (!current || current.deletedAt) throw new QuizError('not_found');
     await transact([
       saveQuizStep({ ...current, deletedAt: new Date().toISOString() }),
       del('listing', keys.listing(current.categoryId, id)),
     ]);
+    return current.categoryId;
   });
-  await invalidateCounts();
+  invalidateListings(categoryId);
 }
 
 export type AgentOutcome =
@@ -358,7 +343,7 @@ export async function createAgentQuizzes(input: AgentQuizCreateInput): Promise<A
     }));
     try {
       await transact([...items.flatMap(createSteps), agentStateStep(state, items.map((item) => item.id), now)]);
-      await invalidateCounts();
+      invalidateListings(category.id);
       return { kind: 'created', quizzes: items.map(({ slug, id }) => ({ slug, id })) };
     } catch (error) {
       // slug の衝突でも、先頭から判定し直せば already_created か slug_conflict のどちらかになる

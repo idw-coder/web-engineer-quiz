@@ -1,7 +1,6 @@
 import { MetadataRoute } from "next";
-import { unstable_cache } from "next/cache";
 import { getAllBooks, getChaptersByBook, getCheatsheetChapters } from "@/lib/books";
-import { getCategoryQuizzes, getQuizCategories, type QuizCategory, type QuizListItem } from "@/lib/server/quizApi";
+import { getQuizIdsByCategory } from "@/lib/server/quizApi";
 
 import { SITE_URL } from '@/lib/site';
 
@@ -9,37 +8,13 @@ import { SITE_URL } from '@/lib/site';
 // 静的化されるとビルド環境（DBに届かない）の結果が固定され、クイズURLが永久に欠落する。
 export const dynamic = 'force-dynamic';
 
-interface CategoryWithQuizzes {
-  category: QuizCategory;
-  quizzes: QuizListItem[];
-}
-
-// 例外はキャッシュさせたくないので、try/catchはキャッシュの外側に置く。
-// 途中で失敗した場合に部分的なsitemapを配信しないよう、全カテゴリ分をまとめて取得する。
-const fetchQuizzesByCategory = unstable_cache(
-  async (): Promise<CategoryWithQuizzes[]> => {
-    const categories = await getQuizCategories();
-
-    return Promise.all(
-      categories.map(async (category) => ({
-        category,
-        quizzes: await getCategoryQuizzes(category.id),
-      }))
-    );
-  },
-  ['sitemap-quizzes-by-category'],
-  { revalidate: 3600 },
-);
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  let quizzesByCategory: CategoryWithQuizzes[] = [];
-  try {
-    quizzesByCategory = await fetchQuizzesByCategory();
-  } catch (error) {
+  // 失敗したら、一部だけではなく、クイズのURLを全部除いて返す
+  const quizCategories = await getQuizIdsByCategory().catch((error: unknown) => {
     console.error('Failed to fetch quizzes for sitemap:', error);
-  }
+    return [];
+  });
 
-  const categories = quizzesByCategory.map(({ category }) => category);
   const cheatsheetChapters = getCheatsheetChapters();
   const cheatsheetsLastModified = cheatsheetChapters.length
     ? new Date(
@@ -76,21 +51,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  const categoryPages: MetadataRoute.Sitemap = categories.map((cat) => ({
-    url: `${SITE_URL}/quiz/${cat.slug}`,
+  const categoryPages: MetadataRoute.Sitemap = quizCategories.map(({ slug }) => ({
+    url: `${SITE_URL}/quiz/${slug}`,
     lastModified: new Date(),
     changeFrequency: "daily",
     priority: 0.8,
   }));
 
-  const quizPages: MetadataRoute.Sitemap = quizzesByCategory.flatMap(
-    ({ category, quizzes }) =>
-      quizzes.map((quiz) => ({
-        url: `${SITE_URL}/quiz/${category.slug}/${quiz.id}`,
-        lastModified: new Date(),
-        changeFrequency: "weekly" as const,
-        priority: 0.7,
-      }))
+  const quizPages: MetadataRoute.Sitemap = quizCategories.flatMap(({ slug, quizIds }) =>
+    quizIds.map((quizId) => ({
+      url: `${SITE_URL}/quiz/${slug}/${quizId}`,
+      lastModified: new Date(),
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    }))
   );
 
   const allBooks = getAllBooks();
