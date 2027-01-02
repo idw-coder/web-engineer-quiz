@@ -75,6 +75,24 @@ Podやノードのメトリクスとログは、[CloudWatch Container Insights](
 
 ---
 
+## EKSのオートスケーリング
+
+EKSでは、Podの数とEC2ノードの数を別々の仕組みで増減させます。
+
+| 仕組み | 役割 |
+|---|---|
+| Kubernetesメトリクスサーバー | PodとノードのCPU・メモリの使用量を集める |
+| Horizontal Pod Autoscaler（HPA） | CPU使用率などをもとに、Podの数を増減させる |
+| Karpenter | Podを置けるノードが足りないとEC2インスタンスを起動し、不要になったノードを減らす |
+
+HPAはKubernetesの標準機能ですが、CPU使用率などの取得元が必要です。監視用のContainer Insightsとは別に、標準では入らないメトリクスサーバーを追加します。
+
+Karpenterは、利用者がクラスターに入れて管理するオープンソースのソフトウェアです。同じ役割の**Cluster Autoscaler**は、Auto Scaling Groupの台数を変えてノードを増減させます。EKS Auto Modeでは、ノードの増減が組み込まれているので、どちらも入れる必要はありません。詳細はAWS公式の[クラスターのオートスケーリング](https://docs.aws.amazon.com/ja_jp/eks/latest/userguide/autoscaling.html)で確認できます。
+
+<Marker>Podの数とEC2ノードの数の両方を自動で増減させるには、メトリクスサーバーとHPAに、Karpenter、Cluster Autoscaler、EKS Auto Modeのいずれかを組み合わせます。</Marker>
+
+---
+
 ## Amazon VPC CNI plugin for Kubernetes
 
 **Amazon VPC CNI plugin for Kubernetes**は、EKSのPodに、VPCのプライベートIPアドレスを割り当てるアドオンです。EKSクラスターに標準で入ります。EKS Auto ModeではPodのネットワーク機能が組み込まれているため、このアドオンを入れる必要はありません。EC2のノードでは、ノードに[ENI](/books/aws-saa-c03/ec2#eni)を追加し、そのIPアドレスをPodに渡します。

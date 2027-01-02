@@ -94,40 +94,52 @@ export default function BookCard({
             <div className="absolute inset-y-0 right-0 z-20 w-[5%] bg-gradient-to-l from-black/8 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 z-20 h-[4%] bg-gradient-to-t from-black/12 to-transparent" />
 
-            <div className="absolute inset-0 bg-gradient-to-br from-white/60 via-white/30 to-transparent" />
-
-            {/* タイトル（表紙上部） */}
-            <div className="absolute inset-x-[10%] top-[10%] z-10 text-center">
-              <p className={cn(
-                'text-[9px] font-bold leading-tight line-clamp-2 sm:text-[10px] lg:text-xs',
-                theme.iconText,
-              )}>
-                {shortTitle}
-              </p>
-            </div>
-
-            {coverImage ? (
-              <div className="absolute left-1/2 top-[52%] size-14 -translate-x-1/2 -translate-y-1/2 sm:size-18">
-                <Image
-                  src={coverImage}
-                  alt=""
-                  fill
-                  sizes="80px"
-                  className="object-contain"
-                />
-              </div>
-            ) : (
-              <BgIcon
-                className={cn(
-                  'absolute left-1/2 top-[52%] size-14 -translate-x-1/2 -translate-y-1/2 sm:size-18',
-                  theme.iconText,
-                )}
-                strokeWidth={1.5}
+            {theme.fullCover ? (
+              <Image
+                src={theme.fullCover}
+                alt={shortTitle}
+                fill
+                sizes="(min-width: 640px) 152px, 128px"
+                className="object-cover"
               />
-            )}
+            ) : (
+              <>
+                <div className="absolute inset-0 bg-gradient-to-br from-white/60 via-white/30 to-transparent" />
 
-            <div className="absolute inset-x-[18%] bottom-[14%] h-1.5 rounded-full bg-current/20" />
-            <div className="absolute inset-x-[24%] bottom-[9%] h-1 rounded-full bg-current/14" />
+                {/* タイトル（表紙上部） */}
+                <div className="absolute inset-x-[10%] top-[10%] z-10 text-center">
+                  <p className={cn(
+                    'text-[9px] font-bold leading-tight line-clamp-2 sm:text-[10px] lg:text-xs',
+                    theme.iconText,
+                  )}>
+                    {shortTitle}
+                  </p>
+                </div>
+
+                {coverImage ? (
+                  <div className="absolute left-1/2 top-[52%] size-14 -translate-x-1/2 -translate-y-1/2 sm:size-18">
+                    <Image
+                      src={coverImage}
+                      alt=""
+                      fill
+                      sizes="80px"
+                      className="object-contain"
+                    />
+                  </div>
+                ) : (
+                  <BgIcon
+                    className={cn(
+                      'absolute left-1/2 top-[52%] size-14 -translate-x-1/2 -translate-y-1/2 sm:size-18',
+                      theme.iconText,
+                    )}
+                    strokeWidth={1.5}
+                  />
+                )}
+
+                <div className="absolute inset-x-[18%] bottom-[14%] h-1.5 rounded-full bg-current/20" />
+                <div className="absolute inset-x-[24%] bottom-[9%] h-1 rounded-full bg-current/14" />
+              </>
+            )}
 
             {isNew && (
               <span className="absolute right-0 top-0 z-30 inline-flex items-center gap-0.5 rounded-bl-md bg-red-500 px-1.5 py-0.5 text-[8px] font-bold tracking-wider text-white sm:text-[9px] lg:text-[10px]">

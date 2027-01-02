@@ -57,6 +57,14 @@ EC2が複数台あっても、すべて同じAZにあればAZ障害が単一障�
 
 WebアプリケーションでHTTPヘッダー、ホスト名、パスなどに基づいて振り分けるならALBを選びます。TCP・UDP・TLSの接続を低いレイヤーで分散し、ゾーンごとの固定IPが必要ならNLBを検討します。
 
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+NLBでもHTTPの通信は通せますよね。Webサーバーの前に置くなら、どちらでもいいんですか？
+</SpeechBubble>
+
+<SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
+通せますが、NLBはHTTPの内容を見て振り分けられません。問題文に「Webサーバー」とだけあり、固定IPや非常に高いスループットなどの要件がなければ、ALBを選びます。
+</SpeechBubble>
+
 ### ALBのリスナールール
 
 ALBは、リスナールールの条件に合うリクエストを、指定したターゲットグループへ送ります。1台のALBで複数のアプリケーションを公開できます。
@@ -68,6 +76,42 @@ ALBは、リスナールールの条件に合うリクエストを、指定し�
 | HTTPヘッダー、HTTPメソッド、クエリ文字列、送信元IP | 特定の `User-Agent`、`POST`、`?version=v1`、社内のIPアドレス範囲のリクエストだけを、別のターゲットグループへ送る |
 
 使える条件はAWS公式の[リスナールールの条件タイプ](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/application/rule-condition-types.html)で確認できます。
+
+<Marker>ALBのターゲットには、オンプレミスのサーバーも登録できます。</Marker>VPCとオンプレミスをSite-to-Site VPNかDirect Connectでつなぎ、[ターゲットタイプ](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/application/load-balancer-target-groups.html)を `ip` にして、サーバーのプライベートIPアドレスを指定します。たとえば、`/new/*` はEC2へ、それ以外はオンプレミスへ送れます。
+
+パスでの振り分けは、Route 53ではできません。Route 53が受け取るのはドメイン名の問い合わせで、URLのパスは含まれないためです。
+
+### ALBのHTTPSリスナー
+
+**HTTPSリスナー**は、利用者とのHTTPS通信をALBで受け取り、復号してからターゲットへ送るリスナーです。作るときに、次の2つを設定します。
+
+| 設定 | 内容 |
+|---|---|
+| デフォルトの証明書 | ドメイン名を証明するTLS証明書。[ACM](/books/aws-saa-c03/application-security#aws-certificate-manageracm)で発行した証明書などを1つ指定する |
+| セキュリティポリシー | 利用者との通信で使えるTLSのバージョンと暗号方式の組み合わせ |
+
+試験では、要件に合わせて次の設定を選びます。
+
+| 要件 | 設定 |
+|---|---|
+| 1台のALBで、ドメインごとに別の証明書を使う | 証明書をリスナーに追加する。利用者は、TLSの拡張機能**SNI**で接続先のホスト名を送り、ALBはそれに合う証明書を返す |
+| HTTPで来た利用者をHTTPSへ移す | HTTPリスナーのルールで、HTTPSのURLへリダイレクトする |
+| ロードバランサーで復号せず、暗号化したままターゲットへ送る | ALBではなく、NLBのTCPリスナー（ポート443）を使う |
+
+設定の詳細はAWS公式の[HTTPSリスナーの作成](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/application/create-https-listener.html)と[ALBの証明書](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/application/https-listener-certificates.html)で確認できます。
+
+### NLBのSecurity Group
+
+NLBにもSecurity Groupを付けられます。特定のIPアドレスからだけ、EC2で動くSFTPサーバー（TCP 22番）に接続させるなら、次のように設定します。
+
+| 設定する場所 | 許可する送信元 |
+|---|---|
+| NLBのSecurity Group | 接続を許可するクライアントのIPアドレス |
+| EC2のSecurity Group | NLBのSecurity Group |
+
+<Marker>クライアントのIPアドレスはNLB側で絞り、EC2側ではNLBのSecurity Groupだけを許可します。</Marker>NLBがクライアントのIPアドレスを保持したままEC2へ送る設定でも、この方法で許可できます。
+
+Security Groupは、NLBを作るときに付けます。付けずに作ったNLBには、後から付けられません（[NLBのSecurity Group](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/network/load-balancer-security-groups.html)）。
 
 ### Gateway Load Balancer
 
@@ -122,10 +166,22 @@ Auto Scaling Groupはインスタンスの状態を監視し、異常と判断�
 
 - CPU使用率
 - ALB Request Count Per Target
-- SQSキューの長さ
+- EC2 1台あたりのSQSのバックログ
 - カスタムCloudWatchメトリクス
 
-SQSキューの長さを使う場合は、AWS公式の[SQSキューに基づくスケーリング](https://docs.aws.amazon.com/ja_jp/autoscaling/ec2/userguide/as-using-sqs-queue.html)を参考に、ワーカー1台あたりが許容できるバックログ量へ正規化したカスタムメトリクスを検討します。SQSがアクセスの山を吸収する構成は[疎結合アーキテクチャ](/books/aws-saa-c03/decoupled-architecture)で扱います。
+SQSのバックログ（処理待ちのメッセージ数）を使う構成は、[SQSキューに基づくスケーリング](/books/aws-saa-c03/decoupled-architecture#sqsキューに基づくスケーリング)で扱います。
+
+### 希望キャパシティ
+
+**希望キャパシティ**（Desired capacity）は、Auto Scaling Groupが保とうとするインスタンスの台数です。最小キャパシティと最大キャパシティの範囲で指定します。
+
+| 設定 | 意味 |
+|---|---|
+| 最小キャパシティ（Minimum capacity） | 台数の下限。今の希望キャパシティより大きくすると、希望キャパシティもその値まで上がる |
+| 希望キャパシティ（Desired capacity） | 維持しようとする台数。手動の変更もスケーリングポリシーも、この値を変える |
+| 最大キャパシティ（Maximum capacity） | 台数の上限。上げただけでは、インスタンスは増えない |
+
+<Marker>台数を一時的に手動で増やすときは、希望キャパシティを必要な台数に変更します。</Marker>最大キャパシティを超える台数にするなら、最大キャパシティも上げます。スケーリングポリシーやスケジュールを設定していると、手動で変えたあとも、それらに従って台数が増減します（[手動スケーリング](https://docs.aws.amazon.com/ja_jp/autoscaling/ec2/userguide/ec2-auto-scaling-scaling-manually.html)、[キャパシティの制限](https://docs.aws.amazon.com/ja_jp/autoscaling/ec2/userguide/asg-capacity-limits.html)）。
 
 ### スケーリングポリシー
 
@@ -152,7 +208,7 @@ SQSキューの長さを使う場合は、AWS公式の[SQSキューに基づく�
 
 ## RDS Multi-AZとリードレプリカ
 
-**RDS Multi-AZ**は、別のAZにスタンバイを置き、障害時に自動で切り替える機能です。**リードレプリカ**（Read Replica）は、読み取り専用の複製を作り、読み取りの負荷を分ける機能です。
+**RDS Multi-AZ**は、<Marker>別のAZにスタンバイを置き、障害時に自動で切り替える機能です。</Marker>**リードレプリカ**（Read Replica）は、読み取り専用の複製を作り、読み取りの負荷を分ける機能です。
 
 | 機能 | 目的 |
 |---|---|
@@ -222,6 +278,7 @@ EC2の台数が増えるとデータベースへの接続も増えるため、RD
 | 正常なEC2だけへ通信を送り、異常時に置き換えたい | ALB + EC2 Auto Scaling | ELBヘルスチェックと希望キャパシティ維持を組み合わせられる |
 | 同じ利用者のリクエストを同じサーバーへ送りたい | ALBのスティッキーセッション | Cookieで送り先を固定できる |
 | インスタンスが入れ替わってもログイン状態を保ちたい | ElastiCacheやDynamoDBにセッションを置く | どのターゲットでも同じセッションを読める。スティッキーセッションではサーバーが外れるとセッションを失う |
+| EC2の台数を、一時的に手動で増やしたい | 希望キャパシティを変更する | Auto Scaling Groupが、指定した台数になるまでインスタンスを起動する |
 | 平均CPU使用率を目標値付近に保ちたい | ターゲット追跡スケーリング | 指標と目標値に合わせて容量を増減できる |
 | 毎週決まった時刻の負荷増加へ備えたい | スケジュールされたスケーリング | 既知の時刻に事前増強できる |
 | 周期的な負荷を履歴から予測して事前増強したい | 予測スケーリング | 将来の必要容量を予測できる |

@@ -141,7 +141,9 @@ Aurora MySQLには、新しいクラスターを作らず、元のクラスタ�
 
 ### RDSの復旧ポイント
 
-手動スナップショットは、DBインスタンスを削除しても残ります。自動バックアップは、削除時に保持を選ばないと一緒に削除されます。自動バックアップ、スナップショット、Read Replicaは保持方法と目的が異なるため、RPO、RTO、リージョン障害への要件から選びます。
+<Marker>手動スナップショットには保持期間がなく、自分で削除するまで残ります</Marker>（[DBスナップショットの作成](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/USER_CreateSnapshot.html)）。DBインスタンスを削除しても残ります。手動で取るバックアップも期限で自動削除したいなら、[AWS Backup](/books/aws-saa-c03/data-security#aws-backup)で取得し、保持期間を決めます。
+
+自動バックアップは、削除時に保持を選ばないと一緒に削除されます。自動バックアップ、スナップショット、Read Replicaは保持方法と目的が異なるため、RPO、RTO、リージョン障害への要件から選びます。
 
 ### AWS Elastic Disaster Recovery
 
@@ -178,6 +180,14 @@ ARCには、同じリージョン内で障害のあるAZから正常なAZへト�
 バックアップやレプリケーションを設定していても、実際に切り替えられなければDRにはなりません。実務では復旧手順、権限、DNS切り替え、データ整合性、定期訓練まで設計します。
 
 </Callout>
+
+---
+
+## AWS Fault Injection Service
+
+**AWS Fault Injection Service**（FIS）は、EC2インスタンスの停止やAuroraのフェイルオーバーなどを意図的に起こし、障害時にシステムがどう動くかを確かめるサービスです。SAA-C03の試験範囲外です。
+
+FISは実際のリソースに障害を起こします。停止条件にCloudWatchアラームを設定すると、アラームのしきい値に達したときに実験が止まります。AWSは、本番で使う前に計画を立て、本番前の環境で実験するよう強く勧めています（[AWS Fault Injection Serviceとは](https://docs.aws.amazon.com/ja_jp/fis/latest/userguide/what-is.html)）。
 
 ---
 

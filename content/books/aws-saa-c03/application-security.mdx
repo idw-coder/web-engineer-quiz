@@ -63,6 +63,14 @@ WAFが候補になる要件:
 | Rate-based rule | 一定時間内のリクエスト数を数え、過剰な送信元を制限するルール      |
 | IP set          | 許可・拒否したいIPアドレス範囲のリスト                            |
 
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+CloudFrontとALBの構成で、特定のIPアドレスからの攻撃を止めたいです。ネットワークACLで拒否すればいいですか？
+</SpeechBubble>
+
+<SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
+CloudFrontを通ると、ALBに届く通信の送信元は[CloudFrontのIPアドレス](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/LocationsOfEdgeServers.html)になるので、ネットワークACLでは攻撃元を拒否できません。CloudFrontにWAFを関連付け、IP setに一致したリクエストをブロックするルールを追加します。
+</SpeechBubble>
+
 <Callout type="note">
 ### WAFのCountアクション
 
@@ -126,7 +134,7 @@ CloudFrontを前段に置くと、エッジでトラフィックを受け、オ�
 
 管理できるのは、AWS WAF、Shield Advanced、Security Group、NACL、Network Firewall、Route 53 Resolver DNS Firewallなどです。通信を検査するのはこれらのサービスで、Firewall Managerは設定を配る役割です。
 
-使うには、AWS Organizationsの組織ですべての機能を有効にし、Firewall Managerの管理者アカウントを決めます。さらに、管理者アカウントを含む各アカウントの、保護するリソースがあるリージョンで、AWS Configを有効にします。Network FirewallやDNS Firewallのポリシーでは、AWS RAMで組織内の共有も有効にします（[Firewall Managerの前提条件](https://docs.aws.amazon.com/waf/latest/developerguide/fms-prereq.html)）。
+使うには、AWS Organizationsの組織ですべての機能を有効にし、Firewall Managerの管理者アカウントを決めます。さらに、管理者アカウントを含む各アカウントの、保護するリソースがあるリージョンで、AWS Configを有効にします。Network FirewallやDNS Firewallのポリシーでは、[AWS RAM](/books/aws-saa-c03/multi-account-and-federation#aws-resource-access-manager)で組織内の共有も有効にします（[Firewall Managerの前提条件](https://docs.aws.amazon.com/waf/latest/developerguide/fms-prereq.html)）。
 
 ### AWS Network Firewall
 
@@ -254,6 +262,25 @@ AWS Certificate Manager（ACM）は、AWS上で利用するTLS証明書の発行
 CloudFrontに関連付けるACM証明書は、米国東部（バージニア北部）リージョンで発行またはインポートする必要があります。ALBやAPI Gatewayで使う証明書は、通常そのリソースと同じリージョンで管理します。
 
 </Callout>
+
+### CloudFrontのオリジンの証明書
+
+CloudFrontと、ELBやEC2などのオリジンの間もHTTPSにするには、オリジンにも証明書を付けます。S3バケットのオリジンでは証明書の用意は不要ですが、静的ウェブサイトエンドポイントをオリジンにすると、CloudFrontとの間でHTTPSを使えません。
+
+| オリジン | 証明書 |
+|---|---|
+| ELB | ACMの証明書。サードパーティの認証局（CA）の証明書をACMにインポートしてもよい |
+| ELBを使わず、自分で管理するWebサーバー（EC2など） | 信頼されたサードパーティのCAが発行した証明書 |
+
+自己署名証明書は、どちらのオリジンでも使えません（[CloudFrontとオリジンの間のHTTPS](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/using-https-cloudfront-to-custom-origin.html)）。
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+オリジンがEC2のとき、ACMの証明書は使えないんですか？
+</SpeechBubble>
+
+<SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
+ACMの通常のパブリック証明書は、秘密鍵を取り出せないため、EC2上のWebサーバーには設定できません。[エクスポート可能なパブリック証明書](https://docs.aws.amazon.com/ja_jp/acm/latest/userguide/acm-exportable-certificates.html)として発行すれば、設定できます。試験では、エクスポートの説明がなければ、サードパーティのCAの証明書を選びます。
+</SpeechBubble>
 
 ---
 

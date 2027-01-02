@@ -42,6 +42,10 @@ order: 21
 
 **Amazon RDS** は、リレーショナルデータベースをマネージドで使うサービスです。MySQL、PostgreSQL、MariaDB、Oracle Database、Microsoft SQL Server、IBM Db2に対応します。バックアップ、パッチの適用、障害の検出と復旧をAWSが管理します（[Amazon RDSとは](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/Welcome.html)）。
 
+1つのデータベースを複数のサーバーで同時に動かす**Oracle RAC**（Real Application Clusters）には、RDS for Oracleは対応していません（[RDS for Oracleの機能](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/Oracle.Concepts.FeatureSupport.html)）。<Marker>試験で「Oracle RACの構成を維持する」とあれば、RDSではなく、EC2に自分で構築する構成を選びます。</Marker>実際に構築するには、サーバー間で共有するストレージなど、RACに必要な仕組みも用意します（[OracleのHA構成](https://docs.aws.amazon.com/whitepapers/latest/oracle-database-aws-best-practices/architecting-for-high-availability.html)）。
+
+通常のRDSでは、OSにログインできず、データベースの機能にも制限があります。たとえばRDS for SQL Serverでは、分散クエリ（ほかのサーバーのデータも参照するクエリ）の対応が[一部に限られます](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/SQLServer.Concepts.General.FeatureNonSupport.html)。<Marker>「RDSで制限される機能を使う」という要件なら、EC2にデータベースを入れます。</Marker>OracleとSQL Serverでは、OSを操作でき、管理の一部をAWSに任せられる[RDS Custom](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/rds-custom.html)も候補です。
+
 RDS Multi-AZは可用性、Read Replicaは読み取りスケールです。単一スタンバイ型のRDS Multi-AZでは、スタンバイを読み取り負荷の分散に使いません。動作はAWS公式の[RDS Multi-AZ DBインスタンス](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html)、Multi-AZとRead Replicaの構成は[スケーラビリティと高可用性](/books/aws-saa-c03/scalability-and-ha)で詳しく扱います。
 
 ### RDS Proxy
@@ -229,11 +233,21 @@ DynamoDB Global Tablesは、選択したリージョンにテーブルのレプ�
 | エンジン | 向く要件 |
 |---|---|
 | Valkey、Redis OSS | レプリカによる可用性、スナップショット、ソート済みセットなどのデータ型が必要 |
-| Memcached | 単純なキーと値のキャッシュを、複数スレッドで処理したい |
+| Memcached | 単純なキーと値のキャッシュを、<u>複数スレッド</u>で処理したい |
 
 キャッシュは元データではありません。TTL、更新時の無効化、キャッシュミス時のDB負荷、障害時に古い値を許容できるかを設計します。
 
-エンジンの違いはAWS公式の[エンジンの比較](https://docs.aws.amazon.com/ja_jp/AmazonElastiCache/latest/dg/SelectEngine.html)で確認できます。
+ValkeyとRedis OSSでは、**クラスターモード**を有効にすると、データを複数のシャードに分けて持てます。無効の場合、シャードは1つです。
+
+| 項目 | Memcached | Valkey、Redis OSS（クラスターモード無効） | Valkey、Redis OSS（クラスターモード有効） |
+|---|---|---|---|
+| データ型 | 単純なキーと値 | リスト、ソート済みセットなど | リスト、ソート済みセットなど |
+| データの分割 | できる | できない | できる |
+| レプリカ | なし | あり | あり |
+| 自動フェイルオーバー | なし | レプリカがあれば有効にできる | 必須 |
+| コマンドの処理 | 複数スレッド | 主に1つのスレッド | 主に1つのスレッド |
+
+この表は、ノードを自分で選ぶ構成での違いです（[エンジンの比較](https://docs.aws.amazon.com/ja_jp/AmazonElastiCache/latest/dg/SelectEngine.html)）。
 
 ### 遅延読み込み
 
@@ -291,6 +305,12 @@ VPCを通すと、次のことができます。
 
 <Marker>RedshiftのCOPYとUNLOADの通信を監視・制御する要件なら、拡張VPCルーティングを有効にします。</Marker>
 
+### Redshift ML
+
+**Redshift ML**は、Redshiftのデータを使った機械学習モデルの作成と予測を、SQLで行う機能です。`CREATE MODEL` で学習用のデータを指定すると、[SageMaker AI](/books/aws-saa-c03/machine-learning-services#amazon-sagemaker-ai)がモデルを学習させ、予測用のSQL関数がRedshiftに登録されます（[Redshift MLの概要](https://docs.aws.amazon.com/ja_jp/redshift/latest/dg/machine_learning_overview.html)）。
+
+<Marker>Redshiftのデータを使い、SQLだけでモデルを作成して予測したいという要件なら、Redshift MLを選びます。</Marker>画面の操作で予測モデルを作るなら、[SageMaker Canvas](/books/aws-saa-c03/machine-learning-services#sagemaker-canvasとsagemaker-studio)を使います。
+
 ---
 
 ## Amazon DocumentDB
@@ -302,6 +322,24 @@ VPCを通すと、次のことができます。
 ## Amazon Neptune
 
 **Amazon Neptune** は、データ同士の関係をたどる検索に向くグラフデータベースです。SNSのつながり、商品の推薦、不正検知などに使います。問い合わせ言語はGremlin、openCypher、SPARQLに対応します（[Amazon Neptuneとは](https://docs.aws.amazon.com/ja_jp/neptune/latest/userguide/intro.html)）。
+
+---
+
+## ベクトル検索
+
+**ベクトル検索**は、文章や画像をAIモデルで数値の配列（**ベクトル**、埋め込み）に変換して保存し、近いものを探す検索です。単語が一致しなくても意味の近い文章を探す、**セマンティック検索**などに使います。
+
+| サービス | 選ぶ要件 |
+|---|---|
+| [OpenSearch Service](/books/aws-saa-c03/data-ingestion-and-analytics#amazon-opensearch-service) | 全文検索とベクトル検索を組み合わせたい |
+| S3 Vectors | 検索の頻度が低いベクトルを、費用を抑えて大量に保存したい |
+| Aurora PostgreSQL、RDS for PostgreSQL（拡張機能 `pgvector`） | 既存のPostgreSQLのデータと一緒に扱いたい |
+| DocumentDB | MongoDB互換のドキュメントと一緒に扱いたい |
+| ElastiCache for Valkey | メモリ上で、できるだけ低い遅延で検索したい |
+
+<Marker>Neptune MLは、グラフデータで機械学習モデルを作る機能で、ベクトルの保存先ではありません。</Marker>Neptuneでは、Neptune Databaseを補完する分析エンジンの**Neptune Analytics**でベクトル検索を行います。
+
+対応の詳細は、AWS公式の[OpenSearch Service](https://docs.aws.amazon.com/ja_jp/opensearch-service/latest/developerguide/vector-search.html)、[S3 Vectors](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/s3-vectors.html)、[Aurora PostgreSQL](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.VectorDB.html)、[DocumentDB](https://docs.aws.amazon.com/ja_jp/documentdb/latest/developerguide/vector-search.html)、[ElastiCache](https://docs.aws.amazon.com/ja_jp/AmazonElastiCache/latest/dg/search.html)、[Neptune ML](https://docs.aws.amazon.com/ja_jp/neptune/latest/userguide/machine-learning.html)、[Neptune Analytics](https://docs.aws.amazon.com/neptune-analytics/latest/userguide/vector-similarity.html)で確認できます。
 
 ---
 

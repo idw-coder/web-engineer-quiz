@@ -71,6 +71,29 @@ https://{api-id}.execute-api.{region}.amazonaws.com/prod
 
 REST APIのメソッドやバックエンドへの接続を変更しても、デプロイし直すまで公開中のAPIには反映されません。REST APIでは、キャッシュ、スロットリング、ログをステージごとに設定できます（[REST APIのデプロイ](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/how-to-deploy-api.html)）。
 
+### API Gatewayのカスタムドメイン
+
+**カスタムドメイン**は、API Gatewayの既定のURLの代わりに、`https://api.example.com` のような自分のドメインでAPIを公開する機能です。
+
+<Figure
+  src="/images/aws-saa-c03-api-gateway-custom-domain.drawio.svg"
+  alt="利用者はRoute 53に接続先を問い合わせ、返ってきたAPI GatewayへHTTPSで接続し、API GatewayがLambdaを呼び出す図。設定として、Route 53のエイリアスレコードをAPI Gatewayに向け、ACMの証明書をAPI Gatewayに付ける"
+  caption="実線はアクセスの流れ、点線は事前の設定（リージョンAPIの例）"
+  width={662}
+  height={358}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+1. [ACM](/books/aws-saa-c03/application-security#aws-certificate-manageracm)で、`api.example.com` の証明書を用意する
+2. API Gatewayでカスタムドメイン名を作り、1の証明書を指定する
+3. カスタムドメイン名に、公開するAPIとステージを対応させる
+4. Route 53で、`api.example.com` の[エイリアスレコード](/books/aws-saa-c03/route-53#エイリアスレコードとcname)をAPI Gatewayに向ける
+
+<Marker>証明書は、Route 53ではなく、API Gatewayのカスタムドメイン名に付けます。</Marker>Route 53は接続先を答えるだけで、HTTPSの通信は通らないため、証明書は付けられません（[カスタムドメイン名](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/how-to-custom-domains.html)、[Route 53からのルーティング](https://docs.aws.amazon.com/ja_jp/Route53/latest/DeveloperGuide/routing-to-api-gateway.html)）。
+
+証明書を用意するリージョンは、APIの種類で変わります。APIのあるリージョンで直接受ける**リージョンAPI**では、APIと同じリージョンです。CloudFrontを経由する**エッジ最適化API**では、米国東部（バージニア北部、`us-east-1`）です（[証明書の用意](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/how-to-specify-certificate-for-custom-domain-name.html)）。
+
 ### API GatewayのCanaryリリース
 
 API Gatewayの**Canaryリリース**は、同じステージへのリクエストの一部だけを、新しいデプロイに送る機能です。REST APIで使えます。
@@ -101,6 +124,16 @@ API Gatewayは、APIを呼び出してよい相手かどうかを確認できま
 
 APIの種類ごとの対応は、AWS公式の[REST APIとHTTP APIの比較](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/http-api-vs-rest.html)で確認できます。
 
+### Cognitoオーソライザー
+
+**Cognitoオーソライザー**は、Cognito User Poolsのトークンを検証し、有効なリクエストだけをバックエンドへ通す、REST APIの機能です。
+
+1. 利用者がUser Poolにログインし、アプリがトークン（JWT）を受け取る
+2. アプリが、トークンをリクエストのヘッダー（通常は `Authorization`）に付けてAPIを呼び出す
+3. API Gatewayがトークンを検証し、有効ならバックエンドを呼び出す
+
+<Marker>REST APIで、Cognitoで認証した利用者だけに許可するなら、検証のコードを書かずに済むCognitoオーソライザーを選びます</Marker>（[CognitoユーザープールによるREST APIのアクセス制御](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/apigateway-integrate-with-cognito.html)）。
+
 ### Lambdaオーソライザー
 
 **Lambdaオーソライザー**は、API Gatewayがバックエンドを呼び出す前に、Lambda関数でアクセスを許可するかを判定する機能です。
@@ -108,13 +141,33 @@ APIの種類ごとの対応は、AWS公式の[REST APIとHTTP APIの比較](http
 1. クライアントが、トークンやヘッダーなどを付けてAPIを呼び出す
 2. API GatewayがLambdaオーソライザーを呼び出す
 3. 関数がトークンなどを検証し、許可または拒否を返す
-4. 許可ならバックエンドを呼び出し、拒否なら `403` などを返す
+4. API Gatewayが、許可ならバックエンドを呼び出し、拒否なら `403` などを返す
+
+<Figure
+  src="/images/aws-saa-c03-lambda-authorizer.drawio.svg"
+  alt="クライアントのリクエストを受けたAPI GatewayがLambdaオーソライザーを呼び出し、判定結果を受け取る。許可のときはAPI Gatewayがバックエンドを呼び出し、拒否のときはクライアントに403などを返す"
+  caption="Lambdaオーソライザーは判定結果を返すだけで、バックエンドを呼び出すのはAPI Gateway"
+  width={662}
+  height={278}
+  maxWidth="662px"
+  maxHeight="none"
+/>
 
 REST APIでは、関数の結果をIAMポリシーで返します。HTTP APIでは、IAMポリシーの代わりに、許可するかどうかの真偽値で返すこともできます。結果をキャッシュすると、同じトークンやヘッダーのリクエストで関数を呼び出す回数を減らせます（[REST APIのLambdaオーソライザー](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/apigateway-use-lambda-authorizer.html)、[HTTP APIのLambdaオーソライザー](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/http-api-lambda-authorizer.html)）。
 
 <Marker>JWTの検証だけならJWTオーソライザーで足ります。独自の認証方式や判定ルールが必要なときに、Lambdaオーソライザーを選びます。</Marker>
 
 API GatewayのAPIタイプと統合先はAWS公式の[Amazon API Gatewayとは](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/welcome.html)で確認できます。CognitoとWAFは[アプリケーションセキュリティ](/books/aws-saa-c03/application-security)で扱います。
+
+---
+
+## AWS AppSync
+
+**AWS AppSync**は、GraphQLのAPIを作るマネージドサービスです。**GraphQL**は、クライアントが必要な項目を指定してデータを取得・更新する、APIの問い合わせ言語です。
+
+DynamoDBやLambdaなど、複数のデータソースのデータを、1つのエンドポイントからまとめて取得できます。たとえば、商品の情報と在庫が別のデータソースにあっても、アプリは1回のリクエストで両方を受け取れます。
+
+クライアントが**サブスクリプション**（変更の購読）を始めると、AppSyncがWebSocket接続を維持し、データの変更をリアルタイムで送ります。チャットや、複数の利用者が同時に見る画面の更新に使います。通知のきっかけになるのは、AppSyncのAPIを通した変更（ミューテーション）です。DynamoDBのテーブルを直接書き換えても、通知は送られません（[AWS AppSyncとは](https://docs.aws.amazon.com/ja_jp/appsync/latest/devguide/what-is-appsync.html)、[サブスクリプション](https://docs.aws.amazon.com/ja_jp/appsync/latest/devguide/aws-appsync-real-time-data.html)）。
 
 ---
 
@@ -186,6 +239,23 @@ SQSは、キューの状態を表す数値（メトリクス）を、監視サ�
 
 この値が0でも、重複した送信がなかったとは限りません。同じ内容を別の重複排除IDで送った場合や、5分を過ぎてから送り直した場合は、別のメッセージとしてキューに入ります。送信が1回でも、[可視性タイムアウト](#sqs-visibility-timeout)内に削除できなければ、同じメッセージが再び処理されることがあります（[SQSのメトリクス](https://docs.aws.amazon.com/ja_jp/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html)）。
 
+### SQSキューに基づくスケーリング
+
+**SQSキューに基づくスケーリング**は、キューで処理を待つメッセージの量に応じて、メッセージを処理するEC2の台数を増減する構成です。指標には、処理待ちのメッセージ数を稼働中のEC2の台数で割った**1台あたりのバックログ**を使います。CloudWatchのアラームがこの値の変化を検知し、Auto Scalingが台数を変えます。
+
+<Figure
+  src="/images/aws-saa-c03-sqs-scaling.drawio.svg"
+  alt="送信側がSQSキューにメッセージを入れ、Auto Scaling GroupのEC2が取り出して処理する図。CloudWatchがEC2 1台あたりのバックログを監視し、アラームでEC2の台数を増減する"
+  width={662}
+  height={342}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+リクエストが急に増えても、処理しきれないメッセージはキューに残り、EC2が増えてから処理されます。<Marker>「リクエストの急増でEC2の処理が追いつかず、データを取りこぼす」という問題には、間にSQSを置き、バックログに応じてEC2を増減する構成を選びます。</Marker>
+
+メッセージの総数だけを指標にすると、今の台数が考慮されず、必要以上にEC2が増えることがあります（[Amazon SQSに基づくスケーリング](https://docs.aws.amazon.com/ja_jp/autoscaling/ec2/userguide/as-using-sqs-queue.html)）。
+
 ---
 
 ## Amazon SNS
@@ -248,6 +318,8 @@ JMSなどの標準APIや、AMQPなどの標準プロトコルを使えます。A
 | Express | 短時間で高いイベントレートの処理 |
 
 SQSは独立したタスクをためて複数ワーカーへ渡すサービスです。Step Functionsは「決済に成功したら在庫を確保し、失敗したら補償処理を行う」のように、処理の順序と状態遷移を管理する場合に使います。ワークフロータイプの違いはAWS公式の[AWS Step Functionsとは](https://docs.aws.amazon.com/ja_jp/step-functions/latest/dg/welcome.html)で確認できます。
+
+複数の処理の順序と進み具合を管理するサービスには、**Amazon Simple Workflow Service**（SWF）もあります。処理を実行するプログラムと、SWFが記録した状態を見て次の処理を始めるプログラムを、自分で書いて動かします。AWSは、ほとんどの用途でStep Functionsを検討するよう勧めています（[Amazon SWFとは](https://docs.aws.amazon.com/ja_jp/amazonswf/latest/developerguide/swf-welcome.html)）。
 
 ---
 
@@ -363,6 +435,7 @@ ECサイトで注文APIへのアクセスが急増しても、在庫更新、通
 | 問題文の要件 | 第一候補 | 判断理由 |
 |---|---|---|
 | RESTやWebSocketの公開APIをマネージドに作りたい | API Gateway | クライアントとバックエンドの入口を分離できる |
+| 複数のデータソースのデータを、GraphQLでまとめて取得し、変更をリアルタイムで受け取りたい | AppSync | GraphQLのAPIとサブスクリプションをマネージドで提供する |
 | 急増する独立タスクをためて並列処理したい | SQS標準キュー | 順序を問わない大量の処理をバッファできる |
 | 同じ注文の更新を送信順に処理したい | SQS FIFOキュー | メッセージグループ内の順序を維持できる |
 | 同じ通知を複数の処理へ配り、各処理で滞留を吸収したい | SNS + 複数のSQS | fan-out先ごとに独立したキューを持てる |

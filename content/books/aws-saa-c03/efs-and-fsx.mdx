@@ -15,7 +15,7 @@ order: 19
 | サービス | 接続プロトコル | 主なクライアント | 選ぶ理由 |
 |---|---|---|---|
 | Amazon EFS | NFS（v4.0、v4.1） | Linux | 容量を管理せずに使える共有ファイルシステム |
-| FSx for Windows File Server | SMB | Windows | Windowsのファイル共有とActive Directory連携 |
+| FSx for Windows File Server | SMB | Windows、Linux、macOS | Windowsのファイル共有とActive Directory連携 |
 | FSx for Lustre | Lustre | Linux | HPCや機械学習向けの高スループットな並列ファイルシステム |
 | FSx for NetApp ONTAP | NFS、SMB、iSCSIなど | Linux、Windows、macOS | NetApp ONTAPの機能、複数プロトコルでの同時アクセス |
 | FSx for OpenZFS | NFS | Linux、macOS、Windows | ZFSのスナップショットやクローン、低レイテンシーなNFS |
@@ -79,6 +79,14 @@ EFSには3つのストレージクラスがあり、ライフサイクル管理�
 | パフォーマンスモード | 汎用（General Purpose）、最大I/O（Max I/O） | AWSは常に汎用を推奨している。最大I/Oは1回の操作あたりのレイテンシーが汎用より高い |
 | スループットモード | Elastic、プロビジョンド、バースト | 通常はElastic。必要なスループットが一定で予測できるならプロビジョンドを検討する |
 
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+レイテンシーを最小にしたいときは、バーストを選べばいいですか？
+</SpeechBubble>
+
+<SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
+いいえ。バーストは、スループットモードの選択肢です。レイテンシーを最小にするなら、パフォーマンスモードで汎用を選びます。
+</SpeechBubble>
+
 Elasticスループットは、ワークロードに合わせてスループットを自動で増減させます。AWSは多くのワークロードで汎用モードとElasticスループットの組み合わせを推奨しています。各モードの上限はAWS公式の[Amazon EFSのパフォーマンス仕様](https://docs.aws.amazon.com/ja_jp/efs/latest/ug/performance.html)で確認できます。
 
 ### EFSのレプリケーション
@@ -97,12 +105,25 @@ Amazon FSxは、広く使われているファイルシステムをAWSがマネ�
 
 Windows Serverで構築したファイルサーバーと同じように、SMBで共有フォルダーを提供します。Active Directoryに参加させ、ADのユーザーとグループでNTFSのアクセス権を管理できます。ADは、AWS Managed Microsoft ADとオンプレミスなどの自己管理のADのどちらにも参加できます。
 
+名前の「Windows」は、ファイルサーバー側がWindows Serverであることを表します。<Marker>接続する側はWindowsに限らず、LinuxやmacOSからもSMBで同じ共有フォルダーを使えます。</Marker>Linuxでは、SMBの共有をマウントするためのパッケージ `cifs-utils` を使います（[サポートされているクライアント](https://docs.aws.amazon.com/ja_jp/fsx/latest/WindowsGuide/supported-fsx-clients.html)）。
+
+<Figure
+  src="/images/aws-saa-c03-fsx-windows-clients.drawio.svg"
+  alt="Windows、cifs-utilsを使うLinux、macOSの3つのクライアントが、どれもSMBでFSx for Windows File Serverの同じ共有フォルダーに接続する図"
+  width={662}
+  height={332}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
 | 機能 | 内容 |
 |---|---|
 | デプロイの種類 | シングルAZとマルチAZ。マルチAZでは別のAZにスタンバイのファイルサーバーを置き、障害時に自動で切り替わる |
 | DFS名前空間 | 複数のファイルシステムを1つの共有パスにまとめる |
 | シャドウコピー | ユーザーが以前のバージョンのファイルを自分で復元できる |
 | データ重複除去 | 重複したデータを1つにまとめて容量を節約する |
+
+マルチAZでスタンバイへ切り替わっても、Linuxのクライアントはスタンバイへ自動で接続し直しません。元のファイルサーバーに戻るまで、ファイルを操作できません（[Linuxクライアントでのフェイルオーバー](https://docs.aws.amazon.com/ja_jp/fsx/latest/WindowsGuide/high-availability-multiAZ.html)）。LinuxだけでNFSの共有を使うなら、EFSを選びます。
 
 <Marker>「Windows」「SMB」「Active Directory」「NTFSのアクセス権」が問題文にあれば、FSx for Windows File Serverを選びます。</Marker>
 
@@ -121,9 +142,27 @@ S3バケットをデータリポジトリとして関連付けると、S3のオ�
 
 ### FSx for NetApp ONTAP
 
-NetAppのストレージOSであるONTAPをマネージドで提供します。同じデータにNFSとSMBの両方でアクセスでき、iSCSIでブロックストレージとしても使えます。スナップショット、クローン、SnapMirrorによる複製、重複除去と圧縮などのONTAPの機能を使えます。
+FSx for NetApp ONTAPは、NetApp社のストレージ用OS「ONTAP」のファイルシステムを、AWSがマネージドで提供するサービスです。<Marker>同じデータに、NFSとSMBの両方でアクセスできます。</Marker>
 
-オンプレミスでNetAppを使っていて、運用手順や複製の仕組みをそのまま移したい場合や、LinuxとWindowsの両方から同じデータにアクセスしたい場合に選びます。
+<Figure
+  src="/images/aws-saa-c03-fsx-ontap.drawio.svg"
+  alt="LinuxはNFS、WindowsはSMBで同じFSx for NetApp ONTAPに接続する図。データの保存先はSSDと容量プールの2つで、あまり使わないデータはSSDから容量プールへ自動で移動する"
+  width={662}
+  height={252}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+| 機能 | 内容 |
+|---|---|
+| ブロックストレージ | iSCSIなどで接続し、ディスクとしても使える |
+| データの階層化 | 階層化ポリシーの設定に従い、あまり使わないデータをSSDから低コストの容量プールへ自動で移す |
+| スナップショットとクローン | ある時点の状態を保存したり、ボリュームの複製を作ったりできる |
+| SnapMirror | 別のFSx for NetApp ONTAPや、オンプレミスのNetAppとの間でデータを複製する |
+| 重複除去と圧縮 | データが使う容量を減らす |
+| デプロイの種類 | シングルAZとマルチAZ。マルチAZでは、別のAZのスタンバイへデータを同期して複製する |
+
+オンプレミスのNetAppを、運用手順や複製の仕組みを変えずにAWSへ移したい場合にも選びます。機能の詳細はAWS公式の[FSx for NetApp ONTAPの仕組み](https://docs.aws.amazon.com/ja_jp/fsx/latest/ONTAPGuide/how-it-works-fsx-ontap.html)で確認できます。
 
 ### FSx for OpenZFS
 

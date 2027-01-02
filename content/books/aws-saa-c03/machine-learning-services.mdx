@@ -28,6 +28,8 @@ chapterLabel: '23-1'
 
 **Amazon Transcribe**は、音声をテキストに変換するサービスです。S3に置いた音声や動画のファイルをまとめて処理することも、話している音声をリアルタイムに変換することもできます。
 
+<Marker>文字起こしの結果から、氏名やクレジットカード番号などの個人情報を自動で隠すこともできます</Marker>（[個人情報の編集](https://docs.aws.amazon.com/ja_jp/transcribe/latest/dg/pii-redaction.html)）。日本語の文字起こしでは、この機能を使えません。
+
 会議の文字起こしや、動画の字幕作成に使います。詳細はAWS公式の[Amazon Transcribeとは](https://docs.aws.amazon.com/ja_jp/transcribe/latest/dg/what-is.html)で確認できます。
 
 ---
@@ -53,6 +55,12 @@ Webサイトの多言語対応や、海外の利用者とのチャットの翻�
 **Amazon Comprehend**は、文章を分析し、感情（肯定的か否定的かなど）、人名や地名などの固有名詞、キーフレーズ（文書に出てくる重要な語句）、言語を取り出すサービスです。
 
 レビューが肯定的か否定的かを調べるときなどに使います。詳細はAWS公式の[Amazon Comprehendとは](https://docs.aws.amazon.com/ja_jp/comprehend/latest/dg/what-is.html)で確認できます。
+
+### Amazon Comprehend Medical
+
+**Amazon Comprehend Medical**は、医師の記録や検査結果などの医療の文章から、病名、薬、患者の個人情報などを取り出すサービスです。分析できるのは英語の文章だけです。
+
+<Marker>診療記録の文章から、病名や薬などの医療情報を取り出したいなら、Comprehend Medicalを選びます。</Marker>英語の紙の診療記録なら、スキャンした画像からTextractで文字を取り出し、その結果を分析します。詳細はAWS公式の[Amazon Comprehend Medicalとは](https://docs.aws.amazon.com/ja_jp/comprehend-medical/latest/dev/comprehendmedical-welcome.html)で確認できます。
 
 ---
 
@@ -86,6 +94,19 @@ Webサイトの多言語対応や、海外の利用者とのチャットの翻�
 
 上の7つのサービスでは足りず、独自のモデルが必要なときに使います。詳細はAWS公式の[Amazon SageMaker AIとは](https://docs.aws.amazon.com/ja_jp/sagemaker/latest/dg/whatis.html)で確認できます。
 
+### SageMaker CanvasとSageMaker Studio
+
+どちらもSageMaker AIでモデルを作るための画面です。
+
+| 機能 | 使い方 |
+|---|---|
+| [SageMaker Canvas](https://docs.aws.amazon.com/ja_jp/sagemaker/latest/dg/canvas.html) | コードを書かずに、S3などのデータから予測モデルを作る |
+| [SageMaker Studio](https://docs.aws.amazon.com/ja_jp/sagemaker/latest/dg/studio-updated.html) | JupyterLabなどの開発環境で、コードを書いてモデルを開発する |
+
+<Marker>「機械学習の専門知識なしで予測モデルを作りたい」という要件なら、SageMaker Canvasを選びます。</Marker>Canvasで作ったモデルは[エンドポイントにデプロイ](https://docs.aws.amazon.com/ja_jp/sagemaker/latest/dg/canvas-deploy-model.html)でき、Lambda関数などから呼び出して予測結果を受け取れます。
+
+時系列データの予測に使う**Amazon Forecast**は、[新規の利用者は使えません](https://docs.aws.amazon.com/ja_jp/forecast/latest/dg/what-is-forecast.html)。Canvasでも、時系列の予測モデルを作れます。
+
 ---
 
 ## 通話の内容を分析する構成例
@@ -111,10 +132,12 @@ Webサイトの多言語対応や、海外の利用者とのチャットの翻�
 | 記事を音声で読み上げたい | Polly |
 | Webサイトの文章を複数の言語で表示したい | Translate |
 | レビューが肯定的か否定的かを調べたい | Comprehend |
+| 診療記録から病名や薬の情報を取り出したい | Comprehend Medical |
 | 問い合わせに答えるチャットボットを作りたい | Lex |
 | 投稿された画像に不適切な内容がないか調べたい | Rekognition |
 | スキャンした請求書から項目や表を取り出したい | Textract |
 | 自社のデータで独自のモデルを学習させたい | SageMaker AI |
+| 専門知識なしで、コードを書かずに予測モデルを作りたい | SageMaker Canvas |
 
 ---
 

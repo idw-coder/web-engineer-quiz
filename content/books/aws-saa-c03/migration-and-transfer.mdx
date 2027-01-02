@@ -104,10 +104,12 @@ OS、アプリケーション、設定、データをディスクごと複製す
 1. 移行元のサーバーにレプリケーションエージェントをインストールする
 2. エージェントがディスク全体をブロック単位で読み込み、その後の書き込みを継続的にAWSへ複製する。AWS側では、ステージング用のサブネットに置いた複製用のEC2がデータを受け取る
 3. テスト用のインスタンスを起動し、AWS上でアプリケーションが動くことを確認する
-4. 切り替え（カットオーバー）用のインスタンスを起動し、利用者の接続先を切り替える
+4. 移行元で動いているサービスを止め、切り替え（カットオーバー）用のインスタンスを起動する。動作を確認してから、利用者の接続先を切り替える
 5. カットオーバーを確定すると、複製が止まり、複製用のリソースが削除される
 
-<Marker>移行中も複製が続くため、切り替えのときに止める時間を数分程度に抑えられます。</Marker>
+<Marker>移行中も複製が続くため、切り替えのときに止める時間を数分程度に抑えられます。</Marker>移行元を先に止めるのは、カットオーバー用インスタンスの起動後に移行元で書き込まれたデータが、そのインスタンスには反映されないためです（[カットオーバーの手順](https://docs.aws.amazon.com/mgn/latest/ug/launch-cutover-gs.html)）。
+
+仮想マシンの移行には**VM Import/Export**もあります。仮想マシンのイメージをEC2に取り込む機能で、取り込んだ後に移行元で変わったデータは反映されません。業務を続けながら同期するならMGNを選びます（[VM Import/Exportとは](https://docs.aws.amazon.com/ja_jp/vm-import/latest/userguide/what-is-vmimport.html)）。
 
 <Callout type="note">
 ### エージェントを使わない複製は2027年12月15日にサポート終了
@@ -136,7 +138,22 @@ MGNには、VMware vCenterの仮想マシンをエージェントなしで複製
 | 同種エンジン | オンプレミスのMySQLからRDS for MySQLへ | 接続先、対象のテーブル、全ロード、CDC、切り替えを設計する |
 | 異種エンジン | OracleからAurora PostgreSQLへ | データの移行に加えて、スキーマ、SQL、ストアドプロシージャ、アプリケーションの互換性を変換・検証する |
 
-異種エンジンの移行では、DMS Schema Conversionまたは AWS Schema Conversion Tool（AWS SCT）でテーブル定義やストアドプロシージャを移行先のエンジン向けに変換します。自動で変換できない部分は、人が書き直します。
+異種エンジンの移行では、データを移す前に、[AWS Schema Conversion Tool](#aws-schema-conversion-tool)かDMS Schema Conversionでスキーマを変換します。
+
+### AWS Schema Conversion Tool
+
+**AWS Schema Conversion Tool**（AWS SCT）は、データベースのスキーマを、別のエンジンで使える形に変換するツールです。スキーマは、テーブル、ビュー、ストアドプロシージャなどの定義を指します。変換の前に**評価レポート**を作ると、自動で変換できない部分と、書き直しにかかる作業量の見積もりを確認できます。変換できない部分は、人が書き直します。
+
+<Marker>異種エンジンの移行では、SCTなどでスキーマを変換してから、DMSでデータを移します。</Marker>MySQLからAurora MySQLのように、エンジンに互換性がある移行では、SCTは不要です。
+
+同じ変換を行う機能に、**DMS Schema Conversion**があります。
+
+| | AWS SCT | DMS Schema Conversion |
+|---|---|---|
+| 使い方 | 自分のPCなどにインストールする | インストールせず、DMSのコンソールで使う |
+| データの移行 | データウェアハウスからRedshiftへ移すときは、データ抽出エージェントでデータも移せる | スキーマだけを変換する。データはDMSの移行タスクで移す |
+
+詳細はAWS公式の[AWS SCTとは](https://docs.aws.amazon.com/ja_jp/SchemaConversionTool/latest/userguide/CHAP_Welcome.html)と[データ抽出エージェント](https://docs.aws.amazon.com/ja_jp/SchemaConversionTool/latest/userguide/agents.html)で確認できます。
 
 ### 停止時間を短くする移行手順
 

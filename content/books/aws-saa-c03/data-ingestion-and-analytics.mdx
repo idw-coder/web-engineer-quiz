@@ -19,7 +19,10 @@ order: 23
 | Amazon OpenSearch Service | ログ分析、全文検索、リアルタイムダッシュボード |
 | Amazon EMR | Apache Sparkなどによる大規模分散処理 |
 | AWS Lake Formation | S3に集めた分析用データのアクセス権限を管理 |
+| Amazon DataZone | 組織内のデータをカタログで公開し、利用の申請と承認を管理 |
+| AWS Data Exchange | 他の組織とデータセットを提供・購読 |
 | Amazon QuickSight | 分析結果をグラフやダッシュボードで表示 |
+| Amazon AppFlow | SaaSとAWSの間でデータを転送 |
 | AWS DataSync | オンプレミスや他ストレージからAWSへデータ転送 |
 | AWS Transfer Family | SFTP/FTPS/FTPでS3やEFSへ転送 |
 
@@ -117,7 +120,11 @@ FirehoseからS3へ配信する場合は、Firehoseが引き受けるIAMロー�
 
 ## Amazon MSK
 
-**Amazon MSK**（Managed Streaming for Apache Kafka）は、Apache Kafkaをマネージドで使うサービスです。既存のKafkaアプリケーションやツールを、そのまま使いたい場合に選びます。容量の管理もAWSに任せる場合は、MSK Serverlessを使います（[Amazon MSKとは](https://docs.aws.amazon.com/ja_jp/msk/latest/developerguide/what-is-msk.html)）。
+**Amazon MSK**（Managed Streaming for Apache Kafka）は、Apache Kafkaをマネージドで使うサービスです。
+
+**Apache Kafka**は、ログやクリック履歴のように発生し続けるデータを受け取って保存し、複数のアプリケーションがそれぞれ読み取れるようにする、オープンソースのソフトウェアです（[Apache Kafkaとは](https://aws.amazon.com/jp/what-is/apache-kafka/)）。
+
+用途はKinesis Data Streamsと似ています。<Marker>Kafkaのアプリケーションやツールをそのまま使いたいなら、MSKを選びます</Marker>（[Amazon MSKとは](https://docs.aws.amazon.com/ja_jp/msk/latest/developerguide/what-is-msk.html)）。
 
 ---
 
@@ -176,13 +183,27 @@ Athenaは、Data Catalogに登録された情報を使って、S3のファイル
 
 詳細はAWS公式の[AWS Glueとは](https://docs.aws.amazon.com/ja_jp/glue/latest/dg/what-is-glue.html)で確認できます。
 
+### Sensitive data detection
+
+**Sensitive data detection**（機密データの検出）は、GlueのETLジョブの中で、氏名やメールアドレス、クレジットカード番号などの機密データを見つけて処理する機能です。Glue Studioでは、ジョブに「Detect PII」という変換を追加して使います。PIIは、個人を特定できる情報のことです。
+
+見つけたデータは、次のように処理できます。
+
+- `*******` などの文字に置き換える（一部だけ隠すこともできる）
+- SHA-256のハッシュ値に置き換える
+- 値は変えず、検出結果を新しい列に書き出す
+
+あらかじめ用意された検出パターンのほかに、社員番号のような独自の形式も正規表現で登録できます（[機密データを検出して処理する](https://docs.aws.amazon.com/ja_jp/glue/latest/dg/detect-PII.html)）。
+
+<Marker>データを変換する途中で個人情報を隠したいならGlue、S3に個人情報が保存されていないか調べたいなら[Macie](/books/aws-saa-c03/application-security#amazon-macie)です。</Marker>
+
 ---
 
 ## AWS Lake Formation
 
 **AWS Lake Formation**は、データレイクのデータに誰がアクセスできるかを、まとめて管理するサービスです。**データレイク**は、ログや業務データなどを、さまざまな形式のまま集めておく保存場所で、AWSではS3に作ります。
 
-Lake Formationでは、Glue Data Catalogに登録したデータベース、テーブル、列の単位で権限を付けます。S3のパスごとにIAMポリシーを書くより、管理の手間を減らせます。
+<Marker>Lake Formationでは、Glue Data Catalogに登録したデータベース、テーブル、列の単位で権限を付けます。</Marker>S3のパスごとにIAMポリシーを書くより、管理の手間を減らせます。
 
 <Figure
   src="/images/aws-saa-c03-data-lake.drawio.svg"
@@ -194,6 +215,46 @@ Lake Formationでは、Glue Data Catalogに登録したデータベース、テ�
 />
 
 Lake Formationで許可しても、IAMの権限やS3ロケーションの登録がないと、データを読めません。データをKMSキーで暗号化している場合は、KMSキーの権限も必要です。役割はAWS公式の[AWS Lake Formationとは](https://docs.aws.amazon.com/ja_jp/lake-formation/latest/dg/what-is-lake-formation.html)で確認できます。
+
+### LFタグ
+
+**LFタグ**は、Glue Data Catalogのデータベース、テーブル、列に付けるタグです。Lake Formationで権限を管理するために使います。`department=sales` のようなキーと値の組で、IAMのタグとは別のものです。
+
+権限は「`department=sales` が付いたテーブルの読み取り」のように、タグに対して与えます。テーブルが増えても、同じタグが付いていれば、権限を追加せずに読めます（[LFタグによるアクセス制御](https://docs.aws.amazon.com/ja_jp/lake-formation/latest/dg/tag-based-access-control.html)）。
+
+LFタグを使って、別のAWSアカウントや組織全体にも共有できます。共有には[AWS RAM](/books/aws-saa-c03/multi-account-and-federation#aws-resource-access-manager)が使われます。共有先のアカウントでは、管理者が自分のアカウントのユーザーやロールに権限を与えます。Athenaで検索するには、共有されたテーブルやデータベースを指す**リソースリンク**も作ります（[クロスアカウントのデータ共有](https://docs.aws.amazon.com/ja_jp/lake-formation/latest/dg/cross-account-permissions.html)）。
+
+---
+
+## Amazon DataZone
+
+**Amazon DataZone**は、組織内のデータをDataZoneのカタログに登録し、利用者が検索して、アクセスを申請できるようにするサービスです。
+
+データを持つチームは、Glue Data CatalogやRedshiftのテーブルなどを、DataZoneのカタログに公開します。使いたいチームは、ブラウザで開くデータポータルから探し、利用を申請します。データの所有者が承認すると、Lake Formationで管理するGlueのテーブルと、Redshiftのテーブルやビューには、DataZoneが読み取り権限を付けます。それ以外のデータは、承認時に[EventBridge](/books/aws-saa-c03/monitoring-and-cloudwatch#amazon-eventbridge)へイベントが送られるので、それを受けて権限を付ける処理を用意します（[データの検索と利用申請](https://docs.aws.amazon.com/ja_jp/datazone/latest/userguide/discover-subscribe-consume-data.html)）。
+
+---
+
+## AWS Data Exchange
+
+**AWS Data Exchange**は、データセットを他の組織のAWSアカウントに提供したり、他社が提供するデータを受け取ったりするサービスです。ファイル、API、Redshiftのデータなどを扱えます。
+
+提供する方法は2つあります。
+
+- **データ許可**（データグラント）は、相手のAWSアカウントIDを指定して、データセットへのアクセスを許可する方法です。相手が承諾すると使えるようになり、利用できる期間も決められます
+- **データ製品**は、AWS Marketplace（ソフトウェアやデータを売買できるAWSのカタログ）に、価格や利用条件を付けて掲載する方法です。相手はサブスクライブ（購読）して使います
+
+<Callout type="warning">
+### AWS Data Exchangeは2028年2月28日にサポートが終わる
+
+2027年1月15日以降は、新規の利用者を受け付けません。既存の利用者は終了日まで使えます。データ製品の移行先には、AWS Marketplaceでデータを販売する別の形式の、Data as a Service（DaaS）が勧められています（[AWS Data Exchangeのサポート終了](https://docs.aws.amazon.com/data-exchange/latest/userguide/data-exchange-end-of-support.html)）。
+
+</Callout>
+
+| 要件 | 選ぶもの |
+|---|---|
+| データレイクのテーブルや列の単位で、アクセス権限を管理する | Lake Formation |
+| 組織内のデータをカタログで探せるようにし、申請と承認を経て使わせる | DataZone |
+| 他の組織にデータセットを提供する、他の組織のデータを購読する | Data Exchange |
 
 ---
 
@@ -254,6 +315,20 @@ EMRクラスターのノードは、すべて同じアベイラビリティー�
 | 容量不足で起動できない可能性を減らしたい | インスタンスフリート |
 | コアノードでオンデマンドインスタンスとスポットインスタンスを組み合わせたい | インスタンスフリート |
 
+### EMRのランタイムロール
+
+**ランタイムロール**は、EMRクラスターにジョブやクエリを送るときに指定するIAMロールです。SparkとHiveのジョブで使えます。ジョブは、指定したロールの権限でS3などにアクセスします（[EMRステップのランタイムロール](https://docs.aws.amazon.com/ja_jp/emr/latest/ManagementGuide/emr-steps-runtime-roles.html)）。
+
+<Marker>複数の部門が1つのクラスターを共有し、ジョブごとにS3などへのアクセス権限を分けるなら、ランタイムロールを使います。</Marker>
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+ジョブはEC2で動くので、[インスタンスプロファイル](/books/aws-saa-c03/ec2#インスタンスプロファイル)で部門ごとのロールを付ければいいですか？
+</SpeechBubble>
+
+<SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
+インスタンスプロファイルのロールは、クラスターで動くすべてのジョブが共有します。そのため、部門ごとに権限を分けられません。
+</SpeechBubble>
+
 ---
 
 ## Amazon QuickSight
@@ -263,6 +338,16 @@ EMRクラスターのノードは、すべて同じアベイラビリティー�
 データの変換は、GlueなどでQuickSightに渡す前に済ませておきます。機能はAWS公式の[Amazon QuickSightとは](https://docs.aws.amazon.com/ja_jp/quicksight/latest/user/welcome.html)で確認できます。
 
 AthenaとRedshiftの選択は[データベース選択](/books/aws-saa-c03/database-selection)で詳しく扱います。
+
+---
+
+## Amazon AppFlow
+
+**Amazon AppFlow**は、SalesforceなどのSaaSと、S3やRedshiftなどのAWSサービスの間で、データを転送するマネージドサービスです。<Marker>連携用のコードを書かずに、転送元と転送先を設定して使います。</Marker>
+
+転送の設定を**フロー**と呼びます。フローは、手動、スケジュール、SaaS側の変更イベントのいずれかで実行します。変更イベントを使えるのは、対応しているSaaSだけです。スケジュール実行では、前回成功した実行以降に追加・変更されたレコードだけを転送することもできます。
+
+SalesforceなどAWS PrivateLinkに対応する一部のSaaSとは、公開インターネットを通さずにデータを転送できます。対応するサービスは、AWS公式の[対応する転送元と転送先](https://docs.aws.amazon.com/appflow/latest/userguide/app-specific.html)で確認できます。
 
 ---
 
@@ -353,10 +438,14 @@ ECサイトのクリックと注文イベントを継続収集し、リアルタ
 | ストリームを時間ごとに集計し、リアルタイムに分析したい | Managed Service for Apache Flink | Kinesis Data StreamsやAmazon MSKのデータを継続して集計できる |
 | S3データのスキーマを検出し、ETLジョブで変換したい | AWS Glue | Data Catalog、クローラー、ETLを使える |
 | S3データレイクのテーブル・列権限を一元管理したい | Lake Formation | Glue Data CatalogとS3データへの許可を管理できる |
+| データレイクの多数のテーブルを、少ない手間で複数のアカウントに共有したい | Lake FormationのLFタグ | テーブルごとではなく、タグに対して権限を与えられる |
+| 組織内のデータを部門をまたいで探し、所有者の承認を得て使わせたい | DataZone | カタログでの検索と、利用の申請・承認を管理できる |
+| サードパーティー企業にデータセットを購読させたい | Data Exchange | 他のAWSアカウントへの提供と購読を管理できる |
 | S3上のデータを単発のSQLで分析したい | Athena | サーバーを管理せずS3へSQLを実行できる |
 | SparkやHadoopで大規模分散処理を実行したい | Amazon EMR | 分散処理フレームワークを管理して実行できる |
 | ログを全文検索し、検索ダッシュボードを作りたい | OpenSearch Service | 検索用インデックスとDashboardsを使える |
 | 分析結果を業務利用者へグラフで共有したい | QuickSight | BIダッシュボードを作成・共有できる |
+| SalesforceなどのSaaSのデータを、コードを書かずにS3へ取り込みたい | AppFlow | SaaSとの接続と転送を設定だけで管理できる |
 | オンプレミスの大量ファイルをS3・EFS・FSxへ転送したい | DataSync | オンライン転送と検証を管理できる |
 | 取引先のSFTPクライアントを維持してS3へ受信したい | Transfer Family | マネージドSFTPエンドポイントを提供できる |
 
@@ -368,6 +457,8 @@ ECサイトのクリックと注文イベントを継続収集し、リアルタ
 - [Amazon Data Firehoseとは](https://docs.aws.amazon.com/ja_jp/firehose/latest/dev/what-is-this-service.html)
 - [AWS Glueとは](https://docs.aws.amazon.com/ja_jp/glue/latest/dg/what-is-glue.html)
 - [AWS Lake Formationとは](https://docs.aws.amazon.com/ja_jp/lake-formation/latest/dg/what-is-lake-formation.html)
+- [Amazon DataZoneとは](https://docs.aws.amazon.com/ja_jp/datazone/latest/userguide/what-is-datazone.html)
+- [AWS Data Exchangeとは](https://docs.aws.amazon.com/ja_jp/data-exchange/latest/userguide/what-is.html)
 - [Amazon EMRとは](https://docs.aws.amazon.com/ja_jp/emr/latest/ManagementGuide/emr-what-is-emr.html)
 
 ---

@@ -76,7 +76,7 @@ S3 Object OwnershipのBucket owner enforcedではACLが無効になり、バケ�
 - 期限内なら、URLを知っている人は誰でも何度でも使える
 - 有効期間は、IAMユーザーの認証情報で作ると最長7日。IAMロールなどの一時認証情報で作ると、その認証情報の期限が切れた時点でURLも使えなくなる
 
-CloudFrontから配信するファイルを特定の利用者に限定する場合は、CloudFrontの署名付きURLか署名付きCookieを使います。個別のファイルには署名付きURL、複数のファイルには署名付きCookieが向いています。
+CloudFrontから配信するファイルを特定の利用者に限定する場合は、[CloudFrontの署名付きURL](/books/aws-saa-c03/network-performance#cloudfrontの署名付きurl)か署名付きCookieを使います。個別のファイルには署名付きURL、複数のファイルには署名付きCookieが向いています。
 
 仕様はAWS公式の[S3の署名付きURL](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/using-presigned-url.html)と[CloudFrontの署名付きURLと署名付きCookieの選択](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/private-content-choosing-signed-urls-cookies.html)で確認できます。
 
@@ -136,7 +136,7 @@ Intelligent-Tieringは、30日間アクセスのないオブジェクトを低�
 | ストレージクラス | 向いているデータ | 取り出し時間 | 可用性 | 最小保存期間 | 取り出し料金 |
 |---|---|---|---|---|---|
 | S3 Glacier Instant Retrieval | 四半期に1回程度のアクセスで、すぐに必要になるアーカイブ | ミリ秒 | 99.9% | 90日 | あり |
-| S3 Glacier Flexible Retrieval | 年に1回程度のアクセスで、待てるアーカイブ | 1分〜12時間（[取り出しオプション](#glacier-retrieval-options)で変わる） | 99.99%（復元後） | 90日 | あり（大容量は無料） |
+| S3 Glacier Flexible Retrieval | 年に1回程度のアクセスで、待てるアーカイブ | <u>1分〜12時間</u>（[取り出しオプション](#glacier-retrieval-options)で変わる） | 99.99%（復元後） | 90日 | あり（大容量は無料） |
 | S3 Glacier Deep Archive | 年に1回未満のアクセスで、長期間保管するアーカイブ | 12時間以内（大容量は48時間以内） | 99.99%（復元後） | 180日 | あり |
 
 最小保存期間より早く削除しても、その期間分の料金がかかります。条件はAWS公式の[S3ストレージクラス](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/storage-class-intro.html)と[S3 Intelligent-Tieringの仕組み](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/intelligent-tiering-overview.html)で確認できます。
@@ -321,16 +321,22 @@ S3 Storage Lensと混同しやすい機能が2つあります。
 
 <Marker>「別のリージョンに15分以内に複製する」という要件なら、CRRとS3 RTCを組み合わせます。</Marker>
 
+### 所有者オーバーライド
+
+**所有者オーバーライド**は、別のAWSアカウントのバケットへ複製するときに、レプリカ（複製されたオブジェクト）の所有者を、複製先バケットの所有者に変えるレプリケーションルールの設定です。複製先でACLが有効な場合、この設定がないと、複製元オブジェクトの所有者がレプリカも所有します。
+
+ルールで有効にしたうえで、S3が複製に使うIAMロールと複製先のバケットポリシーの両方で、`s3:ObjectOwnerOverrideToBucketOwner` を許可します。複製先がBucket owner enforced（ACLが無効）なら、設定も許可も不要で、複製先バケットの所有者がレプリカを所有します（[レプリカ所有者の変更](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/replication-change-owner.html)）。
+
 ---
 
 ## S3マルチリージョンアクセスポイント
 
-**S3マルチリージョンアクセスポイント**は、複数のリージョンにあるS3バケットを、1つのグローバルエンドポイントから利用できるようにする機能です。リージョンごとにルーティングステータスをアクティブかパッシブに設定し、リクエストの送り先を決めます。
+**S3マルチリージョンアクセスポイント**は、複数のリージョンにあるS3バケットを、<u>1つのグローバルエンドポイントから</u>利用できるようにする機能です。リージョンごとにルーティングステータスをアクティブかパッシブに設定し、リクエストの送り先を決めます。
 
 | 構成 | リクエストの送り先 | 用途の例 |
 |---|---|---|
-| アクティブ/アクティブ | アクティブなバケットのうち、最も近いリージョンのもの | 世界各地の利用者からのアクセスを速くする |
-| アクティブ/パッシブ | アクティブなバケットだけ。パッシブなバケットには送らない | 災害対策として、別のリージョンに切り替え先を用意する |
+| アクティブ/アクティブ | アクティブなバケットのうち、最も近いリージョンのもの | <u>世界各地の利用者からのアクセスを速くする</u> |
+| アクティブ/パッシブ | アクティブなバケットだけ。パッシブなバケットには送らない | <u>災害対策</u>として、別のリージョンに切り替え先を用意する |
 
 <Figure
   src="/images/aws-saa-c03-s3-mrap.drawio.svg"
@@ -361,11 +367,22 @@ S3 Storage Lensと混同しやすい機能が2つあります。
 
 保持期間を設定するときは、ルートユーザーも削除できない**コンプライアンスモード**か、権限を持つユーザーは削除できる**ガバナンスモード**を選びます（[2つのモードの違い](/books/aws-saa-c03/data-security#コンプライアンスモードとガバナンスモード)）。
 
+<Marker>Object Lockは、誰がアップロードできるかを制限する機能ではありません。</Marker>保護中のオブジェクトと同じキーでも、新しいバージョンはアップロードできます。「管理者だけがアップロードでき、ほかのユーザーは読み取りだけ」という要件なら、[バケットポリシー](#バケットポリシー)で、管理者以外の書き込みや削除を拒否します。
+
 ---
 
 ## S3 Transfer Acceleration
 
 **S3 Transfer Acceleration** は、離れた場所にいる利用者とバケットの間の転送を、CloudFrontのエッジロケーションを経由して速くする機能です。追加のデータ転送料金がかかる場合があります（[S3 Transfer Acceleration](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/transfer-acceleration.html)）。
+
+<Figure
+  src="/images/aws-saa-c03-s3-transfer-acceleration.drawio.svg"
+  alt="通常の転送では、離れた場所の利用者とS3バケットの間でインターネットを通る。S3 Transfer Accelerationでは、利用者とCloudFrontのエッジロケーションの間はインターネットを、エッジロケーションとS3バケットの間は最適化された経路を通る図"
+  width={662}
+  height={338}
+  maxWidth="662px"
+  maxHeight="none"
+/>
 
 ---
 

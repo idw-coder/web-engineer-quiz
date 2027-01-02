@@ -4,7 +4,7 @@ description: '標準SQLとの差分に絞って、SQLiteのUPSERT（ON CONFLICT�
 order: 5
 ---
 
-`SELECT` や `JOIN` の書き方は、[SQLとデータベースの基礎](/books/sql-basics/select-basics)で学んだ内容がそのまま通用します。この章では、**SQLiteならではの書き方**だけに絞って扱います。
+`JOIN` や集計の書き方は、[データベーススペシャリスト試験の教科書の「問合せ」](/books/sql-basics/queries)で扱っています。この章では、**SQLiteならではの書き方**だけに絞って扱います。
 
 具体的には、重複時の挙動を指定する `UPSERT`、更新した行をそのまま返す `RETURNING`、日付時刻型がないSQLiteでの日付の扱い、JSONをそのまま格納して検索するJSON関数、そして制約の多い `ALTER TABLE` です。
 

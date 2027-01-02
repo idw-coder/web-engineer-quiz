@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="1000" viewBox="0 0 700 1000">
+<rect width="700" height="1000" fill="#f7df1e"/>
+<g font-family="Hiragino Sans" fill="#1d1d1b">
+<text x="56" y="150" font-size="104" font-weight="800" textLength="588" lengthAdjust="spacingAndGlyphs">JavaScript</text>
+<text x="54" y="286" font-size="124" font-weight="800">入門</text>
+<text x="60" y="358" font-size="42" font-weight="700">非同期処理からDOMまで</text></g>
+<path d="M60,410 H640 V1000 H60 Z" fill="#1d1d1b"/>
+<g fill="#f7df1e"><circle cx="92" cy="440" r="9"/><circle cx="122" cy="440" r="9"/><circle cx="152" cy="440" r="9"/></g>
+<path d="M60,470 H640" stroke="#f7df1e" stroke-width="4"/>
+<path d="M340,566 V596.0 H225 V626" fill="none" stroke="#fffdf2" stroke-width="6"/>
+<path d="M340,566 V596.0 H455 V626" fill="none" stroke="#fffdf2" stroke-width="6"/>
+<path d="M455,692 V722.0 H384 V752" fill="none" stroke="#fffdf2" stroke-width="6"/>
+<path d="M455,692 V722.0 H526 V752" fill="none" stroke="#fffdf2" stroke-width="6"/>
+<path d="M526,818 V848.0 H474 V878" fill="none" stroke="#fffdf2" stroke-width="6"/>
+<path d="M526,818 V848.0 H578 V878" fill="none" stroke="#fffdf2" stroke-width="6"/>
+<rect x="265.0" y="500" width="150" height="66" fill="#fffdf2"/><text x="340" y="545" text-anchor="middle" font-family="Menlo" font-weight="700" font-size="36" fill="#1d1d1b">html</text>
+<rect x="150.0" y="626" width="150" height="66" fill="#fffdf2"/><text x="225" y="671" text-anchor="middle" font-family="Menlo" font-weight="700" font-size="36" fill="#1d1d1b">head</text>
+<rect x="380.0" y="626" width="150" height="66" fill="#fffdf2"/><text x="455" y="671" text-anchor="middle" font-family="Menlo" font-weight="700" font-size="36" fill="#1d1d1b">body</text>
+<rect x="329.0" y="752" width="110" height="66" fill="#fffdf2"/><text x="384" y="797" text-anchor="middle" font-family="Menlo" font-weight="700" font-size="36" fill="#1d1d1b">h1</text>
+<rect x="471.0" y="752" width="110" height="66" fill="#f7df1e"/><text x="526" y="797" text-anchor="middle" font-family="Menlo" font-weight="700" font-size="36" fill="#1d1d1b">ul</text>
+<rect x="432.0" y="878" width="84" height="66" fill="#f7df1e"/><text x="474" y="923" text-anchor="middle" font-family="Menlo" font-weight="700" font-size="36" fill="#1d1d1b">li</text>
+<rect x="536.0" y="878" width="84" height="66" fill="#f7df1e"/><text x="578" y="923" text-anchor="middle" font-family="Menlo" font-weight="700" font-size="36" fill="#1d1d1b">li</text>
+</svg>

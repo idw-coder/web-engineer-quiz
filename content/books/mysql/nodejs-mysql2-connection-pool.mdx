@@ -168,7 +168,7 @@ const [rows] = await pool.query('SELECT id, name FROM users WHERE id = ?', [user
   `` `SELECT * FROM users WHERE id = ${userId}` ``
   のように書くと、SQLインジェクションの入口になります。必ず `?`
   を使い、値は第2引数で渡してください。仕組みそのものについては
-  [SQLインジェクション対策](/books/sql-basics/indexes-transactions-and-security)
+  [SQLインジェクション対策](/books/node-js/database-and-security)
   を参照してください。
 </Callout>
 

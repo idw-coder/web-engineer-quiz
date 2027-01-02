@@ -78,6 +78,30 @@ KMSキーは、誰が管理するかで3種類に分かれます。
 
 別のアカウントが暗号化したデータを読むには、データ本体への権限と、KMSキーへの権限の両方が必要です。種類の詳細はAWS公式の[AWS KMSのキー](https://docs.aws.amazon.com/ja_jp/kms/latest/developerguide/concepts.html)で確認できます。
 
+### データキー
+
+**データキー**は、KMSが発行し、KMSの外でデータを暗号化するための鍵です。データ本体はKMSに送らず、アプリケーションの中で暗号化します。データキー自体は、KMSの中でKMSキーを使って暗号化します。
+
+1. アプリケーションが `GenerateDataKey` でKMSを呼び、データキーと、それをKMSキーで暗号化したコピーを受け取る
+2. データキーでデータを暗号化し、暗号化済みのコピーをデータと一緒に保存する。暗号化していないデータキーは、使い終わったらメモリから消す
+3. 復号するときは、暗号化済みのコピーをKMSに送ってデータキーに戻し、そのデータキーを使ってアプリケーションがデータを復号する
+
+**AWS Encryption SDK**は、この暗号化をアプリケーションに組み込むライブラリです。標準では、データごとに新しいデータキーを使います。**データキーキャッシュ**を有効にすると、データキーをメモリに残して使い回し、KMSを呼ぶ回数を減らせます。
+
+<Figure
+  src="/images/aws-saa-c03-kms-data-key.drawio.svg"
+  alt="3件のデータを暗号化するときの比較。データごとに新しいデータキーを使うと、KMSの呼び出しは3回になる。1つのデータキーを使い回すと、KMSの呼び出しは1回で済む。どちらもデータの暗号化はアプリケーションの中で行う"
+  caption="赤字はKMSを呼ぶ回数"
+  width={662}
+  height={442}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
+<Marker>アプリケーションからKMSを呼ぶ回数が多く、1秒あたりの上限に達するときは、AWS Encryption SDKのデータキーキャッシュが候補です。</Marker>S3のSSE-KMSでKMSへのリクエストを減らすなら、[S3バケットキー](#sse-kms)を使います。
+
+使い回すほど、1つのデータキーが漏れたときに読まれるデータも増えるので、使い回す時間や件数に上限を設定します（[データキー](https://docs.aws.amazon.com/ja_jp/kms/latest/developerguide/data-keys.html)、[データキーキャッシュ](https://docs.aws.amazon.com/ja_jp/encryption-sdk/latest/developer-guide/data-key-caching.html)）。
+
 ### AWS CloudHSM
 
 HSM（ハードウェアセキュリティモジュール）は、暗号鍵を保管し、暗号処理を行う専用の機器です。**AWS CloudHSM**では、ほかの利用者と共有しないHSMをクラスターとして用意し、自分のVPCから使います。EBSやRDSの暗号化に専用のHSMを使いたいときは、KMSの**カスタムキーストア**にCloudHSMクラスターを関連付けます。
@@ -210,6 +234,8 @@ KMSの料金がかかります。S3からKMSへのリクエストが多いとき
 DNS検証で発行したACM証明書は、証明書がAWSサービスで使用され、ACMが指定したDNS CNAMEレコードが公開DNSに残っていれば、ACMが管理された更新を行います。CNAMEレコードを削除すると更新できないため、証明書の発行後も残します。更新時の検証に失敗すると、ACMはAWS HealthとAmazon EventBridgeへイベントを送ります。
 
 ACMの更新条件はAWS公式の[DNSで検証されたドメインの更新](https://docs.aws.amazon.com/ja_jp/acm/latest/userguide/dns-renewal-validation.html)で確認できます。
+
+<Marker>外部の認証局（CA）の証明書など、ACMにインポートした証明書は、自動で更新されません</Marker>（[証明書のインポート](https://docs.aws.amazon.com/ja_jp/acm/latest/userguide/import-certificate.html)）。期限が近づくとACMがEventBridgeへ[イベント](https://docs.aws.amazon.com/ja_jp/acm/latest/userguide/supported-events.html)を送るので、通知を受け取れるようにしておき、発行元から新しい証明書を取得してインポートし直します。
 
 ---
 

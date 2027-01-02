@@ -29,7 +29,7 @@ IAMユーザーとIAMロールの基本は[IAMと最小権限](/books/aws-saa-c0
 
 | 要素 | 役割 |
 |---|---|
-| 管理アカウント | 組織の作成、アカウント招待・作成、組織ポリシーの管理を行う |
+| 管理アカウント（旧称はマスターアカウント） | 組織の作成、アカウント招待・作成、組織ポリシーの管理を行う |
 | 組織ルート | 組織内のOUとアカウントを含む最上位のコンテナ |
 | OU（Organizational Unit） | アカウントや子OUをまとめ、共通のポリシーを適用する |
 | メンバーアカウント | ワークロードや共通機能を置く、組織配下のAWSアカウント |
@@ -79,6 +79,17 @@ Organizationsの管理アカウントは、組織のポリシーやメンバー�
 SCPは「このアカウントで最大どこまで許すか」を決めるガードレールです。SCPで許可しても、IAMポリシーで許可されていなければ操作はできません。SCPとIAMの両方で許可されて初めて実行できます。IAMポリシーとの評価関係は、[IAMポリシーの種類と評価](/books/aws-saa-c03/iam-policy-types-and-evaluation#ポリシー評価の基本順序)も参照してください。
 
 </Callout>
+
+次の図は、SCPでEC2とS3の操作だけを認めているアカウントの例です。
+
+<Figure
+  src="/images/aws-saa-c03-scp-iam-intersection.drawio.svg"
+  alt="SCPが認める範囲とIAMポリシーで許可した操作のベン図。両方に入るS3の操作だけを実行でき、SCPの範囲だけに入るEC2の操作と、IAMポリシーだけで許可されたRDSの操作は実行できない"
+  width={662}
+  height={252}
+  maxWidth="662px"
+  maxHeight="none"
+/>
 
 よくあるSCPの使い方:
 
@@ -177,12 +188,38 @@ AWS公式の[IAM Identity Centerとは](https://docs.aws.amazon.com/ja_jp/single
 | 利用者と認証の方法 | 選択肢 |
 |---|---|
 | 社員が複数のAWSアカウントへログインする | [IAM Identity Center](#iam-identity-center) |
-| SAML 2.0対応の社内IdPを、IAMロールへ直接つなぐ（コンソールへのログインもできる） | SAML 2.0フェデレーション |
+| SAML 2.0対応の社内IdPを、IAMロールへ直接つなぐ（コンソールへのログインもできる） | [SAML 2.0フェデレーション](#saml-20フェデレーション) |
 | モバイル・Webアプリの利用者がAWSのリソースを使う | [Amazon Cognito](/books/aws-saa-c03/application-security#amazon-cognito) |
 | OIDC対応のIdPを、IAMロールへ直接つなぐ（例: GitHub Actions） | OIDCフェデレーション |
 | 社内の認証システムがSAML 2.0に対応していない | カスタムIDブローカー |
 
+次の図は、AWSの外で認証した場合の流れです。選択肢によって、認証の結果を受け取るAWSのサービスが違います。カスタムIDブローカーでは、自社で開発したアプリケーションが認証を確認し、AWS STSを呼び出します。
+
+<Figure
+  src="/images/aws-saa-c03-id-federation-options.drawio.svg"
+  alt="5つの選択肢の流れを比べた図。IAM Identity Centerは社内のIdPからSAML 2.0で認証結果を受け取り、複数アカウントのIAMロールにつなぐ。SAML 2.0フェデレーションとOIDCフェデレーションはAWS STSが、Amazon CognitoはCognitoが認証結果を受け取る。カスタムIDブローカーは自社開発のブローカーがAWS STSを呼び出す"
+  caption="カスタムIDブローカーは、AssumeRoleを使う場合の流れ。Amazon CognitoもSTSで一時認証情報を得るが、図では省略"
+  width={662}
+  height={684}
+  maxWidth="662px"
+  maxHeight="none"
+/>
+
 選択肢の詳細は、AWS公式の[外部で認証されたユーザーへのアクセス](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles_common-scenarios_federated-users.html)で確認できます。
+
+### SAML 2.0フェデレーション
+
+**SAML 2.0フェデレーション**は、SAML 2.0に対応したIdPで認証した利用者に、IAMロールを引き受けさせる仕組みです。IdPには、Active Directory フェデレーションサービス（AD FS）やShibbolethなどがあります。
+
+AWS側には、外部のIdPの情報を登録する**IAM SAML IDプロバイダー**を作ります。設定は次の順に進めます。
+
+1. 社内のIdPに、AWSをサービスプロバイダー（認証結果を受け取る側）として登録する
+2. IdPからメタデータ文書（発行者の名前と、認証結果の検証に使う証明書が入ったXMLファイル）を取得する
+3. IAMでSAML IDプロバイダーを作り、メタデータ文書をアップロードする
+4. IAMロールを作り、信頼ポリシーの `Principal` に、3で作ったIDプロバイダーを指定する。利用者ができる操作は、アクセス許可ポリシーで決める。ロールとIDプロバイダーは同じアカウントに置く
+5. IdP側で、社内のユーザーやグループと、引き受けさせるIAMロールを対応させる
+
+利用者がIdPで認証されると、IdPは認証結果（SAMLアサーション）を発行します。AWS STSの `AssumeRoleWithSAML` に、IDプロバイダーのARN、ロールのARN、SAMLアサーションを渡すと、一時認証情報が返ります。コンソールへのログインでは、ブラウザがSAMLアサーションをAWSのサインイン用URLへ送り、AWS側が一時認証情報を取得します（[SAML 2.0フェデレーション](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles_providers_saml.html)、[SAML IDプロバイダーの作成](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles_providers_create_saml.html)、[コンソールへのアクセス](https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_roles_providers_enable-console-saml.html)）。
 
 ### カスタムIDブローカー
 
@@ -303,6 +340,22 @@ IAMロールを使えば、アクセス元のIDを維持したまま、アクセ
 
 ---
 
+## AWS Resource Access Manager
+
+**AWS Resource Access Manager**（RAM）は、1つのアカウントで作ったリソースを、ほかのAWSアカウントと共有するサービスです。同じリソースをアカウントごとに作らずに済みます。
+
+共有できる代表的なリソースは次の3つです。
+
+- VPCのサブネットを共有すると、共有先のアカウントが、そのサブネットにEC2インスタンスやRDSのデータベースを作れる。同じ組織のアカウントとだけ共有できる
+- [Transit Gateway](/books/aws-saa-c03/network-performance#aws-transit-gateway)を共有すると、複数のアカウントのVPCを、1つのTransit Gatewayに接続できる
+- Route 53 VPC Resolverの[ルール](/books/aws-saa-c03/route-53#resolverルール)を共有すると、複数のアカウントのVPCで同じ転送先を使える
+
+共有先には、アカウント、OU、組織全体を指定できます。先に管理アカウントで組織内の共有を有効にすると、組織内のアカウントとは招待なしで共有できます。サブネットの共有にも、この設定が必要です。組織の外のアカウントは、送られた招待を承諾すると使えるようになります（[AWS RAMとは](https://docs.aws.amazon.com/ja_jp/ram/latest/userguide/what-is.html)、[共有可能なリソース](https://docs.aws.amazon.com/ja_jp/ram/latest/userguide/shareable.html)）。
+
+<Marker>クロスアカウントIAMロールでは、別アカウントのロールに切り替えて操作します。RAMでは、共有されたリソースを自分のアカウントのまま使えます。</Marker>
+
+---
+
 ## 試験問題での判断パターン
 
 | 問題文の要件 | 選ぶ候補 | 判断の理由 |
@@ -313,9 +366,11 @@ IAMロールを使えば、アクセス元のIDを維持したまま、アクセ
 | 承認済み構成の新規アカウントを繰り返し払い出したい | Account Factory | 決めた設定で、アカウントの作成を標準化する |
 | Terraformとリポジトリで、アカウントの作成を自動化したい | Account Factory for Terraform（AFT） | ファイルのpushをきっかけに作成とカスタマイズを実行する |
 | 社員へ複数アカウントのSSOと職務別権限を提供したい | IAM Identity Centerとアクセス許可セット | 人のアクセスを一元管理する |
+| SAML 2.0対応の社内IdPを、IAM Identity Centerを使わずにIAMロールへ直接つなぎたい | IAM SAML IDプロバイダーとIAMロール | ロールの信頼ポリシーでIDプロバイダーを指定する |
 | 既存のActive Directoryをそのまま使いたい | AD ConnectorとIAM Identity Center | 既存ADへ認証要求を中継する |
 | AWS上でマネージドなMicrosoft ADが必要 | AWS Managed Microsoft AD | 実際のMicrosoft ADをAWS上で運用する |
 | 別アカウントのリソースを一時的に操作したい | クロスアカウントIAMロールとSTS | ロールの一時認証情報を使う |
+| 1つのアカウントで作ったサブネットやTransit Gatewayを、ほかのアカウントでも使いたい | AWS RAM | リソースを共有し、アカウントごとの重複作成を避ける |
 | 外部企業へクロスアカウントロールを提供したい | IAMロールと外部ID | 第三者を識別する条件を信頼ポリシーへ追加する |
 
 <Marker>Organizationsはアカウント管理の基盤、Control Towerはその上で標準環境の構築と継続的なガバナンスを自動化します。</Marker>

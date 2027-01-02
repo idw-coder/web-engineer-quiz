@@ -39,7 +39,7 @@ const BOOK_SHORT_TITLE: Record<string, string> = {
   'cs-basics': 'CS基礎',
   'system-design': 'システム設計',
   'git-basic': 'Git',
-  'sql-basics': 'SQL基礎',
+  'sql-basics': 'データベーススペシャリスト',
   'tailwind-css': 'Tailwind CSS',
 };
 

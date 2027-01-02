@@ -45,6 +45,8 @@ coverImage: '/images/books/nextjs-cover.png' # 任意。設定すると一覧カ
 `publishedAt` は `YYYY-MM-DD` 形式で指定する。公開日から1か月以内は、トップページと `/books` のカードにNEWバッジが自動表示される。
 `coverImage` を省略した場合は、テーマごとのデフォルトアイコン背景を表示する。
 
+一覧カードの表紙全面に、書名入りの画像を出すこともできる。700×1000pxのWebPを `public/images/books/book-cover-<bookSlug>.webp` に置き、`src/lib/book-theme.ts` のその本のテーマに `fullCover` を指定する。編集元のSVGは `docs/books/covers/` にある（フォントはmacOSのヒラギノ角ゴとMenlo）。ヘッダーのメニューには引き続き `coverImage` を使う。
+
 #### 表紙に技術のロゴを使ってよいか
 
 表紙に公式ロゴを載せてよいのは、配布元の規約で利用が認められている技術だけ。規約で禁止されている技術は、`public/images/books/cover-*.svg` のオリジナルイラストを使う。
@@ -317,14 +319,14 @@ typescript: ['ユニオン型', 'ジェネリクス', '型ガード', 'Utility T
 土台となる知識を別の本が扱っている場合、その説明を繰り返さず、**この本ならではのことだけ**を書く。各章の冒頭で土台の本の該当章へリンクし、扱う範囲を宣言する。
 
 ```mdx
-`SELECT` や `JOIN` の書き方は、[SQLとデータベースの基礎](/books/sql-basics/select-basics)で学んだ内容がそのまま通用します。この章では、**MySQLならではの書き方**だけに絞って扱います。
+`JOIN` や集計の書き方は、[データベーススペシャリスト試験の教科書の「問合せ」](/books/sql-basics/queries)で扱っています。この章では、**MySQLならではの書き方**だけに絞って扱います。
 ```
 
 既存の切り分けの例:
 
 | この本 | 土台を任せている本 | この本が扱うこと |
 |---|---|---|
-| `mysql` / `sqlite` | `sql-basics`（SELECT・JOIN・GROUP BY・正規化） | そのDB固有の構文・設定・運用 |
+| `mysql` / `sqlite` | `sql-basics`（データベーススペシャリスト試験の教科書。問合せ・正規化・テーブル定義） | そのDB固有の構文・設定・運用 |
 | `mui` | `react-learning`（Hooks・props）、`css-basics`、`tailwind-css` | MUI固有のAPI・`sx`・theme・slots・App Router統合 |
 
 ただし、**土台の本にも他のどの本にも独立した章がない話題**は、重複ではなく穴埋めなので書いてよい（例: MySQL本の INSERT / UPDATE / DELETE / ALTER。`sql-basics` に独立章がないため、MySQL構文で書いた）。

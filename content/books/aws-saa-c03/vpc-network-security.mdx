@@ -108,7 +108,7 @@ AWS公式の[サブネットの設定](https://docs.aws.amazon.com/ja_jp/vpc/lat
 
 ## Security Group
 
-Security Groupは、EC2、ALB、RDSなどのENI（VPC内の仮想ネットワークインターフェイス）に付けるファイアウォールです。
+Security Groupは、EC2、ALB、NLB、RDSなどのENI（VPC内の仮想ネットワークインターフェイス）に付けるファイアウォールです。
 
 - 書けるのは**許可ルールだけ**。許可していない通信は通らない
 - **ステートフル**。許可した通信への応答は、反対方向のルールに関係なく通る
@@ -123,6 +123,8 @@ Security Groupは、EC2、ALB、RDSなどのENI（VPC内の仮想ネットワー
   maxWidth="662px"
   maxHeight="none"
 />
+
+<Marker>ロードバランサーの後ろにあるEC2では、送信元にロードバランサーのSecurity Groupを指定します。</Marker>こうすると、ロードバランサーを通らずにEC2へ直接届く通信は許可されません。ALBでも[NLB](/books/aws-saa-c03/scalability-and-ha#nlbのsecurity-group)でも同じです。
 
 送信元をSecurity Groupで指定すると、EC2のIPアドレスが変わっても、RDS側のルールを書き換えずに済みます。
 
@@ -156,6 +158,8 @@ Network ACLは、サブネットに出入りする通信を制御するファイ
 
 詳しい評価方法は、AWS公式の[VPCのNetwork ACL](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-network-acls.html)で確認できます。
 
+設定ファイルやAPIでは、ルールの向きを `Egress` で指定します。egressは「外へ出ること」という意味の英語で、<Marker>`true` ならサブネットから出る通信（アウトバウンド）、`false` ならサブネットに入る通信（インバウンド）のルールです。</Marker>`CidrBlock` に書く範囲は、`Egress` が `true` なら宛先、`false` なら送信元です。
+
 ---
 
 ## Security GroupとNACLを使い分ける
@@ -184,6 +188,8 @@ Network ACLは、サブネットに出入りする通信を制御するファイ
 ## NAT Gateway
 
 Private SubnetのEC2やECS Taskが外部APIやパッケージレジストリへアクセスするには、NAT Gatewayを経由させます。NAT Gatewayは、送信元のプライベートIPアドレスを変換し、VPCの外へ通信を送ります。
+
+インターネットへ出るための**ゾーンNAT Gateway**は、<u>Public Subnetに置きます</u>。Private Subnetに置くと、NAT GatewayからInternet Gatewayへの直接のルートがないため、インターネットに接続できません。
 
 <Figure
   src="/images/aws-saa-c03-nat-gateway.drawio.svg"
@@ -254,7 +260,7 @@ AWSはNAT Gatewayを勧めています（[NAT GatewayとNATインスタンスの
 | エンドポイント | 接続先 | 仕組み |
 |---|---|---|
 | Gateway Endpoint | <Marker>Amazon S3、DynamoDBのみ</Marker> | ルートテーブルへ経路を追加する。PrivateLinkは使わない |
-| Interface Endpoint | 対応するAWSサービス、SaaS、自社のエンドポイントサービス | サブネットにプライベートIPを持つENIを作る。[AWS PrivateLink](#aws-privatelink)を使う。ENIに付けたSecurity Groupで、EC2などからの通信を許可する |
+| Interface Endpoint | 対応するAWSサービス、SaaS、自社のエンドポイントサービス | サブネットにプライベートIPを持つENIを作る。<Marker>[AWS PrivateLink](#aws-privatelink)を使う</Marker>。ENIに付けたSecurity Groupで、EC2などからの通信を許可する |
 
 エンドポイントの種類は、AWS公式の[AWS PrivateLinkの概念](https://docs.aws.amazon.com/ja_jp/vpc/latest/privatelink/concepts.html)で確認できます。
 
