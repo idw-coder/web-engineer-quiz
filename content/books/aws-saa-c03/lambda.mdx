@@ -25,6 +25,10 @@ Lambdaは、リクエストやイベントを受け取ると、実行環境で�
 
 イベントソースマッピングは各イベントを少なくとも1回処理するため、同じレコードを2回処理することがあります。AWSは関数のコードを冪等（同じ入力で2回実行しても結果が変わらない）にすることを強く勧めています。SQSと組み合わせたときの設計は、[疎結合アーキテクチャ](/books/aws-saa-c03/decoupled-architecture)で扱います。
 
+### Lambdaの関数URL
+
+**関数URL**は、Lambda関数に付ける専用のHTTPSエンドポイントです。<Marker>API Gatewayを用意せずに、URLから関数を呼び出せます。</Marker>呼び出し元をIAMで認証するか、認証なしで公開するかを選べます（[関数URLのアクセス制御](https://docs.aws.amazon.com/ja_jp/lambda/latest/dg/urls-auth.html)）。APIキーやオーソライザーなどが必要なら、[API Gateway](/books/aws-saa-c03/decoupled-architecture#amazon-api-gateway)を使います。
+
 ---
 
 ## Lambdaの上限値

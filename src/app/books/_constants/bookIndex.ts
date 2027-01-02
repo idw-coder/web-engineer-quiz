@@ -90,6 +90,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'Auto Scaling', chapter: 'scalability-and-ha', heading: 'Auto Scaling' },
         { label: 'Auto Scalingの希望キャパシティ', chapter: 'scalability-and-ha', heading: '希望キャパシティ' },
         { label: 'Lambda', chapter: 'lambda' },
+        { label: 'Lambdaの関数URL', chapter: 'lambda', heading: 'Lambdaの関数URL' },
         { label: 'Lambda SnapStart', chapter: 'lambda', heading: 'Lambda SnapStart' },
         { label: 'LambdaのVPC接続', chapter: 'lambda', heading: 'LambdaのVPC接続' },
         { label: 'ECS', chapter: 'ecs' },
@@ -218,6 +219,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'Rekognition', chapter: 'machine-learning-services', heading: 'Amazon Rekognition' },
         { label: 'Textract', chapter: 'machine-learning-services', heading: 'Amazon Textract' },
         { label: 'SageMaker AI', chapter: 'machine-learning-services', heading: 'Amazon SageMaker AI' },
+        { label: 'SageMaker Canvas', chapter: 'machine-learning-services', heading: 'SageMaker CanvasとSageMaker Studio' },
       ],
     },
     {
