@@ -158,7 +158,7 @@ Network ACLは、サブネットに出入りする通信を制御するファイ
 
 詳しい評価方法は、AWS公式の[VPCのNetwork ACL](https://docs.aws.amazon.com/ja_jp/vpc/latest/userguide/vpc-network-acls.html)で確認できます。
 
-設定ファイルやAPIでは、ルールの向きを `Egress` で指定します。egressは「外へ出ること」という意味の英語で、`true` ならサブネットから出る通信（アウトバウンド）、`false` ならサブネットに入る通信（インバウンド）のルールです。`CidrBlock` に書く範囲は、`Egress` が `true` なら宛先、`false` なら送信元です。
+設定ファイルやAPIでは、ルールの向きを `Egress` で指定します。egressは「外へ出ること」という意味の英語で、<Marker>`true` ならサブネットから出る通信（アウトバウンド）、`false` ならサブネットに入る通信（インバウンド）のルールです。</Marker>`CidrBlock` に書く範囲は、`Egress` が `true` なら宛先、`false` なら送信元です。
 
 ---
 

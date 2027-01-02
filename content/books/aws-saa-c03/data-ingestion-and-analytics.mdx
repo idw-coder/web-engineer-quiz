@@ -199,7 +199,7 @@ Athenaは、Data Catalogに登録された情報を使って、S3のファイル
 
 **AWS Lake Formation**は、データレイクのデータに誰がアクセスできるかを、まとめて管理するサービスです。**データレイク**は、ログや業務データなどを、さまざまな形式のまま集めておく保存場所で、AWSではS3に作ります。
 
-Lake Formationでは、Glue Data Catalogに登録したデータベース、テーブル、列の単位で権限を付けます。S3のパスごとにIAMポリシーを書くより、管理の手間を減らせます。
+<Marker>Lake Formationでは、Glue Data Catalogに登録したデータベース、テーブル、列の単位で権限を付けます。</Marker>S3のパスごとにIAMポリシーを書くより、管理の手間を減らせます。
 
 <Figure
   src="/images/aws-saa-c03-data-lake.drawio.svg"
@@ -325,7 +325,7 @@ AthenaとRedshiftの選択は[データベース選択](/books/aws-saa-c03/datab
 
 ## Amazon AppFlow
 
-**Amazon AppFlow**は、SalesforceなどのSaaSと、S3やRedshiftなどのAWSサービスの間で、データを転送するマネージドサービスです。連携用のコードを書かずに、転送元と転送先を設定して使います。
+**Amazon AppFlow**は、SalesforceなどのSaaSと、S3やRedshiftなどのAWSサービスの間で、データを転送するマネージドサービスです。<Marker>連携用のコードを書かずに、転送元と転送先を設定して使います。</Marker>
 
 転送の設定を**フロー**と呼びます。フローは、手動、スケジュール、SaaS側の変更イベントのいずれかで実行します。変更イベントを使えるのは、対応しているSaaSだけです。スケジュール実行では、前回成功した実行以降に追加・変更されたレコードだけを転送することもできます。
 

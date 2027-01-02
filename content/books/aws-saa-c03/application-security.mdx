@@ -262,7 +262,7 @@ CloudFrontと、ELBやEC2などのオリジンの間もHTTPSにするには、�
 | オリジン | 証明書 |
 |---|---|
 | ELB | ACMの証明書。サードパーティの認証局（CA）の証明書をACMにインポートしてもよい |
-| ELBを使わず、自分で管理するWebサーバー（EC2など） | 信頼されたサードパーティのCAが発行した証明書 |
+| ELBを使わず、自分で管理するWebサーバー（EC2など） | <Marker>信頼されたサードパーティのCAが発行した証明書</Marker> |
 
 自己署名証明書は、どちらのオリジンでも使えません（[CloudFrontとオリジンの間のHTTPS](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/using-https-cloudfront-to-custom-origin.html)）。
 

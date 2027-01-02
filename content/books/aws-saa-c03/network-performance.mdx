@@ -58,7 +58,7 @@ CloudFrontとAWS WAFの条件は、AWS公式の[コンテンツの地理的配�
 
 **AWS Global Accelerator** は、Anycast（同じIPアドレスを複数拠点で広告する方式）の固定IPアドレスをグローバルな入口として公開し、AWSグローバルネットワークを使ってTCP・UDP通信をリージョン内のリソースへ送ります。DNS名ではなく固定IPが必要なクライアントや、ライブ映像の送信に使うRTMPなどの非HTTPワークロードも候補です。
 
-TCPの接続は、利用者に近いエッジロケーションで受け付け、そこからエンドポイントへ別のTCP接続を作ります。これにより応答が速くなり、スループットも上がります。
+<Marker>TCPの接続は、利用者に近いエッジロケーションで受け付け、そこからエンドポイントへ別のTCP接続を作ります。</Marker>これにより応答が速くなり、スループットも上がります。
 
 アクセラレーターは、Global Acceleratorで作る通信の入口です。次の2種類があります。
 
@@ -67,7 +67,7 @@ TCPの接続は、利用者に近いエッジロケーションで受け付け�
 | 標準 | ALB、NLB、EC2、Elastic IP | 利用者の場所やヘルスチェックの結果などをもとに、正常なエンドポイントへ送る |
 | カスタムルーティング | VPCのサブネット | 受け付けたポートごとに、送り先のEC2のIPアドレスとポートが決まっている |
 
-複数リージョンのNLBへの通信を速くしたいなら、標準を選びます。カスタムルーティングは、同じ対戦に参加するゲームの利用者を特定のEC2へ接続させる場合などに使い、[ALBやNLBには送れません](https://docs.aws.amazon.com/ja_jp/global-accelerator/latest/dg/about-custom-routing-endpoints.html)。
+<Marker>複数リージョンのNLBへの通信を速くしたいなら、標準を選びます。</Marker>カスタムルーティングは、同じ対戦に参加するゲームの利用者を特定のEC2へ接続させる場合などに使い、[ALBやNLBには送れません](https://docs.aws.amazon.com/ja_jp/global-accelerator/latest/dg/about-custom-routing-endpoints.html)。
 
 入口とエンドポイントの仕様は、AWS公式の[AWS Global Acceleratorとは](https://docs.aws.amazon.com/ja_jp/global-accelerator/latest/dg/what-is-global-accelerator.html)で確認できます。
 
