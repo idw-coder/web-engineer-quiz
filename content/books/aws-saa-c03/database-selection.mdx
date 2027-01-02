@@ -44,6 +44,8 @@ order: 21
 
 1つのデータベースを複数のサーバーで同時に動かす**Oracle RAC**（Real Application Clusters）には、RDS for Oracleは対応していません（[RDS for Oracleの機能](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/Oracle.Concepts.FeatureSupport.html)）。<Marker>試験で「Oracle RACの構成を維持する」とあれば、RDSではなく、EC2に自分で構築する構成を選びます。</Marker>実際に構築するには、サーバー間で共有するストレージなど、RACに必要な仕組みも用意します（[OracleのHA構成](https://docs.aws.amazon.com/whitepapers/latest/oracle-database-aws-best-practices/architecting-for-high-availability.html)）。
 
+通常のRDSでは、OSにログインできず、データベースの機能にも制限があります。たとえばRDS for SQL Serverでは、分散クエリ（ほかのサーバーのデータも参照するクエリ）の対応が[一部に限られます](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/SQLServer.Concepts.General.FeatureNonSupport.html)。<Marker>「RDSで制限される機能を使う」という要件なら、EC2にデータベースを入れます。</Marker>OracleとSQL Serverでは、OSを操作でき、管理の一部をAWSに任せられる[RDS Custom](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/rds-custom.html)も候補です。
+
 RDS Multi-AZは可用性、Read Replicaは読み取りスケールです。単一スタンバイ型のRDS Multi-AZでは、スタンバイを読み取り負荷の分散に使いません。動作はAWS公式の[RDS Multi-AZ DBインスタンス](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html)、Multi-AZとRead Replicaの構成は[スケーラビリティと高可用性](/books/aws-saa-c03/scalability-and-ha)で詳しく扱います。
 
 ### RDS Proxy

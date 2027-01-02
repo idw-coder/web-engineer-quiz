@@ -141,7 +141,9 @@ Aurora MySQLには、新しいクラスターを作らず、元のクラスタ�
 
 ### RDSの復旧ポイント
 
-手動スナップショットは、DBインスタンスを削除しても残ります。自動バックアップは、削除時に保持を選ばないと一緒に削除されます。自動バックアップ、スナップショット、Read Replicaは保持方法と目的が異なるため、RPO、RTO、リージョン障害への要件から選びます。
+<Marker>手動スナップショットには保持期間がなく、自分で削除するまで残ります</Marker>（[DBスナップショットの作成](https://docs.aws.amazon.com/ja_jp/AmazonRDS/latest/UserGuide/USER_CreateSnapshot.html)）。DBインスタンスを削除しても残ります。手動で取るバックアップも期限で自動削除したいなら、[AWS Backup](/books/aws-saa-c03/data-security#aws-backup)で取得し、保持期間を決めます。
+
+自動バックアップは、削除時に保持を選ばないと一緒に削除されます。自動バックアップ、スナップショット、Read Replicaは保持方法と目的が異なるため、RPO、RTO、リージョン障害への要件から選びます。
 
 ### AWS Elastic Disaster Recovery
 
