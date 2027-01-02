@@ -76,7 +76,7 @@ S3 Object OwnershipのBucket owner enforcedではACLが無効になり、バケ�
 - 期限内なら、URLを知っている人は誰でも何度でも使える
 - 有効期間は、IAMユーザーの認証情報で作ると最長7日。IAMロールなどの一時認証情報で作ると、その認証情報の期限が切れた時点でURLも使えなくなる
 
-CloudFrontから配信するファイルを特定の利用者に限定する場合は、CloudFrontの署名付きURLか署名付きCookieを使います。個別のファイルには署名付きURL、複数のファイルには署名付きCookieが向いています。
+CloudFrontから配信するファイルを特定の利用者に限定する場合は、[CloudFrontの署名付きURL](/books/aws-saa-c03/network-performance#cloudfrontの署名付きurl)か署名付きCookieを使います。個別のファイルには署名付きURL、複数のファイルには署名付きCookieが向いています。
 
 仕様はAWS公式の[S3の署名付きURL](https://docs.aws.amazon.com/ja_jp/AmazonS3/latest/userguide/using-presigned-url.html)と[CloudFrontの署名付きURLと署名付きCookieの選択](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/private-content-choosing-signed-urls-cookies.html)で確認できます。
 

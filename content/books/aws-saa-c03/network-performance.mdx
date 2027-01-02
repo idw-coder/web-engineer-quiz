@@ -22,6 +22,20 @@ order: 7
 
 S3の静的ウェブサイトエンドポイントをオリジンにすると、OACは使えません（[S3オリジンへのアクセスの制限](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)）。
 
+### CloudFrontの署名付きURL
+
+CloudFrontの**署名付きURL**は、有効な署名が付いたURLでアクセスした利用者だけに、ファイルを配信するためのURLです。**署名**は、URLや有効期限などの条件をもとに、アプリケーションが秘密鍵で計算した値です。
+
+CloudFrontに公開鍵を登録し、署名を必須に設定しておくと、次の流れで配信されます。
+
+1. アプリケーションが、利用者に見せてよいファイルかを確認する
+2. アプリケーションが、秘密鍵で署名したURLを作り、利用者に渡す
+3. CloudFrontが、公開鍵で署名を検証し、正しくて期限内ならファイルを返す
+
+URLや期限を書き換えると、署名と合わなくなり拒否されます。ただし、期限内のURLを他人に渡すと、その人も使えます（[署名付きURLの使用](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/private-content-signed-urls.html)）。
+
+<Marker>S3の動画などを特定の利用者だけに配信するなら、署名付きURLとOACを組み合わせます。</Marker>署名付きURLはCloudFrontへのアクセスを制限し、OACはCloudFrontを通さないS3への直接のアクセスを防ぎます。複数のファイルをまとめて許可するなら、URLの代わりに**署名付きCookie**を使います。
+
 <a id="cloudfront-geo-restriction"></a>
 
 ### CloudFrontの地理的制限

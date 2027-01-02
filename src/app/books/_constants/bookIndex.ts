@@ -68,6 +68,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'Route 53 VPC Resolver', chapter: 'route-53', heading: 'Route 53 VPC Resolver' },
         { label: 'CloudFront', chapter: 'network-performance', heading: 'Amazon CloudFront' },
         { label: 'CloudFrontのOAC', chapter: 'network-performance', heading: 'CloudFrontのオリジンアクセスコントロール（OAC）' },
+        { label: 'CloudFrontの署名付きURL', chapter: 'network-performance', heading: 'CloudFrontの署名付きURL' },
         { label: 'CloudFrontの地理的制限', chapter: 'network-performance', heading: 'CloudFrontの地理的制限' },
         { label: 'CloudFrontの料金クラス', chapter: 'network-performance', heading: 'CloudFrontの料金クラス' },
         { label: 'Global Accelerator', chapter: 'network-performance', heading: 'AWS Global Accelerator' },
