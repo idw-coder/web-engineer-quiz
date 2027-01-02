@@ -120,7 +120,11 @@ FirehoseからS3へ配信する場合は、Firehoseが引き受けるIAMロー�
 
 ## Amazon MSK
 
-**Amazon MSK**（Managed Streaming for Apache Kafka）は、Apache Kafkaをマネージドで使うサービスです。既存のKafkaアプリケーションやツールを、そのまま使いたい場合に選びます。容量の管理もAWSに任せる場合は、MSK Serverlessを使います（[Amazon MSKとは](https://docs.aws.amazon.com/ja_jp/msk/latest/developerguide/what-is-msk.html)）。
+**Amazon MSK**（Managed Streaming for Apache Kafka）は、Apache Kafkaをマネージドで使うサービスです。
+
+**Apache Kafka**は、ログやクリック履歴のように発生し続けるデータを受け取って保存し、複数のアプリケーションがそれぞれ読み取れるようにする、オープンソースのソフトウェアです（[Apache Kafkaとは](https://aws.amazon.com/jp/what-is/apache-kafka/)）。
+
+用途はKinesis Data Streamsと似ています。<Marker>Kafkaのアプリケーションやツールをそのまま使いたいなら、MSKを選びます</Marker>（[Amazon MSKとは](https://docs.aws.amazon.com/ja_jp/msk/latest/developerguide/what-is-msk.html)）。
 
 ---
 
