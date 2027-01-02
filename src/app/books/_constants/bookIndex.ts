@@ -202,6 +202,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'Data Exchange', chapter: 'data-ingestion-and-analytics', heading: 'AWS Data Exchange' },
         { label: 'EMR', chapter: 'data-ingestion-and-analytics', heading: 'Amazon EMR' },
         { label: 'EMRのインスタンスフリート', chapter: 'data-ingestion-and-analytics', heading: 'EMRのインスタンスフリート' },
+        { label: 'EMRのランタイムロール', chapter: 'data-ingestion-and-analytics', heading: 'EMRのランタイムロール' },
         { label: 'QuickSight', chapter: 'data-ingestion-and-analytics', heading: 'Amazon QuickSight' },
         { label: 'AppFlow', chapter: 'data-ingestion-and-analytics', heading: 'Amazon AppFlow' },
         { label: 'OpenSearch Service', chapter: 'data-ingestion-and-analytics', heading: 'Amazon OpenSearch Service' },

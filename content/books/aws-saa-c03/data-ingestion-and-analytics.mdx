@@ -315,6 +315,20 @@ EMRクラスターのノードは、すべて同じアベイラビリティー�
 | 容量不足で起動できない可能性を減らしたい | インスタンスフリート |
 | コアノードでオンデマンドインスタンスとスポットインスタンスを組み合わせたい | インスタンスフリート |
 
+### EMRのランタイムロール
+
+**ランタイムロール**は、EMRクラスターにジョブやクエリを送るときに指定するIAMロールです。SparkとHiveのジョブで使えます。ジョブは、指定したロールの権限でS3などにアクセスします（[EMRステップのランタイムロール](https://docs.aws.amazon.com/ja_jp/emr/latest/ManagementGuide/emr-steps-runtime-roles.html)）。
+
+<Marker>複数の部門が1つのクラスターを共有し、ジョブごとにS3などへのアクセス権限を分けるなら、ランタイムロールを使います。</Marker>
+
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+ジョブはEC2で動くので、[インスタンスプロファイル](/books/aws-saa-c03/ec2#インスタンスプロファイル)で部門ごとのロールを付ければいいですか？
+</SpeechBubble>
+
+<SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
+インスタンスプロファイルのロールは、クラスターで動くすべてのジョブが共有します。そのため、部門ごとに権限を分けられません。
+</SpeechBubble>
+
 ---
 
 ## Amazon QuickSight
