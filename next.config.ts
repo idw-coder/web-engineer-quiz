@@ -23,7 +23,6 @@ const nextConfig: NextConfig = {
   // 本番の Docker イメージ用。ビルド時に、実行に要るファイルだけを .next/standalone に集める。
   // 起動は `node server.js` で、依存のインストールも typescript も要らない（Dockerfile 参照）
   output: 'standalone',
-  serverExternalPackages: ['mysql2'],
   // ほかの章へ統合してなくした章の、古いURLの転送先
   redirects() {
     return [

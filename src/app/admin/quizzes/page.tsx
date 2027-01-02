@@ -1,14 +1,13 @@
 "use client";
 
-import { useEffect, useState, useMemo, useRef, useCallback } from "react";
+import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { fetchNextApiJson } from "@/lib/nextApiClient";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Download, Upload, Plus, Pencil, Trash2, Search } from "lucide-react";
+import { Plus, Pencil, Trash2, Search } from "lucide-react";
 
 interface QuizCategory {
   id: number;
@@ -35,77 +34,38 @@ export default function QuizListPage() {
   const [categories, setCategories] = useState<QuizCategory[]>([]);
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [allTags, setAllTags] = useState<QuizTag[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
     null
   );
   const [selectedTagSlug, setSelectedTagSlug] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const [exporting, setExporting] = useState(false);
-  const [importDialog, setImportDialog] = useState(false);
-  const [importing, setImporting] = useState(false);
-  const [importResult, setImportResult] = useState<{
-    created_count: number;
-    updated_count: number;
-    error_count: number;
-    created_tags: string[];
-    errors: string[];
-  } | null>(null);
-  const [importError, setImportError] = useState<string | null>(null);
-  const [fileName, setFileName] = useState("");
-  const rawFileRef = useRef<File | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const sampleCsvUrl = "/api/quiz/csv/sample";
-
-  const fetchAllQuizzes = useCallback(async (cats?: QuizCategory[]) => {
-    setLoading(true);
-    try {
-      const useCats = cats ?? categories;
-      const categoryMap = new Map(
-        useCats.map((c) => [c.id, c.category_name])
-      );
-      const results = await Promise.all(
-        useCats.map(async (cat) => {
-          const quizzes = await fetchNextApiJson<Quiz[]>(
-            `/api/quiz/category/${cat.id}/quizzes`,
-          );
-          return quizzes.map((q) => ({
-            ...q,
-            category_id: cat.id,
-            category_name: categoryMap.get(cat.id) ?? "",
-          }));
-        })
-      );
-      setQuizzes(results.flat());
-    } finally {
-      setLoading(false);
-    }
-  }, [categories]);
-
-  const fetchAllTags = useCallback(async () => {
-    const tags = await fetchNextApiJson<QuizTag[]>("/api/quiz/tags");
-    setAllTags(
-      tags.sort((a, b) => a.slug.localeCompare(b.slug, "ja"))
-    );
-  }, []);
-
   useEffect(() => {
     (async () => {
-      const [cats, tags] = await Promise.all([
-        fetchNextApiJson<QuizCategory[]>("/api/quiz/categories"),
-        fetchNextApiJson<QuizTag[]>("/api/quiz/tags"),
-      ]);
-      setCategories(cats);
-      setAllTags(
-        tags.sort((a, b) =>
-          a.slug.localeCompare(b.slug, "ja")
-        )
-      );
-      await fetchAllQuizzes(cats);
+      try {
+        const [cats, tags] = await Promise.all([
+          fetchNextApiJson<QuizCategory[]>("/api/quiz/categories"),
+          fetchNextApiJson<QuizTag[]>("/api/quiz/tags"),
+        ]);
+        setCategories(cats);
+        setAllTags(tags.sort((a, b) => a.slug.localeCompare(b.slug, "ja")));
+        const results = await Promise.all(
+          cats.map(async ({ id, category_name }) => {
+            const rows = await fetchNextApiJson<Quiz[]>(`/api/quiz/category/${id}/quizzes`);
+            return rows.map((quiz) => ({ ...quiz, category_id: id, category_name }));
+          })
+        );
+        setQuizzes(results.flat());
+      } catch (error) {
+        console.error(error);
+        setLoadFailed(true);
+      } finally {
+        setLoading(false);
+      }
     })();
-  }, []);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const onCategoryChange = (val: string) => {
     const id = val ? Number(val) : null;
@@ -150,80 +110,6 @@ export default function QuizListPage() {
     return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
   }, [filteredQuizzes]);
 
-  const handleExport = async () => {
-    setExporting(true);
-    try {
-      const params = new URLSearchParams();
-      if (selectedCategoryId) {
-        params.set("category_id", String(selectedCategoryId));
-      }
-
-      // ログイン状態は session cookie で送られる（同じサイトへの fetch はブラウザが自動で付ける）
-      const res = await fetch(
-        `/api/quiz/csv/export${params.size ? `?${params.toString()}` : ""}`,
-        {
-          cache: "no-store",
-        },
-      );
-      if (!res.ok) {
-        throw new Error("CSV出力に失敗しました");
-      }
-
-      const blob = await res.blob();
-      const contentDisposition = res.headers.get("Content-Disposition");
-      const filename = contentDisposition?.match(/filename="([^"]+)"/)?.[1];
-      const url = URL.createObjectURL(
-        new Blob([blob], {
-          type: "text/csv;charset=utf-8;",
-        }),
-      );
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename ?? `quizzes_${Date.now()}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } finally {
-      setExporting(false);
-    }
-  };
-
-  const handleImport = async () => {
-    if (!rawFileRef.current) return;
-    setImporting(true);
-    setImportResult(null);
-    setImportError(null);
-    try {
-      const csvText = await rawFileRef.current.text();
-      const result = await fetchNextApiJson<{
-        created_count: number;
-        updated_count: number;
-        error_count: number;
-        created_tags: string[];
-        errors: string[];
-      }>("/api/quiz/csv/import", {
-        method: "POST",
-        body: { csv: csvText },
-      });
-      setImportResult(result);
-      await Promise.all([fetchAllQuizzes(), fetchAllTags()]);
-    } catch (e: unknown) {
-      const msg = (e as { response?: { data?: { error?: string } } })?.response
-        ?.data?.error;
-      setImportError(msg ?? "インポートに失敗しました");
-    } finally {
-      setImporting(false);
-    }
-  };
-
-  const closeImportDialog = () => {
-    setImportDialog(false);
-    rawFileRef.current = null;
-    setFileName("");
-    setImportResult(null);
-    setImportError(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
-
   const handleDelete = async (id: number) => {
     if (!confirm("削除しますか？")) return;
     await fetchNextApiJson<{ message: string }>(`/api/quiz/${id}`, {
@@ -237,23 +123,6 @@ export default function QuizListPage() {
       <div className="flex items-center justify-between mb-3">
         <h1 className="text-base font-bold">クイズ管理</h1>
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={exporting}
-            onClick={handleExport}
-          >
-            <Download className="h-3.5 w-3.5 mr-1" />
-            CSV出力
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setImportDialog(true)}
-          >
-            <Upload className="h-3.5 w-3.5 mr-1" />
-            CSV取込
-          </Button>
           <Link href="/admin/quizzes/new">
             <Button size="sm">
               <Plus className="h-3.5 w-3.5 mr-1" />
@@ -299,93 +168,6 @@ export default function QuizListPage() {
         </div>
       </div>
 
-      {/* Import Dialog */}
-      {importDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <Card className="w-full max-w-lg">
-            <CardContent className="p-6">
-              <h2 className="text-lg font-bold mb-4">CSVインポート</h2>
-              <div className="bg-blue-50 border border-blue-200 rounded p-3 mb-4 text-sm flex items-center justify-between">
-                <span>
-                  フォーマットが分からない場合はサンプルをダウンロードしてください
-                </span>
-                <a
-                  href={sampleCsvUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 hover:underline text-sm"
-                >
-                  サンプルCSV
-                </a>
-              </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".csv"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0] ?? null;
-                  rawFileRef.current = file;
-                  setFileName(file?.name ?? "");
-                }}
-              />
-              <Button
-                variant="outline"
-                className="w-full"
-                disabled={importing}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                {fileName || "CSVファイルを選択"}
-              </Button>
-              {importResult && (
-                <Alert
-                  className="mt-3"
-                  variant={
-                    importResult.error_count > 0 ? "destructive" : "default"
-                  }
-                >
-                  <AlertDescription>
-                    <div>
-                      作成: {importResult.created_count}件 / 更新:{" "}
-                      {importResult.updated_count}件 / エラー:{" "}
-                      {importResult.error_count}件
-                    </div>
-                    {importResult.created_tags.length > 0 && (
-                      <div className="mt-1 text-xs">
-                        新規タグ作成: {importResult.created_tags.join(", ")}
-                      </div>
-                    )}
-                    {importResult.errors.length > 0 && (
-                      <div className="mt-1 text-xs">
-                        {importResult.errors.map((err, i) => (
-                          <div key={i}>{err}</div>
-                        ))}
-                      </div>
-                    )}
-                  </AlertDescription>
-                </Alert>
-              )}
-              {importError && (
-                <Alert variant="destructive" className="mt-3">
-                  <AlertDescription>{importError}</AlertDescription>
-                </Alert>
-              )}
-              <div className="flex justify-end gap-2 mt-4">
-                <Button variant="outline" onClick={closeImportDialog}>
-                  閉じる
-                </Button>
-                <Button
-                  disabled={!fileName || importing}
-                  onClick={handleImport}
-                >
-                  {importing ? "インポート中..." : "インポート"}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
       {/* Quiz Table */}
       <Card>
         <div className="overflow-auto max-h-[calc(100vh-200px)]">
@@ -409,7 +191,7 @@ export default function QuizListPage() {
               ) : groupedQuizzes.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="text-center py-8 text-gray-400">
-                    クイズがありません
+                    {loadFailed ? "読み込みに失敗しました。ページを開き直してください" : "クイズがありません"}
                   </td>
                 </tr>
               ) : (

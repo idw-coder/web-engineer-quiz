@@ -168,7 +168,7 @@ export default function SubscriptionClient() {
     }
   };
 
-  // 受付中かどうかはサーバーが判定する（STRIPE_CHECKOUT_ENABLED、または admin）。
+  // 受付中かどうかはサーバーが判定する（STRIPE_CHECKOUT_ENABLED）。
   // 取得できるまでは「準備中」として扱う
   const [config, setConfig] = useState<PaymentConfigResponse | null>(null);
   useEffect(() => {

@@ -13,7 +13,7 @@ import { createCategory, createTag, deleteCategory, deleteTag, getCategoriesWith
 import { consumeRate } from './db';
 import { getFrontendUrl } from './frontendUrl';
 import { fetchGoogleProfile, getGoogleUrl } from './google';
-import { getPayment, getPayments, processStripeEvent } from './payment';
+import { createCheckout, createPortal, getPayment, getPaymentConfig, getPayments, processStripeEvent } from './payment';
 import { AGENT_AUTHOR_ID, type QuizInput, QuizError, createAgentQuizzes, createQuiz, deleteQuiz, getCategories, getCategoryQuizzes, getQuiz, getQuizzesByIds, listAgentQuizzes, updateQuiz } from './quiz';
 import { MAX_SEARCH_LENGTH, searchQuizzes } from './search';
 import { type Answer, type User, SESSION_SECONDS, UserError, addAnswer, createSession, deleteSession, deleteUser, findOrCreateGoogleUser, findSessionUser, getAnswers, getUser, getUsers, syncAnswers, updateUser } from './user';
@@ -198,7 +198,13 @@ const users = new Hono<Env>()
   });
 
 const payment = new Hono<Env>()
+  .get('/config', (c) => c.json(getPaymentConfig()))
   .use(require('user'))
+  .post('/subscription', async (c) => {
+    const body: unknown = await c.req.json().catch(() => null);
+    return c.json(await createCheckout(c.get('user').userId, isObject(body) ? body.plan : undefined));
+  })
+  .post('/portal', async (c) => c.json(await createPortal(c.get('user').userId)))
   .get('/history', async (c) => {
     const page = Math.max(1, Number.parseInt(c.req.query('page') ?? '1', 10) || 1);
     const limit = Math.min(100, Math.max(1, Number.parseInt(c.req.query('limit') ?? '20', 10) || 20));

@@ -3,8 +3,8 @@ import { PutCommand } from '@aws-sdk/lib-dynamodb';
 
 import { QUIZ_TABLE, type TransactStep, allocateIds, db, isThrottled, transact } from './db';
 import {
-  type Category, type Listing, NOT_EXISTS, type QuizInput, QuizError, type QuizItem, type Tag,
-  createQuiz, del, getCategories, getItem, getTags, invalidateCounts, keys, put, queryPk, updateQuiz, withRetry,
+  type Category, type Listing, NOT_EXISTS, QuizError, type Tag,
+  del, getCategories, getItem, getTags, invalidateCounts, keys, put, queryPk, withRetry,
 } from './quiz';
 
 /** 全カテゴリーの一覧用の行。全問を読むので、読み込みの量が大きい（418問で約50） */
@@ -181,43 +181,4 @@ export async function deleteTag(id: number): Promise<{ detachedCount: number }> 
     ]);
   });
   return { detachedCount: rows.filter((row) => row.tagIds.includes(id)).length };
-}
-
-export type ImportQuiz = Omit<QuizInput, 'category_id'> & { category: string };
-
-/**
- * CSV取り込みのDB処理。今と同じく、slug があれば更新、なければ作成し、失敗した問題だけを errors に入れる。
- * 足りないタグは先に作る（今はクイズと同じトランザクションの中で作っている）
- */
-export async function importQuizzes(authorId: number, quizzes: ImportQuiz[]) {
-  const categories = new Map((await getCategories()).map((category) => [category.slug, category.id]));
-  const known = new Set((await getTags()).map((tag) => tag.slug.toLowerCase()));
-  const result = { created: [] as string[], updated: [] as string[], errors: [] as string[], created_tags: [] as string[] };
-
-  for (const { category, ...quiz } of quizzes) {
-    const category_id = categories.get(category);
-    if (!category_id) { result.errors.push(`${quiz.slug}: カテゴリー "${category}" が見つかりません`); continue; }
-    if (quiz.choices.length === 0) { result.errors.push(`${quiz.slug}: 選択肢がありません`); continue; }
-    try {
-      for (const slug of quiz.tags ?? []) {
-        if (known.has(slug.toLowerCase())) continue;
-        await createTag({ slug, name: slug });
-        known.add(slug.toLowerCase());
-        result.created_tags.push(slug);
-      }
-      const reserved = await getItem<{ quizId: number }>(keys.slug(quiz.slug));
-      const existing = reserved && await getItem<QuizItem>(keys.quiz(reserved.quizId));
-      if (existing && !existing.deletedAt) {
-        await updateQuiz(existing.id, { ...quiz, category_id, slug: undefined, tags: quiz.tags ?? [], explanation: quiz.explanation ?? '' });
-        result.updated.push(quiz.slug);
-      } else {
-        await createQuiz(authorId, { ...quiz, category_id });
-        result.created.push(quiz.slug);
-      }
-    } catch (error) {
-      console.error(`Failed to import quiz: ${quiz.slug}`, error);
-      result.errors.push(`${quiz.slug}: インポートに失敗しました`);
-    }
-  }
-  return result;
 }

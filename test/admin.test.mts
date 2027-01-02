@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { before, test } from 'node:test';
+import { createRequire } from 'node:module';
+import { before, mock, test } from 'node:test';
 import { DeleteCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import Stripe from 'stripe';
 
@@ -56,8 +57,7 @@ test('カテゴリー: slugの重複、変更、削除', async () => {
 test('タグ: 100問を超えて付いていても削除でき、クイズの表示から消える', async () => {
   const tag = await catalog.createTag({ slug: 'many', name: 'Many' });
   await assert.rejects(catalog.createTag({ slug: 'MANY', name: 'X' }), isKind('slug_conflict'));
-  const result = await catalog.importQuizzes(1, Array.from({ length: 105 }, (_, i) => ({ category: 'aws-basic', slug: `many-${i}`, question: `Q${i}`, choices, tags: ['many'] })));
-  assert.deepEqual([result.created.length, result.errors], [105, []]);
+  for (let i = 0; i < 105; i++) await quiz.createQuiz(1, { category_id: categoryId, slug: `many-${i}`, question: `Q${i}`, choices, tags: ['many'] });
   assert.equal((await catalog.getTagsWithCount()).find((candidate) => candidate.id === tag.id)?.quiz_count, 105);
   await catalog.updateTag(tag.id, { name: 'Renamed' });
   const [first] = await quiz.getCategoryQuizzes(categoryId);
@@ -67,22 +67,11 @@ test('タグ: 100問を超えて付いていても削除でき、クイズの表
   await assert.rejects(catalog.deleteTag(tag.id), isKind('tag_not_found'));
 });
 
-test('取り込み: 作成、更新、タグの追加、失敗した問題だけのエラー', async () => {
-  const base = { category: 'aws-basic', question: 'Q', choices, explanation: 'E' };
-  const first = await catalog.importQuizzes(3, [{ ...base, slug: 'csv-1', tags: ['new-tag'] }, { ...base, slug: 'csv-2', category: 'nope' }, { ...base, slug: 'csv-3', choices: [] }]);
-  assert.deepEqual([first.created, first.created_tags, first.errors.length], [['csv-1'], ['new-tag'], 2]);
-  const second = await catalog.importQuizzes(3, [{ ...base, slug: 'csv-1', question: 'Q2', explanation: '', tags: [] }]);
-  assert.deepEqual(second.updated, ['csv-1']);
-  const row = (await quiz.getCategoryQuizzes(categoryId)).find((candidate) => candidate.slug === 'csv-1');
-  const saved = await quiz.getQuiz(row!.id);
-  assert.deepEqual([saved.question, saved.explanation, saved.tags], ['Q2', '', []]);
-});
-
 test('運営者が同時に登録しても、全部が登録され1日の上限に数えられる', async () => {
   const results = await Promise.allSettled(Array.from({ length: 8 }, (_, i) => quiz.createQuiz(3, { category_id: categoryId, slug: `admin-${i}`, question: `A${i}`, choices })));
   assert.equal(count(results, (r) => r.status === 'fulfilled'), 8);
   const state = await quiz.getItem<{ recent: unknown[] }>(quiz.keys.agentState);
-  assert.equal(state?.recent.length, 9); // 上の取り込みの1問を含む
+  assert.equal(state?.recent.length, 8);
 });
 
 test('ユーザー: 一覧、メールの変更と重複、削除', async () => {
@@ -268,6 +257,56 @@ test('HTTP: Stripeの署名が正しいときだけ処理する', async () => {
   const signature = new Stripe('sk_test_dummy').webhooks.generateTestHeaderString({ payload, secret: 'whsec_dummy' });
   assert.equal((await request('/webhook/stripe', { method: 'POST', body: payload, headers: { 'stripe-signature': signature } })).status, 200);
   assert.equal((await request('/webhook/stripe', { method: 'POST', body: `${payload} `, headers: { 'stripe-signature': signature } })).status, 400);
+});
+
+test('HTTP: 決済の申し込みは、受付中のときだけ始められる', async (t) => {
+  // アプリのコードは CommonJS として動くので、同じ方の stripe を読んで差し替える
+  const AppStripe = createRequire(import.meta.url)('stripe') as typeof Stripe;
+  const stripe = new AppStripe('sk_test_dummy');
+  const proto = <T extends object>(resource: T): T => Object.getPrototypeOf(resource);
+  let customers = 0;
+  const createCustomer = mock.method(proto(stripe.customers), 'create', async () => ({ id: `cus_checkout_${++customers}` }) as never);
+  const createSession = mock.method(proto(stripe.checkout.sessions), 'create', async () => ({ id: `cs_checkout_${createSession.mock.callCount()}`, url: 'https://checkout.example' }) as never);
+  const createPortal = mock.method(proto(stripe.billingPortal.sessions), 'create', async () => ({ url: 'https://portal.example' }) as never);
+  t.after(() => {
+    mock.restoreAll();
+    for (const name of ['STRIPE_CHECKOUT_ENABLED', 'STRIPE_PRO_MONTHLY_PRICE_ID']) delete process.env[name];
+  });
+  const buyer = await login('buyer');
+  const token = await user.createSession(buyer.id);
+  const subscribe = (body: string, sender?: string) => request('/payment/subscription', { method: 'POST', body, token: sender });
+  const monthly = JSON.stringify({ plan: 'pro_monthly' });
+
+  // 受付停止中。admin も申し込めず、Stripe を呼ばない
+  assert.deepEqual(await (await request('/payment/config')).json(), { checkoutEnabled: false, plans: { pro_monthly: false, pro_yearly: false } });
+  assert.equal((await subscribe(monthly)).status, 401);
+  for (const sender of [token, adminToken]) assert.equal((await subscribe(monthly, sender)).status, 503);
+  assert.equal((await subscribe('{}', token)).status, 503);
+  assert.equal((await request('/payment/portal', { method: 'POST' })).status, 401);
+  assert.equal((await request('/payment/portal', { method: 'POST', token })).status, 400);
+  assert.equal(createCustomer.mock.callCount() + createSession.mock.callCount() + createPortal.mock.callCount(), 0);
+  assert.equal((await payment.getPayments(buyer.id, 1, 10)).pagination.total, 0);
+
+  process.env.STRIPE_CHECKOUT_ENABLED = 'true';
+  assert.equal((await subscribe(monthly, token)).status, 503); // Price ID が未設定
+  process.env.STRIPE_PRO_MONTHLY_PRICE_ID = 'price_monthly';
+  assert.deepEqual(await (await request('/payment/config')).json(), { checkoutEnabled: true, plans: { pro_monthly: true, pro_yearly: false } });
+  for (const body of ['', 'null', '{"plan":"x"}', '{"priceId":"price_monthly"}']) assert.equal((await subscribe(body, token)).status, 400, body);
+
+  // 同時に申し込んでも、保存された1つの顧客だけを使う
+  const responses = await Promise.all([subscribe(monthly, token), subscribe(monthly, token)]);
+  assert.deepEqual(responses.map((response) => response.status), [200, 200]);
+  const saved = (await user.getUser(buyer.id)).stripeCustomerId;
+  for (const call of createSession.mock.calls) {
+    const options = call.arguments[0] as Stripe.Checkout.SessionCreateParams;
+    assert.deepEqual([options.customer, options.line_items, options.cancel_url], [saved, [{ price: 'price_monthly', quantity: 1 }], 'https://site.example/payment/cancel']);
+  }
+  const { payments } = await payment.getPayments(buyer.id, 1, 10);
+  assert.deepEqual(payments.map(({ status, description }) => [status, description]), [['pending', 'subscription'], ['pending', 'subscription']]);
+
+  // 受付を止めても、管理ポータルは使える
+  delete process.env.STRIPE_CHECKOUT_ENABLED;
+  assert.deepEqual(await (await request('/payment/portal', { method: 'POST', token })).json(), { url: 'https://portal.example' });
 });
 
 test('HTTP: エージェント登録の認証と、1分10回の制限', async () => {

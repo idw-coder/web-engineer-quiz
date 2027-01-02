@@ -290,7 +290,7 @@ DynamoDB への移行で、対策B・DはMySQLのエラーとロックではな�
 
 回数制限は、GETとは別のカウンタで直近60秒間に10リクエストまで。数え方はGETと同じ。
 
-ログ（`console`）には、日時・件数・登録したクイズID・結果だけを1行のJSONで出す。1日の上限で拒否したときの結果は `daily_limit_exceeded`。`Authorization` ヘッダーと本文は出さない。DBエラーのときは、エラーの種類とメッセージだけを `console.error` に出す（mysql2のエラーが持つ、実行したSQLは出さない）。
+ログ（`console`）には、日時・件数・登録したクイズID・結果だけを1行のJSONで出す。1日の上限で拒否したときの結果は `daily_limit_exceeded`。`Authorization` ヘッダーと本文は出さない。DBエラーのときは、エラーの種類とメッセージだけを `console.error` に出す。
 
 ### `pnpm quiz:validate`
 
@@ -477,7 +477,7 @@ pnpm quiz:list --category aws-basic --out /tmp/aws.json
 
 ### 登録処理
 
-- CSV取り込み（`src/lib/server/quizCsv.ts`）の処理は流用しない。理由は次のとおり
+- 当時あったCSV取り込み（今は廃止）の処理は流用しない。理由は次のとおり
   - 同じslugがあると既存問題を上書きする
   - 未知のタグを自動で作る
   - 1問ずつコミットするので、途中で失敗すると一部だけが公開される

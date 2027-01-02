@@ -11,7 +11,6 @@
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
-![MySQL 8.4](https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white)
 ![Stripe](https://img.shields.io/badge/Stripe-635BFF?logo=stripe&logoColor=white)
 
 ウェブエンジニア向けの無料学習サイト。公開URLは https://study.ntorelabo.com 。
@@ -28,7 +27,6 @@
 - Tailwind CSS 4、MUI、Mantine
 - Velite（`content/books` のMDX → `.velite/`）
 - Hono（API）/ DynamoDB
-- MySQL 8.4（`mysql2`。まだ移していないCSVと決済の開始だけが使う）
 - Stripe
 
 ## ローカルで動かす
@@ -83,7 +81,7 @@ Node.js 24 を使う（Dockerfile と同じ）。パッケージマネージャ�
 | `infra`         | DynamoDB のテーブル（Terraform）。[docs/technical/dynamodb.md](docs/technical/dynamodb.md) |
 | `src/lib`       | 共通処理。サーバー専用のものは `src/lib/server`      |
 | `content/books` | 教科書のMDX。1冊が1ディレクトリ                      |
-| `db/migrations` | スキーマ変更のSQL                                    |
+| `db/migrations` | 本番でまだ動いている MySQL のスキーマ変更のSQL。切り替えたら使わない |
 | `docs`          | 仕様・運用メモ。入口は [docs/README.md](docs/README.md) |
 
 ## デプロイ
