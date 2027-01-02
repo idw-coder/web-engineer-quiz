@@ -67,7 +67,13 @@ CloudFrontとAWS WAFの条件は、AWS公式の[コンテンツの地理的配�
 | 標準 | ALB、NLB、EC2、Elastic IP | 利用者の場所やヘルスチェックの結果などをもとに、正常なエンドポイントへ送る |
 | カスタムルーティング | VPCのサブネット | 受け付けたポートごとに、送り先のEC2のIPアドレスとポートが決まっている |
 
-<Marker>複数リージョンのNLBへの通信を速くしたいなら、標準を選びます。</Marker>カスタムルーティングは、同じ対戦に参加するゲームの利用者を特定のEC2へ接続させる場合などに使い、[ALBやNLBには送れません](https://docs.aws.amazon.com/ja_jp/global-accelerator/latest/dg/about-custom-routing-endpoints.html)。
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+複数リージョンのNLBへの通信を速くしたくて、受け付けるポートも決まっています。カスタムルーティングですか？
+</SpeechBubble>
+
+<SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
+いいえ、標準を選びます。受け付けるポートは、標準でも指定できます。カスタムルーティングは、同じ対戦に参加するゲームの利用者を特定のEC2へ接続させる場合などに使い、[ALBやNLBには送れません](https://docs.aws.amazon.com/ja_jp/global-accelerator/latest/dg/about-custom-routing-endpoints.html)。
+</SpeechBubble>
 
 入口とエンドポイントの仕様は、AWS公式の[AWS Global Acceleratorとは](https://docs.aws.amazon.com/ja_jp/global-accelerator/latest/dg/what-is-global-accelerator.html)で確認できます。
 

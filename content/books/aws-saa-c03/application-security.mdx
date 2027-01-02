@@ -262,11 +262,17 @@ CloudFrontと、ELBやEC2などのオリジンの間もHTTPSにするには、�
 | オリジン | 証明書 |
 |---|---|
 | ELB | ACMの証明書。サードパーティの認証局（CA）の証明書をACMにインポートしてもよい |
-| ELBを使わず、自分で管理するWebサーバー（EC2など） | <Marker>信頼されたサードパーティのCAが発行した証明書</Marker> |
+| ELBを使わず、自分で管理するWebサーバー（EC2など） | 信頼されたサードパーティのCAが発行した証明書 |
 
 自己署名証明書は、どちらのオリジンでも使えません（[CloudFrontとオリジンの間のHTTPS](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/using-https-cloudfront-to-custom-origin.html)）。
 
-ACMの通常のパブリック証明書は、秘密鍵を取り出せないため、EC2上のWebサーバーには設定できません。[エクスポート可能なパブリック証明書](https://docs.aws.amazon.com/ja_jp/acm/latest/userguide/acm-exportable-certificates.html)として発行すれば、秘密鍵ごと取り出してEC2にも設定できます。試験では、エクスポートの説明がなければ上の表で判断します。
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+オリジンがEC2のとき、ACMの証明書は使えないんですか？
+</SpeechBubble>
+
+<SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
+ACMの通常のパブリック証明書は、秘密鍵を取り出せないため、EC2上のWebサーバーには設定できません。[エクスポート可能なパブリック証明書](https://docs.aws.amazon.com/ja_jp/acm/latest/userguide/acm-exportable-certificates.html)として発行すれば、設定できます。試験では、エクスポートの説明がなければ、サードパーティのCAの証明書を選びます。
+</SpeechBubble>
 
 ---
 
