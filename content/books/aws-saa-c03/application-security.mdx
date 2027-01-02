@@ -63,6 +63,14 @@ WAFが候補になる要件:
 | Rate-based rule | 一定時間内のリクエスト数を数え、過剰な送信元を制限するルール      |
 | IP set          | 許可・拒否したいIPアドレス範囲のリスト                            |
 
+<SpeechBubble character="/images/usingcomputer_suit_woman_color.png" name="学習者">
+CloudFrontとALBの構成で、特定のIPアドレスからの攻撃を止めたいです。ネットワークACLで拒否すればいいですか？
+</SpeechBubble>
+
+<SpeechBubble character="/images/oksign_man_color.png" name="先生" side="right">
+CloudFrontを通ると、ALBに届く通信の送信元は[CloudFrontのIPアドレス](https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/LocationsOfEdgeServers.html)になるので、ネットワークACLでは攻撃元を拒否できません。CloudFrontにWAFを関連付け、IP setに一致したリクエストをブロックするルールを追加します。
+</SpeechBubble>
+
 <Callout type="note">
 ### WAFのCountアクション
 
