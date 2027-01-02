@@ -77,6 +77,10 @@ ALBは、リスナールールの条件に合うリクエストを、指定し�
 
 使える条件はAWS公式の[リスナールールの条件タイプ](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/application/rule-condition-types.html)で確認できます。
 
+<Marker>ALBのターゲットには、オンプレミスのサーバーも登録できます。</Marker>VPCとオンプレミスをSite-to-Site VPNかDirect Connectでつなぎ、[ターゲットタイプ](https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/application/load-balancer-target-groups.html)を `ip` にして、サーバーのプライベートIPアドレスを指定します。たとえば、`/new/*` はEC2へ、それ以外はオンプレミスへ送れます。
+
+パスでの振り分けは、Route 53ではできません。Route 53が受け取るのはドメイン名の問い合わせで、URLのパスは含まれないためです。
+
 ### ALBのHTTPSリスナー
 
 **HTTPSリスナー**は、利用者とのHTTPS通信をALBで受け取り、復号してからターゲットへ送るリスナーです。作るときに、次の2つを設定します。
