@@ -305,6 +305,12 @@ VPCを通すと、次のことができます。
 
 <Marker>RedshiftのCOPYとUNLOADの通信を監視・制御する要件なら、拡張VPCルーティングを有効にします。</Marker>
 
+### Redshift ML
+
+**Redshift ML**は、Redshiftのデータを使った機械学習モデルの作成と予測を、SQLで行う機能です。`CREATE MODEL` で学習用のデータを指定すると、[SageMaker AI](/books/aws-saa-c03/machine-learning-services#amazon-sagemaker-ai)がモデルを学習させ、予測用のSQL関数がRedshiftに登録されます（[Redshift MLの概要](https://docs.aws.amazon.com/ja_jp/redshift/latest/dg/machine_learning_overview.html)）。
+
+<Marker>Redshiftのデータを使い、SQLだけでモデルを作成して予測したいという要件なら、Redshift MLを選びます。</Marker>画面の操作で予測モデルを作るなら、[SageMaker Canvas](/books/aws-saa-c03/machine-learning-services#sagemaker-canvasとsagemaker-studio)を使います。
+
 ---
 
 ## Amazon DocumentDB

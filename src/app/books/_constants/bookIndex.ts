@@ -156,6 +156,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'Redshift', chapter: 'database-selection', heading: 'Amazon Redshift' },
         { label: 'RedshiftのゼロETL統合', chapter: 'database-selection', heading: 'ゼロETL統合' },
         { label: 'Redshiftの拡張VPCルーティング', chapter: 'database-selection', heading: 'Redshiftの拡張VPCルーティング' },
+        { label: 'Redshift ML', chapter: 'database-selection', heading: 'Redshift ML' },
         { label: 'DocumentDB', chapter: 'database-selection', heading: 'Amazon DocumentDB' },
         { label: 'Neptune', chapter: 'database-selection', heading: 'Amazon Neptune' },
         { label: 'ベクトル検索', chapter: 'database-selection', heading: 'ベクトル検索' },
