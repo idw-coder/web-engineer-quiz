@@ -242,6 +242,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'Parameter Store', chapter: 'application-security', heading: 'Systems Manager Parameter Store' },
         { label: 'AWS Artifact', chapter: 'data-security', heading: 'AWS Artifact' },
         { label: 'ACM', chapter: 'application-security', heading: 'AWS Certificate Manager（ACM）' },
+        { label: 'CloudFrontのオリジンの証明書', chapter: 'application-security', heading: 'CloudFrontのオリジンの証明書' },
       ],
     },
     {
