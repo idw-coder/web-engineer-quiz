@@ -99,6 +99,7 @@ export const BOOK_INDEX: Record<string, readonly { label: string; items: readonl
         { label: 'ECR', chapter: 'ecr' },
         { label: 'EKS', chapter: 'eks' },
         { label: 'EKS Anywhere', chapter: 'eks', heading: 'EKS Anywhere' },
+        { label: 'EKSのオートスケーリング', chapter: 'eks', heading: 'EKSのオートスケーリング' },
         { label: 'Amazon VPC CNI', chapter: 'eks', heading: 'Amazon VPC CNI plugin for Kubernetes' },
         { label: 'Elastic Beanstalk', chapter: 'elastic-beanstalk' },
         { label: 'AWS Batch', chapter: 'aws-batch' },
