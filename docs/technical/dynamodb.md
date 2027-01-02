@@ -21,23 +21,21 @@ DynamoDB Local はメモリ上で動くので、コンテナを止めるとデ�
 
 ## AWS のテーブル
 
-作るのは `infra/main.tf` のテーブル2つ（`quiz-verify-quiz` と `quiz-verify-user`）だけ。Terraform 1.17 以上が必要。
+本番用のテーブル `quiz-prod-quiz` と `quiz-prod-user`、サーバー専用の IAM ユーザー `quiz-app-prod` を `infra/main.tf` で作ってある。Terraform 1.17 以上が必要。
+
+テーブルには削除保護と、過去35日の好きな時点に戻せるバックアップ（ポイントインタイムリカバリ）を付けている。バックアップは無料枠の対象外で、保存量に応じて料金がかかる。IAM ユーザーができるのは、2つのテーブルの行の読み書きだけ。アクセスキーは状態ファイルに残さないよう、Terraform では作らない。
 
 読み書きの料金が増えないよう、プロビジョンドモードで量を固定し、オートスケーリングは使わない。確保した量の合計が、読み込みキャパシティーユニット25以下、書き込みキャパシティーユニット25以下であれば、[毎月の無料利用枠](https://aws.amazon.com/jp/dynamodb/pricing/)に収まる。合計は同じアカウント・同じリージョンの全テーブルで数え、対象は標準テーブルクラスに限る。今は2つのテーブルでちょうど25ずつ使っているので、テーブルや量を増やすと料金がかかる。
 
 ```bash
 export AWS_PROFILE=<作成できる権限のあるプロファイル>
 terraform -chdir=infra init
-terraform -chdir=infra plan -out=verify.tfplan   # 作るものの一覧。まだ何も作らない
-terraform -chdir=infra apply verify.tfplan
-pnpm test:aws                                    # 同時書き込みのテスト。空のテーブルでしか動かない
-terraform -chdir=infra apply -replace='aws_dynamodb_table.main["quiz"]' -replace='aws_dynamodb_table.main["user"]'   # テストのデータを消す
-DYNAMODB=aws TABLE_PREFIX=quiz-verify pnpm import:quizzes
-DYNAMODB=aws TABLE_PREFIX=quiz-verify pnpm dev
-terraform -chdir=infra destroy                   # 終わったら消す。データも消える
+terraform -chdir=infra plan -out=prod.tfplan   # 変わるものの一覧。まだ何も変えない
+terraform -chdir=infra apply prod.tfplan
+DYNAMODB=aws TABLE_PREFIX=quiz-prod pnpm import:quizzes   # 本番のテーブルに書き込む
 ```
 
-状態ファイル `infra/terraform.tfstate` は手元にだけ置き、Git に入れない。なくすと `destroy` で消せなくなる。
+状態ファイル `infra/terraform.tfstate` は手元にだけ置き、Git に入れない。なくすと、Terraform で変更も削除もできなくなる。
 
 ## ユーザーのデータの移行
 

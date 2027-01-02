@@ -1,5 +1,4 @@
-# DynamoDB のテーブルを作る。使い方は docs/technical/dynamodb.md
-# 検証用なので terraform destroy でデータも一緒に消える。本番では deletion_protection_enabled を true にする。
+# 本番の DynamoDB のテーブルと、サーバーが使う IAM ユーザーを作る。使い方は docs/technical/dynamodb.md
 
 terraform {
   required_version = ">= 1.17"
@@ -9,7 +8,7 @@ terraform {
 }
 
 locals {
-  prefix = "quiz-verify"
+  prefix = "quiz-prod"
 
   # 1秒あたりの読み書きの量を固定し、アクセスが急に増えても料金が増えないようにする。超えた分はエラーになる。
   # 無料なのは、同じアカウントの東京リージョンの全テーブルを合わせて、読み取り25・書き込み25まで。
@@ -34,6 +33,13 @@ resource "aws_dynamodb_table" "main" {
   hash_key       = "pk"
   range_key      = "sk"
 
+  deletion_protection_enabled = true
+
+  # 過去35日の好きな時点の内容を、新しいテーブルに戻せる
+  point_in_time_recovery {
+    enabled = true
+  }
+
   attribute {
     name = "pk"
     type = "S"
@@ -51,4 +57,26 @@ resource "aws_dynamodb_table" "main" {
       enabled        = true
     }
   }
+}
+
+# サーバー専用。2つのテーブルの行の読み書きだけができる。
+# アクセスキーは状態ファイルに残さないよう、Terraform では作らない
+resource "aws_iam_user" "app" {
+  name = "quiz-app-prod"
+}
+
+resource "aws_iam_user_policy" "app" {
+  name = "dynamodb-items"
+  user = aws_iam_user.app.name
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = [
+        "dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query",
+        "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:BatchWriteItem",
+      ]
+      Resource = [for table in aws_dynamodb_table.main : table.arn]
+    }]
+  })
 }

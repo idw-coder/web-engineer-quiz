@@ -14,7 +14,6 @@
     "quiz:add": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/quiz-add.mjs",
     "test": "node --test scripts/tests/*.test.mjs",
     "test:api": "tsx --test test/*.test.mts",
-    "test:aws": "DYNAMODB=aws TABLE_PREFIX=quiz-verify tsx --test test/concurrency.test.mts",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "import:quizzes": "tsx scripts/dynamodb/import-quizzes.mts",
