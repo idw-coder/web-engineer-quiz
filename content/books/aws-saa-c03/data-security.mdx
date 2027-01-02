@@ -235,6 +235,8 @@ DNS検証で発行したACM証明書は、証明書がAWSサービスで使用�
 
 ACMの更新条件はAWS公式の[DNSで検証されたドメインの更新](https://docs.aws.amazon.com/ja_jp/acm/latest/userguide/dns-renewal-validation.html)で確認できます。
 
+<Marker>外部の認証局（CA）の証明書など、ACMにインポートした証明書は、自動で更新されません</Marker>（[証明書のインポート](https://docs.aws.amazon.com/ja_jp/acm/latest/userguide/import-certificate.html)）。期限が近づくとACMがEventBridgeへ[イベント](https://docs.aws.amazon.com/ja_jp/acm/latest/userguide/supported-events.html)を送るので、通知を受け取れるようにしておき、発行元から新しい証明書を取得してインポートし直します。
+
 ---
 
 ## バックアップと削除防止
