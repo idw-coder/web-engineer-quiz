@@ -49,3 +49,31 @@ NATゲートウェイ自体はパブリックサブネットに配置されま�
 - https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html
 - https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html
 - https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html
+
+## 本番クイズの修正（react-basic）
+
+2027-01-02に全71問を点検した。今は保留中。再開するときは、次の順に進める。
+修正文は `docs/private/react-quiz-fixes.html`（Git管理外。作業したMacにだけある）をブラウザで開き、枠の中をコピーする。AIレビューは済んでいる。
+
+### [ ] 正誤の判定に問題がある4問
+
+20、559、335、21
+
+### [ ] 解説の誤り・古い内容・表示崩れがある8問
+
+19、14、9、39、17、16、28、486
+
+### [ ] 修正文をまだ作っていないもの
+
+- 25と464の解説が「選択肢A」のように記号で指している。選択肢は表示のたびに並び替わるため、記号がずれる
+- 3、12、32、34、35は問い方か正解があいまい
+- 490はURLSearchParamsの問題なので、JavaScriptのカテゴリーに移すか決める
+- 650は関連章のリンク先に、React.lazyの説明がない
+
+### [ ] 重複した問題の整理
+
+25と636、31と652と677、28と650、38と651、33と648、6と684、486と559が、ほぼ同じ内容。消す前に検索流入を確認する。
+
+### [ ] エージェントがクイズを更新できるようにするか決める
+
+今は一覧取得と新規追加だけ。作る場合は、DynamoDBへの移行後に作る。
